@@ -17,8 +17,19 @@ export function spokenOf(e) {
   return Number.isNaN(at) ? null : at;
 }
 
-/** 最近活动的时刻，不知道的照开的时刻：打开页面进哪个会话、删了正在看的切到哪个照它（同终端）。 @param {{session: string, active?: number|null}} r */
+/** 最近活动的时刻（核心会话表的 `last_active`），不知道的照开的时刻：打开页面进哪个会话、删了正在看的切到哪个照它（同终端）。 @param {{session: string, active?: number|null}} r */
 export const activeAt = (r) => r.active ?? uuidTime(r.session) ?? 0;
+
+/**
+ * 照最近活动从近到远排的会话编号（蓝图「连核心」第 4 条）：置顶不参与，置顶只管左栏、会话列表的先后（`rank`）。打开页面进哪个会话、
+ * 删了正在看的切到哪个照它，同终端 `core/switch.rs` 的 `recent`（2026-11-26 用户报：原来照左栏的先后挑，置顶的旧会话顶掉了最后用的那个）。
+ * 一样近的照原来的先后。
+ * @param {Array<{session: string, active?: number|null}>} rows 先后不要求
+ * @returns {string[]}
+ */
+export function byActivity(rows) {
+  return [...rows].sort((a, b) => activeAt(b) - activeAt(a)).map((r) => r.session);
+}
 
 /**
  * 会话的先后（蓝图 `web.md`「左栏」组头、「会话列表」）：置顶的在最前，别的照 `at` 从近到远，出厂照人最后一次发话（`spokenAt`）。
@@ -32,14 +43,27 @@ export function rank(rows, at = spokenAt) {
 }
 
 /**
- * 打开页面时进哪个会话（蓝图「连核心」第 4 条）：共用的配置项 `ui.startup` 是 `recent` 的进最近动静的那个（一个都没有的是新会话），
- * 别的（出厂的 `new`、读不出来的）是一个空的新会话。
+ * 打开页面时进哪个会话（蓝图「连核心」第 4 条）：共用的配置项 `ui.startup` 是 `recent` 的进最近活动（`last_active`）的那个，置顶不参与
+ * （`byActivity`；一个都没有的是新会话），别的（出厂的 `new`、读不出来的）是一个空的新会话。会话表的先后不要求：自己照最近活动挑
+ * （原来要调用方先排好，传进来的是左栏的先后，置顶的排在最前就被当成了最近的）。
  * @param {any} reply `config.get {keys: ["ui.startup"]}` 的回应；读不出来的是 `null`
- * @param {string[]} ranked 会话照最近动静排好的
+ * @param {Array<{session: string, active?: number|null}>} rows 会话表（`Store.summary` 那样的）
  * @returns {string|null} 会话编号，`null` 是新会话
  */
-export function startupSession(reply, ranked) {
-  return reply?.items?.['ui.startup']?.value === 'recent' ? ranked[0] ?? null : null;
+export function startupSession(reply, rows) {
+  return reply?.items?.['ui.startup']?.value === 'recent' ? byActivity(rows)[0] ?? null : null;
+}
+
+/**
+ * 打开页面以后换不换到已有的会话（`App.mount`：先开新会话，读到 `ui.startup` 再换）：问配置，照 `startupSession` 挑；回应到之前人已经
+ * 动了（开了别的会话、输入框里有字，`idle` 是假）的不换；问不到（老核心上的成员读不了配置、被拒了）照新会话，不报错。
+ * @param {{ask: () => Promise<any>, rows: () => Array<{session: string, active?: number|null}>, idle: () => boolean, open: (id: string) => void}} o
+ * @returns {Promise<void>}
+ */
+export async function openAtStart(o) {
+  const reply = await o.ask().catch(() => null);
+  const id = startupSession(reply, o.rows());
+  if (id && o.idle()) o.open(id);
 }
 
 /** 左栏、全部会话按时间分的几组（蓝图 `web.md`「会话整理和项目」第 2 条），先后照这个 */

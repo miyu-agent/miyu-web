@@ -21,7 +21,7 @@ import { Artifacts } from './artifacts.js';
 import { runCommand, runUnlisted, refusalText, redo, copyTurn, turnText, Commands, revertLatest } from './commands.js';
 import { coreSpecs, dirName } from '../model/commands.js';
 import { readSkills } from '../model/skills.js';
-import { rank, activeAt, startupSession } from '../model/session.js';
+import { rank, byActivity, openAtStart } from '../model/session.js';
 import { ChatWidth } from './chat-width.js';
 import { SideColumn } from './side.js';
 import { SidebarWidth } from './sidebar-width.js';
@@ -175,7 +175,7 @@ export class App {
         // 删掉的会话：框里记着的那一份不要了
         for (const gone of [id, ...kids]) this.desks.drop(gone);
         // 正在看的被删了：开会话表里下一个还在的（一起删的几个里还没收完的跳过）
-        if (this.current === id) this.open(this.ranked().find((x) => !this.store.sessions.get(x)?.gone) ?? null);
+        if (this.current === id) this.open(byActivity(this.summaries()).find((x) => !this.store.sessions.get(x)?.gone) ?? null);
       },
       // 查看全部：全部会话那一页
       viewAll: () => { this.drawer(false); this.sessionsPage.open(); },
@@ -549,10 +549,12 @@ export class App {
     // 打开页面时进哪个会话照共用的 `ui.startup`（蓝图「连核心」第 4 条）：先是新会话，读到 `recent` 再换到最近的那个；
     // 这一会儿人已经动了（开了别的会话、打了字）的不换
     this.open(null);
-    // 老核心上的成员读不了配置（Y-2下下上）：照新会话
-    this.store.conn.request('config.get', { keys: ['ui.startup'] }).catch(() => null).then((reply) => {
-      const id = startupSession(reply, this.ranked());
-      if (id && this.current === null && !this.composer.input.value) this.open(id);
+    // 老核心上的成员读不了配置（Y-2下下上）：照新会话（`openAtStart`）
+    void openAtStart({
+      ask: () => this.store.conn.request('config.get', { keys: ['ui.startup'] }),
+      rows: () => this.summaries(),
+      idle: () => this.current === null && !this.composer.input.value,
+      open: (id) => this.open(id),
     });
     this.composer.changed();
     this.composer.focus();
@@ -702,9 +704,9 @@ export class App {
     });
   }
 
-  /** 最近动静的先后：置顶的在最前，别的照最近活动（`activeAt`）。打开页面进哪个会话、删了正在看的切到哪个照它；左栏照人发话排（`render`）。 */
-  ranked() {
-    return rank(this.store.order.map((id) => this.store.summary(id)), activeAt).map((x) => x.session);
+  /** 会话表的每一项（左栏照它排、打开页面和删了正在看的切到哪个照它挑最近活动的，`byActivity`）。 */
+  summaries() {
+    return this.store.order.map((id) => this.store.summary(id));
   }
 
   /** 下一帧画一次；上一次画得久的（大回复涌进来，施工 YC-11）先歇一会儿，中间来的合在一起画（`model/pace.js`）。 */
