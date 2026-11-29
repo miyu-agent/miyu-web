@@ -157,11 +157,24 @@
 .session-menu button.is-danger { color: var(--danger); }
 .session-menu button.is-danger:hover { background: color-mix(in srgb, var(--danger) 15%, transparent); }
 
-/* 触屏没有悬停：三个点一直露着 */
-@media (hover: none) {
+/* 触屏没有悬停：悬停才露的一直露着，悬停才换的不换。也认手指点的（`pointer: coarse`）：有的手机浏览器（桌面版网页、一些安卓浏览器）
+   报自己能悬停，只看 `hover: none` 的话这些都不生效（2026-11-26 用户报：手机上左栏的按钮都要点两次）。iOS Safari 第一下点下去先当悬停，
+   悬停让什么东西露出来、藏起来（透明度变了）的，这一下只算悬停、不算点；左栏悬停就露「多选」（`.sidebar:hover`），左栏里点哪儿第一下
+   都白点 */
+@media (hover: none), (pointer: coarse) {
   .session-trailing { opacity: 1; pointer-events: auto; }
-  /* 「会话」栏头的多选也是悬停才露的 */
-  .session-group-button.is-select { opacity: 1; }
+  /* 三个点一直露着：标题右端一直淡出让位 */
+  .session-copy {
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 44px), transparent calc(100% - 22px));
+    mask-image: linear-gradient(to right, #000 calc(100% - 44px), transparent calc(100% - 22px));
+  }
+  /* 「会话」栏头的多选、项目和栏头的箭头也是悬停才露的 */
+  .session-group-button.is-select, .project-chevron, .sb-chevron { opacity: 1; }
+  /* 悬停才换的不换：记号不换成展开的箭头，个数不换成箭头（点个数照旧展开） */
+  .session-item.has-kids:not(.is-quiet):hover .session-fold:not(:focus-visible) { opacity: 0; }
+  .session-item.has-kids:not(.is-quiet):not(.is-child):hover .session-item-main > .session-lead { opacity: 1; }
+  .session-item:hover .session-kids-count { opacity: 1; }
+  .session-item:hover .session-kids:not(.is-bare) .session-kids-arrow { opacity: 0; }
   /* 一行高一点、三个点大一点，手指好点（至少 40px 的地方） */
   .session-item-main, .sidebar-nav-row { min-height: 40px; }
   .session-menu-button { width: 32px; height: 32px; }
