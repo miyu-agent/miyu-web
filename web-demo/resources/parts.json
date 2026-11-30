@@ -4461,6 +4461,24 @@
       ".sessions-switch-thumb"
     ]
   },
+  "sessions.sort-wrap": {
+    "zh": "全部会话页：排序按钮和它的菜单",
+    "select": [
+      ".sessions-sort-wrap"
+    ]
+  },
+  "sessions.sort-menu": {
+    "zh": "全部会话页：排法的菜单",
+    "select": [
+      ".sessions-sort-menu"
+    ]
+  },
+  "sessions.sort-item": {
+    "zh": "全部会话页：排法菜单的一项",
+    "select": [
+      ".sessions-sort-item"
+    ]
+  },
   "sessions.sort": {
     "zh": "全部会话页：排序",
     "select": [

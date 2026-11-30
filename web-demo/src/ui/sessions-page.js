@@ -54,6 +54,8 @@ export class SessionsPage {
     /** 上一次画的（会话表、在不在跑、后台任务、项目）：变了才重画 */
     this.live = '';
     this.anchor = /** @type {string|null} */ (null);
+    /** 收起开着的排法菜单（`sortMenu`）；没开的是 `null` @type {(() => void)|null} */
+    this.closeSort = null;
     this.search = /** @type {HTMLInputElement} */ (h('input.sessions-search', { type: 'search', placeholder: t('sessions_page.search'), 'aria-label': t('sessions_page.search') }));
     // 边打边筛：输入法在选字时不筛，选定了（`compositionend`）再筛
     const filter = () => {
@@ -246,7 +248,11 @@ export class SessionsPage {
       replace(this.list, this.groups(rows));
       return;
     }
+    // 有会话在跑时这一排常重画：排法的菜单开着的接着开着（不跟着重画一下子没了）
+    const menuOpen = !!this.bar.querySelector('.sessions-sort-menu');
+    this.closeSort?.();
     replace(this.bar, this.filters());
+    if (menuOpen) this.sortMenu(/** @type {HTMLElement} */ (this.bar.querySelector('.sessions-sort')), false);
     replace(this.list, this.groups(this.loose()));
   }
 
@@ -262,8 +268,48 @@ export class SessionsPage {
         chip('all', t('sessions_page.filter_all')),
         chip('running', t('sessions_page.filter_running')),
         chip('unread', t('sessions_page.filter_unread'))),
-      h('button.sessions-sort', { type: 'button', onclick: () => { this.sort = this.sort === 'active' ? 'created' : 'active'; this.draw(); } },
-        h('span', t(`sessions_page.sort_${this.sort}`)), icon('chevron-down')));
+      h('div.sessions-sort-wrap', h('button.sessions-sort', { type: 'button', 'aria-haspopup': 'menu', onclick: (/** @type {MouseEvent} */ e) => this.sortMenu(/** @type {HTMLElement} */ (e.currentTarget)) },
+        h('span', t(`sessions_page.sort_${this.sort}`)), icon('chevron-down'))));
+  }
+
+  /**
+   * 排法的菜单（2026-12-01 主人照推荐定：原来带着向下的箭头，点了却不出菜单、直接换成另一种）：按钮下面一小块，「按最近活动」「按创建时间」
+   * 两项，现在这种打勾；点一项换、收起，点外面、按 `Esc` 收起（`Esc` 先收菜单，不关这一页）。
+   * @param {HTMLElement} button @param {boolean} [focus] 打开时把焦点放到现在这一项上（重画以后接着开的不抢焦点）
+   */
+  sortMenu(button, focus = true) {
+    const wrap = /** @type {HTMLElement} */ (button.parentElement);
+    if (wrap.querySelector('.sessions-sort-menu')) return this.closeSort?.();
+    /** @type {import('../model/session-filter.js').Sort[]} */
+    const sorts = ['active', 'created'];
+    const close = () => {
+      menu.remove();
+      document.removeEventListener('pointerdown', outside, true);
+      document.removeEventListener('keydown', onKey, true);
+      if (this.closeSort === close) this.closeSort = null;
+    };
+    this.closeSort = close;
+    const outside = (/** @type {Event} */ e) => { if (!wrap.contains(/** @type {Node} */ (e.target))) close(); };
+    const onKey = (/** @type {KeyboardEvent} */ e) => {
+      if (e.key !== 'Escape') return;
+      e.preventDefault();
+      e.stopPropagation();
+      close();
+      button.focus();
+    };
+    const menu = h('div.sessions-sort-menu', { role: 'menu' }, sorts.map((s) => h(`button.sessions-sort-item${s === this.sort ? '.is-on' : ''}`, {
+      type: 'button', role: 'menuitemradio', 'aria-checked': String(s === this.sort),
+      onclick: () => {
+        close();
+        if (this.sort === s) return;
+        this.sort = s;
+        this.draw();
+      },
+    }, h('span', t(`sessions_page.sort_${s}`)), s === this.sort ? icon('check') : null)));
+    wrap.append(menu);
+    document.addEventListener('pointerdown', outside, true);
+    document.addEventListener('keydown', onKey, true);
+    if (focus) /** @type {HTMLElement|null} */ (menu.querySelector('.is-on'))?.focus();
   }
 
   /**
