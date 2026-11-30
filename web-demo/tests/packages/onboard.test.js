@@ -192,3 +192,13 @@ test('配置里有、常用和本机里都没有的几家另列一组「已配�
   const rows = mineRows([{ id: 'deepseek', name: 'DeepSeek' }, { id: 'gateway', name: { value: 'Gateway 中转' } }, { id: 'local2' }], shown);
   assert.deepEqual(rows.map((r) => [r.kind, r.id, r.name, r.configured]), [['mine', 'gateway', 'Gateway 中转', 'gateway'], ['mine', 'local2', 'local2', 'local2']]);
 });
+
+test('自定义的密钥写环境变量：测试连接照 {env} 交给核心，存的时候照它写进配置（2026-11-30：「手动填写」并进「自定义」）', () => {
+  const target = { kind: 'custom', driver: 'openai-chat', base_url: 'https://llm.example.com/v1', id: 'mine', name: null };
+  assert.deepEqual(testParams(target, { env: 'MY_LLM_KEY' }, null), {
+    candidate: { driver: 'openai-chat', base_url: 'https://llm.example.com/v1', key: { env: 'MY_LLM_KEY' } },
+  });
+  const saved = setupChanges(target, { env: 'MY_LLM_KEY' }, { taken: new Set() });
+  assert.equal(saved.id, 'mine');
+  assert.ok(saved.changes.some((c) => c.key === 'providers.mine.key' && c.value?.env === 'MY_LLM_KEY'));
+});

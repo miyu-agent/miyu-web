@@ -29,7 +29,7 @@ const SEARCH_LIMIT = 50;
  *   交回出错的字，成了是 `null`；`label` 是函数的跟着变，宿主每次 `ready` 时重读）
  * @typedef {{id: string, model: string|null, name: string}} Done 接好了：配置里的编号、选的模型、这一家的名字
  * @typedef {{show: (screen: Screen, dir: 1|-1) => void, ready: () => void, done: (result: Done) => void, panel: HTMLElement,
- *   manual?: () => void, mascot?: {busy: (on: boolean, hop?: boolean) => void, droop: () => void}|null}} Host
+ *   mascot?: {busy: (on: boolean, hop?: boolean) => void, droop: () => void}|null}} Host
  *   宿主：画一屏（`dir` 是往前还是往回）、主按钮能不能点变了、接好了；下拉菜单开在哪一层上；照原来那张表手动填（设置页有）；
  *   吉祥物（有的话）
  */
@@ -121,7 +121,7 @@ export class ProviderFlow {
     groups.push(h('div.ob-group-name', t('onboard.other')), h('div.ob-rows',
       h('button.ob-row', { type: 'button', onclick: () => this.host.show(this.search(), 1) }, h('span.ob-row-name', t('onboard.search_more')), h('span.ob-row-arrow', icon('chevron-right'))),
       h('button.ob-row', { type: 'button', onclick: () => this.host.show(this.custom(), 1) }, h('span.ob-row-name', t('onboard.custom')), h('span.ob-row-hint', t('onboard.custom_hint')), h('span.ob-row-arrow', icon('chevron-right'))),
-      this.host.manual ? h('button.ob-row', { type: 'button', onclick: () => this.host.manual?.() }, h('span.ob-row-name', t('onboard.manual')), h('span.ob-row-hint', t('onboard.manual_hint')), h('span.ob-row-arrow', icon('chevron-right'))) : null));
+      null));
     const body = h('div.ob-list', groups);
     // 已经有主对话的模型（中途关了重来、在终端配过）：引导里能不换模型直接过
     const next = this.mode === 'welcome' && this.chat
@@ -217,6 +217,18 @@ export class ProviderFlow {
     const drawSeg = () => replace(seg, select({ panel: this.host.panel, ctx: this.ctx }, drivers, driver, (/** @type {string} */ v) => { driver = v; drawSeg(); this.stale?.(); }));
     drawSeg();
     const keyInput = this.keyField(t('onboard.key_optional'));
+    // 密钥可以贴，也可以写环境变量的名字（2026-11-30 主人照推荐定：原来要写环境变量得走另一条「手动填写…」，两条入口填的几乎一样）
+    let keyKind = 'secret';
+    const envInput = /** @type {HTMLInputElement} */ (h('input.set-input.ob-input', { type: 'text', placeholder: 'DEEPSEEK_API_KEY', spellcheck: 'false', autocomplete: 'off' }));
+    envInput.addEventListener('input', () => this.stale?.());
+    const keyBox = h('div.ob-key-box');
+    const kinds = ['secret', 'env'].map((kind) => h('button.set-seg-item', { type: 'button', onclick: () => { keyKind = kind; drawKey(); this.stale?.(); } }, this.ctx.text(`models.form.key_${kind}`)));
+    const drawKey = () => {
+      kinds.forEach((b, n) => b.classList.toggle('is-on', ['secret', 'env'][n] === keyKind));
+      replace(keyBox, keyKind === 'secret' ? keyInput : envInput);
+    };
+    drawKey();
+    const keyControl = h('div.ob-key', h('div.set-seg', ...kinds), keyBox);
     // 编号（2026-10-13 项目主人：能自己起）：照地址的主机名起好填上，人改过以后不再跟着地址变；写得不对、重了的下面红字
     const idInput = /** @type {HTMLInputElement} */ (h('input.set-input.ob-input', { type: 'text', placeholder: t('onboard.id_auto'), spellcheck: 'false', autocomplete: 'off' }));
     const idError = h('p.ob-field-error', { hidden: true });
@@ -233,8 +245,11 @@ export class ProviderFlow {
     const nameInput = /** @type {HTMLInputElement} */ (h('input.set-input.ob-input', { type: 'text', placeholder: t('onboard.name_hint'), spellcheck: 'false', autocomplete: 'off' }));
     const target = () => /** @type {Target} */ ({ kind: 'custom', driver, base_url: cleanUrl(url.value), id: idOf(), name: nameInput.value.trim() || null });
     // 编号在第一行（2026-10-14 项目主人：编号应该在最上面一项；终端 miyu setup 同一个口径）
-    const rows = [this.fieldRow(t('models.form.id'), h('div', idInput, idError)), this.fieldRow(t('onboard.name'), nameInput), this.fieldRow(t('onboard.url'), url), this.fieldRow(t('onboard.driver'), seg), this.fieldRow(t('onboard.key'), keyInput)];
-    const key = () => (keyInput.value.trim() ? { value: keyInput.value.trim() } : null);
+    const rows = [this.fieldRow(t('models.form.id'), h('div', idInput, idError)), this.fieldRow(t('onboard.name'), nameInput), this.fieldRow(t('onboard.url'), url), this.fieldRow(t('onboard.driver'), seg), this.fieldRow(t('onboard.key'), keyControl)];
+    // 环境变量的照 `{env}` 交（测试连接时核心读这个变量，存的时候照它写进配置），贴的照 `{value}`
+    const key = () => (keyKind === 'env'
+      ? (envInput.value.trim() ? { env: envInput.value.trim() } : null)
+      : (keyInput.value.trim() ? { value: keyInput.value.trim() } : null));
     url.addEventListener('input', () => {
       if (!idTyped) {
         const u = cleanUrl(url.value);
@@ -243,7 +258,7 @@ export class ProviderFlow {
       }
       this.stale?.();
     });
-    return this.testing(target, '', rows, key, () => validUrl(cleanUrl(url.value)) && checkId(), idInput, { auto: false, pasted: () => !!keyInput.value.trim(), title: t('onboard.custom_title'), rekey: () => keyInput });
+    return this.testing(target, '', rows, key, () => validUrl(cleanUrl(url.value)) && checkId(), idInput, { auto: false, pasted: () => !!(keyKind === 'env' ? envInput : keyInput).value.trim(), title: t('onboard.custom_title'), rekey: () => (keyKind === 'env' ? envInput : keyInput) });
   }
 
   /** 密钥框：不回显，改了要重测。 @param {string} hint */

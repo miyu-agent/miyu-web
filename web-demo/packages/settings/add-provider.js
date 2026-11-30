@@ -8,7 +8,6 @@
 import { h, icon, replace } from '../../src/lib/dom.js';
 import { leave } from '../../src/lib/motion.js';
 import { ProviderFlow } from './onboard/flow.js';
-import { openProviderForm } from './provider-form.js';
 
 /**
  * 开始添加：开浮窗，先画选一家。
@@ -43,10 +42,6 @@ export function openAdd(dialog) {
       // 模型列表读回来以后才选得上（`providers.js`）
       dialog.wantProvider = { id: got.id };
       Promise.resolve(dialog.modelsPromise).then(() => dialog.drawBody());
-    },
-    manual: () => {
-      close();
-      openProviderForm(dialog, null);
     },
   }, 'settings');
   replace(pop, h('p.set-empty', dialog.ctx.text('loading')));

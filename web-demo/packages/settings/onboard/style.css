@@ -73,3 +73,6 @@
 /* 放在设置页「模型」那一栏里（「＋ 添加供应商」）：和编辑供应商的表一样宽 */
 .ob-in-settings { display: grid; gap: 10px; }
 .ob-in-settings .ob-model-list { max-height: 260px; }
+
+/* 自定义的密钥：上面「粘贴密钥 / 环境变量」，下面那一个框（2026-11-30） */
+.ob-key { display: grid; gap: calc(6px * var(--space)); }
