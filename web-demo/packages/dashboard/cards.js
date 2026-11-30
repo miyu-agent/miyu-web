@@ -120,7 +120,7 @@ export class Cards {
     const id = String(entry.id);
     const rows = this.rowsOf(entry);
     const title = h('strong.dash-title');
-    const lead = h('span.dash-lead', { hidden: true, 'aria-hidden': 'true' });
+    const lead = h('span.dash-face', { hidden: true, 'aria-hidden': 'true' });
     const head = h('div.dash-head.is-sticky', lead, title);
     const body = h('div.dash-card-body');
     // 收放的一层（W-1070）：点标题收起、展开这张卡的正文，头一行留着

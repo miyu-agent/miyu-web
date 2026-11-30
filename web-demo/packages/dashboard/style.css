@@ -242,9 +242,9 @@ body.is-dragging-card, body.is-dragging-card * { cursor: grabbing !important; us
 /* 触屏没有悬停：卡片头上的「放大看」、折叠箭头一直露着 */
 @media (hover: none) { .dash-zoom, .dash-chevron { opacity: 1; } }
 /* 扩展的卡：标题前面的图标（软件包的图标，2026-11-30） */
-.dash-lead { display: inline-grid; flex: none; place-items: center; color: var(--text-faint); }
-.dash-lead[hidden] { display: none; }
-.dash-lead .icon { width: 14px; height: 14px; }
+.dash-face { display: inline-grid; flex: none; place-items: center; color: var(--text-faint); }
+.dash-face[hidden] { display: none; }
+.dash-face .icon { width: 14px; height: 14px; }
 .dash-source { color: var(--text-faint); font-size: calc(12px * var(--text-scale)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 /* 设置里卡片那一行：扩展的卡名字前面的图标、后面的暗字 */
 .dash-set-icon { display: inline-grid; place-items: center; margin-right: 6px; color: var(--text-faint); vertical-align: -2px; }

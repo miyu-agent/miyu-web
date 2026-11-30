@@ -2757,6 +2757,12 @@
       ".wl-preview-chat .send"
     ]
   },
+  "wg.card": {
+    "zh": "界面块：右侧边栏一张卡里的内容",
+    "select": [
+      ".wg-card"
+    ]
+  },
   "wg.block": {
     "zh": "界面块：一块",
     "select": [
@@ -7015,6 +7021,30 @@
     "zh": "仪表盘：标题旁的数（几个在跑、几个等你、已完成几项）",
     "select": [
       ".dash-count"
+    ]
+  },
+  "dash.face": {
+    "zh": "仪表盘：扩展的卡标题前面的图标",
+    "select": [
+      ".dash-face"
+    ]
+  },
+  "dash.source": {
+    "zh": "仪表盘：扩展的卡标题后面的「· 软件名」「未运行」",
+    "select": [
+      ".dash-source"
+    ]
+  },
+  "dash.set-icon": {
+    "zh": "仪表盘设置：扩展的卡名字前面的图标",
+    "select": [
+      ".dash-set-icon"
+    ]
+  },
+  "dash.set-source": {
+    "zh": "仪表盘设置：扩展的卡名字后面的「· 软件名」",
+    "select": [
+      ".dash-set-source"
     ]
   },
   "dash.gap": {
