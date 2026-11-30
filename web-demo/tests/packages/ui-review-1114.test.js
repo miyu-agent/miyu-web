@@ -88,3 +88,9 @@ test('右栏开着时右上角的开关照样露着：不再有开着就藏、�
   assert.doesNotMatch(css, /\.dash-toggle\.is-open\s*\{[^}]*opacity:\s*0/);
   assert.doesNotMatch(read('packages/dashboard/index.js'), /classList\.toggle\('is-open'/);
 });
+
+test('卡片头一行挤的时候暗字计数先收、+n −m 不折行，悬停长出来的「放大看」不被挤出卡片（2026-11-30 主人）', () => {
+  const css = read('packages/dashboard/style.css');
+  assert.match(css, /\.dash-count \{ flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; \}/);
+  assert.match(css, /\.dash-head > \.dash-lines \{ flex: none; white-space: nowrap; \}/);
+});
