@@ -59,7 +59,7 @@ function providerItem(dialog, x, on, logos, same) {
   return h(`button.set-prov${on ? '.is-on' : ''}`, {
     type: 'button',
     onclick: () => { dialog.provider = x.id; dialog.wantProvider = null; dialog.modelDetail = null; dialog.keyEdit = null; dialog.tested = null; if (dialog.modelQuery) dialog.modelQuery.providers = ''; dialog.drawBody(); },
-  }, logos ? logoEl(x.logo ?? null, providerName(x)) : null, h('span.set-prov-text', h('span', providerName(x)), sub));
+  }, logos ? logoEl(x.logo ?? null, providerName(x), x.package ?? null) : null, h('span.set-prov-text', h('span', providerName(x)), sub));
 }
 
 /**
@@ -91,7 +91,7 @@ function head(dialog, p, logos) {
     }
     test.disabled = false;
   } }, ctx.text('models.test'));
-  const logo = logos ? logoEl(p.logo ?? null, providerName(p)) : null;
+  const logo = logos ? logoEl(p.logo ?? null, providerName(p), p.package ?? null) : null;
   logo?.classList.add('is-big');
   // 别的「用不了」（没有密钥的在密钥那一块说）在头下面写一次
   const shared = sharedState(p.models ?? []);

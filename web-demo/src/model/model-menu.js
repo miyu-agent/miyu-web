@@ -30,7 +30,7 @@ export function menuOf(list, current) {
   const models = all.map(({ p, m, name, provider }) => {
     const usable = m.state === 'ok';
     const desc = (seen.get(name)?.size ?? 0) > 1 && name !== m.model ? `${provider} · ${m.model}` : provider;
-    return { ref: m.ref, title: name, desc, current: m.ref === current, usable, why: usable ? '' : why(m), find: `${name}\n${m.model}\n${provider}`, ...(logos ? { logo: p.logo ?? null, brand: provider } : {}) };
+    return { ref: m.ref, title: name, desc, current: m.ref === current, usable, why: usable ? '' : why(m), find: `${name}\n${m.model}\n${provider}`, ...(logos ? { logo: p.logo ?? null, brand: provider, pkg: p.package ?? null } : {}) };
   });
   // 三个固定池（核心 Q-1：`fixed`）排最前，照旗舰、日常、轻量；后面是人建的，照列表的先后（同设置页的模型池，`lib/fixed-pools.js`）
   const pools = poolOrder(list.pools ?? []).map((pool) => {

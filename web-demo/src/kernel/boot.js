@@ -40,6 +40,7 @@ import { SIGNIN_SCHEME, signIn, passwordProblem, changePassword } from './signin
 import { ownerStorage } from './storage.js';
 import { Prefs } from './prefs.js';
 import { useIcons } from '../lib/dom.js';
+import { usePackageLogos } from '../lib/logo.js';
 import { KERNEL_SERVICES } from './services.js';
 
 /** 页面开在这台机器上的地址（改访问密码不要当前密码）：同核心认本机的一样，127.x 整段、localhost、::1 */
@@ -272,6 +273,9 @@ export async function boot(root) {
     manifest: { id: 'kernel' },
     apply: (ctx) => {
       ctx.provide('core', conn);
+      // 软件包带的供应商没有目录图标时画包自带的图标（`lib/logo.js`）
+      usePackageLogos((id) => conn.request('package.logo', { package: id }));
+      ctx.effect(() => () => usePackageLogos(null));
       ctx.provide('sessions', store);
       ctx.provide('host', {
         kind: host.kind,

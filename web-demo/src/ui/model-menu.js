@@ -277,7 +277,7 @@ export class ModelMenu {
         if (i >= 0 && i !== this.at) this.mark(i, false);
       },
       onclick: () => this.choose(row),
-    }, 'logo' in row ? logoEl(row.logo, row.brand ?? '') : null, h('span.model-menu-text', h('span.model-menu-title', { title: row.title }, row.title), h('span.model-menu-desc', row.desc)), icon('check'));
+    }, 'logo' in row ? logoEl(row.logo, row.brand ?? '', row.pkg ?? null) : null, h('span.model-menu-text', h('span.model-menu-title', { title: row.title }, row.title), h('span.model-menu-desc', row.desc)), icon('check'));
     el.classList.toggle('is-current', row.current);
     return el;
   }

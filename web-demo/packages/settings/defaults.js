@@ -26,7 +26,7 @@ function useRow(dialog, list, which) {
   const logos = hasLogos(providers);
   const label = found
     // 哪一家和别家同名的，接上地址从哪来
-    ? [logos ? logoEl(found.p.logo ?? null, providerName(found.p)) : null, h('span', modelName(found.m)),
+    ? [logos ? logoEl(found.p.logo ?? null, providerName(found.p), found.p.package ?? null) : null, h('span', modelName(found.m)),
       h('em', sameNamed(providers).has(found.p.id) ? `${providerName(found.p)} · ${whereOf(found.p.base_url) ?? found.p.id}` : providerName(found.p))]
     // 写着的找不到了（那一家删了、模型下架了）照原样写；没写的「未设置」
     : [h('span', current ? String(current) : ctx.text('models.unset'))];

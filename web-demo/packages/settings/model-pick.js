@@ -27,7 +27,7 @@ export function pickModel(dialog, anchor, groups, current, done) {
   const drawn = groups.map(({ provider, models }) => {
     const reason = sharedState(provider.models ?? []);
     const where = same.has(provider.id) ? whereOf(provider.base_url) : null;
-    const head = h('div.set-pick-group', logos ? logoEl(provider.logo ?? null, providerName(provider)) : null, h('span', providerName(provider)),
+    const head = h('div.set-pick-group', logos ? logoEl(provider.logo ?? null, providerName(provider), provider.package ?? null) : null, h('span', providerName(provider)),
       where ? h('small', where) : null, reason ? h('em', ctx.text(`models.short_states.${reason}`)) : null);
     const rows = models.map(({ m, dup }) => {
       const off = !!m.state && m.state !== 'ok' && m.state !== 'cooling';
