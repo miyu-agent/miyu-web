@@ -294,9 +294,6 @@
       "file": "File"
     },
     "failed_with": "Failed to load file: {reason}",
-    "tab_work": "Workspace",
-    "tab_panel": "Panel",
-    "empty": "Nothing shown yet",
     "download_named": "Download {name}",
     "remove": "Remove from list",
     "list_show": "Show list",

@@ -1,12 +1,13 @@
 // @ts-check
 //! 界面块（软件包 `widgets`，蓝图 `web.md`「界面块」；设计 33、核心 `widgets.md`）：扩展包往网页上放的东西，包只说放什么，这里画。
-//! 一条订阅（`subscribe {stream: "widgets"}`）照屏上这一刻有的位置、正在看的会话、开着的整页；换会话、开关面板、开关整页重新订阅（一个
-//! 微任务里攒齐了发一次），推来 `widget.changed` 换那一块、`resync` 重新订阅，断了又连上重新握手以后重新订阅。画进三个挂载位：
-//! `stage.home`（新会话的首页）、`stage.panel`（右边一栏的「面板」）、`composer.status`（输入框下面那一行的右边）；整页由软件包 `backstage`
-//! 经服务 `widgets` 的 `page` 画。比 X-15 旧的核心不认这条订阅：什么都不画。
+//! 一条订阅（`subscribe {stream: "widgets"}`）照屏上这一刻有的位置、正在看的会话、开着的整页；换会话、右侧边栏来了走了、开关整页重新订阅
+//! （一个微任务里攒齐了发一次），推来 `widget.changed` 换那一块、`resync` 重新订阅，断了又连上重新握手以后重新订阅。画进：
+//! `stage.home`（新会话的首页）、`side.cards`（右侧边栏，一块一张卡，`cards.js`；2026-11-30 起「面板」那一页拿掉）、`composer.status`
+//! （输入框下面那一行的右边）；整页由软件包 `backstage` 经服务 `widgets` 的 `page` 画。比 X-15 旧的核心不认这条订阅：什么都不画。
 
 import { Blocks, showingOf, keyOf, LIMITS } from './model.js';
 import { drawBlock, fill, drawStatus } from './render.js';
+import { sideCards } from './cards.js';
 import { PageView, editable } from './sections.js';
 import { h, hasIcon } from '../../src/lib/dom.js';
 
@@ -16,8 +17,8 @@ export function apply(ctx) {
   const blocks = new Blocks();
   /** 正在看的会话（新会话的首页是 `null`） */
   let session = ctx.chat.current?.() ?? null;
-  /** 右边一栏露着、在看「面板」那一页 */
-  let panel = false;
+  /** 右侧边栏在（软件包「仪表盘」开着）：扩展的卡关着也要内容（自动打开、提醒点照它，2026-11-30 主人定「算」） */
+  let sidebar = false;
   /** 开着的界面块整页（有能改的段的，`view` 是画它的那一份，人改到哪了记在里面） @type {{package: string, widget: string, el: HTMLElement, view: PageView|null}|null} */
   let page = null;
   let queued = false;
@@ -37,7 +38,7 @@ export function apply(ctx) {
 
   /**
    * 一个位置：挂载位里挂一个盒子，有块才挂；盒子里一块一个节点，照键留着（展开了的还展开着）。
-   * @param {string} slot @param {'home'|'sidebar'} place @param {string} cls
+   * @param {string} slot @param {'home'} place @param {string} cls
    */
   const place = (slot, place, cls) => {
     const box = h(`div.${cls}`);
@@ -68,7 +69,7 @@ export function apply(ctx) {
     return { draw, drop: () => { undo?.(); undo = null; } };
   };
   const home = place('stage.home', 'home', 'wg-home');
-  const side = place('stage.panel', 'sidebar', 'wg-panel');
+  const side = sideCards(ctx.slots, { text: t, act });
   // 底栏：一格一小段字，没内容的不画
   const statusBox = h('span.wg-statuses');
   let statusUndo = /** @type {(() => void)|null} */ (null);
@@ -123,7 +124,7 @@ export function apply(ctx) {
       const params = {
         stream: 'widgets',
         // 开着整页时整个窗口都盖住了：别的位置都不算在看，只带这一页
-        showing: page ? [] : showingOf({ home: !session, panel }),
+        showing: page ? [] : showingOf({ home: !session, sidebar }),
         ...(session ? { session } : {}),
         ...(page ? { page: { package: page.package, widget: page.widget } } : {}),
       };
@@ -150,7 +151,11 @@ export function apply(ctx) {
   ctx.effect(() => ctx.core.onRejoin?.(subscribe) ?? (() => {}));
   ctx.on('session.opened', (/** @type {string|null} */ id) => { session = id ?? null; subscribe(); });
   ctx.on('session.created', (/** @type {{to: string}} */ e) => { session = e?.to ?? session; subscribe(); });
-  ctx.on('panel.changed', (/** @type {boolean} */ shown) => { panel = !!shown; subscribe(); });
+  ctx.on('dashboard.cards', (/** @type {{on: boolean}} */ e) => {
+    if (sidebar === !!e?.on) return;
+    sidebar = !!e?.on;
+    subscribe();
+  });
   ctx.effect(() => () => {
     alive = false;
     home.drop();

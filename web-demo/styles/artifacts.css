@@ -68,7 +68,7 @@
 
 /* 顶上两个标签「工作区」「面板」（扩展的界面块放进来时才有，2026-10-15 项目主人定）：竖着排，内容那一块占满剩下的高 */
 .artifact-workspace { display: flex; flex-direction: column; }
-.artifact-workspace > .artifact-view, .artifact-panel { flex: 1; }
+.artifact-workspace > .artifact-view { flex: 1; }
 /* 预览区外面一层：放大看展示文件时左边多一列列表（`browse`，蓝图「仪表盘」第 4 条「放大看」，2026-10-24 项目主人），平常只有预览 */
 .artifact-workspace > .artifact-main { display: flex; flex: 1; min-height: 0; }
 .artifact-main[hidden] { display: none; }
@@ -106,15 +106,6 @@
 .artifact-browse-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .artifact-browse-kind { flex: none; color: var(--text-faint); font-size: calc(11.5px * var(--text-scale)); }
 .artifact-browse-none { margin: 0; padding: calc(8px * var(--space)); color: var(--text-faint); font-size: calc(12.5px * var(--text-scale)); }
-.artifact-tabs { display: flex; flex: none; align-items: center; gap: calc(4px * var(--space)); padding: calc(8px * var(--space)) calc(10px * var(--space)) 0 calc(12px * var(--space)); }
-.artifact-tabs > .artifact-action { margin-left: auto; }
-.artifact-tab { height: 30px; padding: 0 calc(12px * var(--space)); border: var(--item-border, 0); border-radius: var(--item-radius, var(--radius)); background: var(--item-bg, transparent); color: var(--item-fg, var(--text-soft)); font: inherit; font-size: calc(13px * var(--text-scale)); cursor: pointer; }
-.artifact-tab:hover { background: var(--item-hover, var(--surface-2)); color: var(--item-fg-hover, var(--text)); }
-.artifact-tab.is-active { background: var(--item-active, var(--surface-3)); color: var(--item-fg-active, var(--text)); font-weight: 600; }
-.artifact-panel { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
-.artifact-empty { margin: calc(40px * var(--space)) auto; color: var(--text-faint); font-size: calc(13px * var(--text-scale)); text-align: center; }
-/* 面板里的块比这一栏深一档，块里的按钮、进度条的轨道再深一档 */
-.artifact-panel .wg-block { --wg-bg: var(--surface-2); --wg-raised: var(--surface-3); }
 
 /* 头上一行（2026-10-17 项目主人选「轻一档」：原来 58px、每个按钮都铺一层底，太大太重）：44px；预览、源码合成一个分段开关；标题、
    右边几个按钮平时不铺底，悬停才有；类型标签等宽小字；不画分隔线 */

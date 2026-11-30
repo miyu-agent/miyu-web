@@ -52,9 +52,8 @@ export function apply(ctx) {
     // 后台命令的输出、文件的差异：借预览工作区的框看（同展示文件，返回回到四张卡）
     present: (spec) => work.present(spec),
     leave: () => backToCards(),
-    // 展示文件：进放大看那一页、选上它（预览工作区占过这一栏，左边一列能收起，返回回到四张卡）；面板那一页；从右栏拿掉
+    // 展示文件：进放大看那一页、选上它（预览工作区占过这一栏，左边一列能收起，返回回到四张卡）；从右栏拿掉
     show: (path) => work.browse(path),
-    panel: () => work.panel(),
     dismiss: (path) => work.dismiss(path),
     // 放大看展示文件：工作区左边多一列展示过的（带搜索），右边预览；`path` 是卡片里点的那一样
     browse: (path) => work.browse(path),
@@ -75,8 +74,29 @@ export function apply(ctx) {
       ctx.storage.set(FOLDED, map);
     },
   };
-  const cards = new Cards(dash.list, ctx.slots, ctx.config, (owner, reason) => h('div.slot-failed', t('card_failed', { owner, reason })), () => dash.setEmpty(cards.any()), folds, (key) => t(key));
+  /** 扩展的卡（不是自带的四张）：算进自动打开、提醒点（2026-11-30 主人定） */
+  const OWN = new Set(['todo', 'tasks', 'files', 'shown']);
+  /** 露着的扩展的卡 */
+  const extShown = new Set();
+  /** 右栏关着时扩展的卡叫了 `ping`，还没看 */
+  let extFresh = false;
+  const notice = (/** @type {'shown'|'ping'} */ what, /** @type {string} */ id) => {
+    if (OWN.has(id)) return;
+    if (what === 'shown') extShown.add(id);
+    // 画完这一轮再看要不要自己开、点提醒（卡正在挂上来的时候；这时 `isOpen`、`redraw` 还没定义）
+    queueMicrotask(() => {
+      if (what === 'ping' && !isOpen()) extFresh = true;
+      redraw();
+    });
+  };
+  const cards = new Cards(dash.list, ctx.slots, ctx.config, (owner, reason) => h('div.slot-failed', t('card_failed', { owner, reason })), () => {
+    dash.setEmpty(cards.any());
+    for (const id of [...extShown]) if (!cards.shown(id)) extShown.delete(id);
+  }, folds, (key) => t(key), notice);
   ctx.effect(() => cards.start());
+  // 告诉界面块：右侧边栏在（扩展的卡要内容，关着也要：自动打开、提醒点照它，2026-11-30）
+  ctx.publish('dashboard.cards', { on: true });
+  ctx.effect(() => () => ctx.publish('dashboard.cards', { on: false }));
   /** @type {Array<{id: 'todo'|'tasks'|'files'|'shown', order: number, keep: number, shrink: number}>} */
   const own = [
     { id: 'todo', order: 20, keep: 3, shrink: 4 },
@@ -156,7 +176,7 @@ export function apply(ctx) {
     // 开着时平常不露，指针移过来才露（`style.css`）
     button.classList.toggle('is-open', open);
     const n = counts(session ? taskTree(session, last.status, statusOf) : []);
-    const mark = badgeOf(n, { open, fresh: work.state().fresh });
+    const mark = badgeOf(n, { open, fresh: work.state().fresh || extFresh });
     badge.hidden = !mark;
     for (const c of ['waiting', 'new', 'running']) badge.classList.toggle(`is-${c}`, c === mark);
   };
@@ -165,9 +185,9 @@ export function apply(ctx) {
     const tree = session ? taskTree(session, last.status, statusOf) : [];
     const todos = Array.isArray(last.todos) ? last.todos : [];
     const shown = work.state();
-    dash.update({ todos, tree, files: fileChanges(last.entries), current, shown: shown.list, panel: shown.panel });
-    // 窗口够宽时，一个会话里头一回有后台任务或待办就自己打开；人关过的不开、预览工作区开着的不挤掉它（第 3 条）
-    if (session && !side.mode() && side.fits() && side.free() && (tree.length || todos.length) && !opened.has(session) && !closedMap()[session]) {
+    dash.update({ todos, tree, files: fileChanges(last.entries), current, shown: shown.list });
+    // 窗口够宽时，一个会话里头一回有后台任务、待办或扩展的卡就自己打开；人关过的不开、预览工作区开着的不挤掉它（第 3 条）
+    if (session && !side.mode() && side.fits() && side.free() && (tree.length || todos.length || extShown.size) && !opened.has(session) && !closedMap()[session]) {
       opened.add(session);
       side.open('narrow');
     }
@@ -187,8 +207,11 @@ export function apply(ctx) {
       side.open('narrow');
     } else if (s.why !== 'narrow' && s.why !== 'resize') shrunk = false;
     announce(s.fits);
-    // 右侧边栏开着：展示文件卡里列着，来了新的算看过了
-    if (s.mode) work.seen();
+    // 右侧边栏开着：展示文件卡里列着、扩展的卡露着，来了新的算看过了
+    if (s.mode) {
+      work.seen();
+      extFresh = false;
+    }
     syncButton();
   }));
   announce(side.fits());

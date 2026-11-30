@@ -75,6 +75,10 @@ export function cardsBlock(ctx, kit, config, nameOf) {
       });
       row.classList.add('dash-set-card');
       row.dataset.card = id;
+      // 扩展的卡：名字前面包的图标，后面暗字「· 软件名」（2026-11-30）
+      const label = row.querySelector('.set-name > span');
+      if (label && entry?.icon) label.before(h('span.dash-set-icon', { 'aria-hidden': 'true' }, icon(entry.icon)));
+      if (label && entry?.source && entry.source !== nameOf(id)) label.after(h('span.dash-set-source', `· ${entry.source}`));
       return row;
     }));
   }
@@ -182,5 +186,13 @@ export function cardsBlock(ctx, kit, config, nameOf) {
   }
 
   draw();
+  // 扩展的卡来了、走了（装卸扩展、程序推来第一份内容）：照新的列；这一块不在页面上了就不再听
+  let attached = false;
+  const stop = ctx.slots.watch('side.cards', () => {
+    if (block.isConnected) {
+      attached = true;
+      if (!drag) draw();
+    } else if (attached) stop();
+  });
   return block;
 }

@@ -46,13 +46,12 @@ export function apply(ctx) {
     fits: () => app.side.fits(),
     free: () => app.side.free(),
     onChange: (/** @type {(state: any) => void} */ fn) => app.side.on(fn),
-    // 预览工作区（蓝图「仪表盘」第 1、4、5 条）：展示过的那几样、打开一样或面板、拿掉、收起、看过了；`claim` 换成右侧边栏点进去的样子；`present` 借它的框看别的
+    // 预览工作区（蓝图「仪表盘」第 1、4、5 条）：展示过的那几样、打开一样、拿掉、收起、看过了；`claim` 换成右侧边栏点进去的样子；`present` 借它的框看别的
     work: {
       state: () => app.side.works(),
       open: (/** @type {string} */ path) => app.artifacts.reveal(path),
       // 放大看：左边一列展示过的（带搜索），右边预览（右侧边栏点「展示文件」那几个字）
       browse: (/** @type {string|null|undefined} */ path) => app.artifacts.browse(path ?? null),
-      panel: () => app.side.openPanel(),
       dismiss: (/** @type {string} */ path) => app.artifacts.dismiss(path),
       close: () => app.artifacts.setOpen(false),
       seen: () => app.artifacts.markSeen(),

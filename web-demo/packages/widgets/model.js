@@ -2,8 +2,8 @@
 //! 界面块的数（软件包 `widgets`，蓝图 `web.md`「界面块」；核心 `widgets.md`）：订阅时屏上有哪几个位置、推来的一块并进记着的那份、按位置取、
 //! 一块超过行数上限时截到哪、右边那段字的几小段。纯的，`render.js` 照它画。
 
-/** 每个位置最多露几块、一块最多露几行（2026-10-15 网页对图时定，写进蓝图） */
-export const LIMITS = /** @type {const} */ ({ home: { blocks: 3, rows: 8 }, sidebar: { blocks: 8, rows: 12 }, status: { blocks: 3, rows: 1 }, page: { blocks: 1, rows: Infinity } });
+/** 每个位置最多露几块、一块最多露几行（2026-10-15 网页对图时定，写进蓝图；侧边栏的块 2026-11-30 起一块一张卡，照卡的设置） */
+export const LIMITS = /** @type {const} */ ({ home: { blocks: 3, rows: 8 }, status: { blocks: 3, rows: 1 }, page: { blocks: 1, rows: Infinity } });
 
 /**
  * @typedef {{package: string, id: string, place: 'home'|'sidebar'|'status'|'page', scope: string, source: string, icon?: string, title?: string,
@@ -11,12 +11,13 @@ export const LIMITS = /** @type {const} */ ({ home: { blocks: 3, rows: 8 }, side
  */
 
 /**
- * 订阅时屏上有哪几个位置（`showing`）：首页露着有 `home`，面板那一页露着有 `sidebar`，底栏一直有 `status`。
- * @param {{home: boolean, panel: boolean}} on
+ * 订阅时屏上有哪几个位置（`showing`）：首页露着有 `home`，右侧边栏在（关着也算：扩展的卡照内容自动打开、点提醒）有 `sidebar`，
+ * 底栏一直有 `status`。
+ * @param {{home: boolean, sidebar: boolean}} on
  * @returns {string[]}
  */
 export function showingOf(on) {
-  return [...(on.home ? ['home'] : []), ...(on.panel ? ['sidebar'] : []), 'status'];
+  return [...(on.home ? ['home'] : []), ...(on.sidebar ? ['sidebar'] : []), 'status'];
 }
 
 /** 一块的键 @param {{package: string, id: string}} b */

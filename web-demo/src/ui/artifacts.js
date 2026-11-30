@@ -8,10 +8,8 @@
 //! - 内容是展示那一刻存下的 blob，经桥的 `/blob` 取；同一个路径再展示（blob 变了）才重取；对话里点那张卡片、灯箱里「在右栏打开」
 //!   经 `reveal` 打开它；
 //! - 宽度能拖，记在这个浏览器里；来了新的、工作区关着时，开关按钮上一个圆点；窗口够宽时自动打开。
-//! - 扩展的界面块放进来时（挂载位 `stage.panel`，软件包 `widgets`；2026-10-15 项目主人定）这一栏顶上两个标签「工作区」「面板」，开关按钮
-//!   产物、面板有一样就露；面板那一页露没露告诉 `panelShown`（界面块照它订阅、叫不叫程序干活）。没有界面块的和原来一样。
 //! - 右侧边栏要了它（`claim`，软件包「仪表盘」经服务 `side.work`；2026-10-24 项目主人定）：自己的开关不露，头一行最左边返回箭头（交给要它的那一边）
-//!   代替「关」，标题不再是下拉（展示过的列在右侧边栏的卡片上）；还回去照原来的样子。列表、面板、开没开、来了新的没看变了告诉 `onChange` 登记的。
+//!   代替「关」，标题不再是下拉（展示过的列在右侧边栏的卡片上）；还回去照原来的样子。列表、开没开、来了新的没看变了告诉 `onChange` 登记的。
 //! - 别的东西借这个框看（`present`，右侧边栏点后台命令、文件修改；2026-10-24 项目主人：「都右栏 show 吧」）：头一行换成交来的几样和按钮，
 //!   里面换成交来的一块；开别的展示文件、收起、交回去（`unpresent`）时告诉交来的那一边（`leave`）。
 
@@ -49,9 +47,8 @@ export class Artifacts {
    * @param {(text: string, good?: boolean) => void} say 提示（复制了几个字）
    * @param {() => void} changed 开、关以后整页重画（会话概况要让位）
    * @param {import('./rich.js').Ext} ext 软件包接进来的：Markdown 预览里的代码块、图片照它（mermaid、灯箱这类）
-   * @param {(shown: boolean) => void} [panelShown] 「面板」那一页露出来、收起来
    */
-  constructor(shell, say, changed, ext, panelShown = () => {}) {
+  constructor(shell, say, changed, ext) {
     this.ext = ext;
     this.shell = shell;
     this.say = say;
@@ -69,7 +66,6 @@ export class Artifacts {
     /** 当前这一个的原文（复制源码用）；还没取到的是 `null`。 */
     this.text = /** @type {string|null} */ (null);
     this.token = 0;
-    this.panelShown = panelShown;
     /** @type {Record<string, Record<string, number>>} 下拉里删掉的：会话 → 路径 → 删的时候那一次展示的序号 */
     this.dismissed = readDismissed(ext.storage?.get(DISMISSED, null));
     /** 最近一次照的条目（删了一样以后照它重算） @type {any[]} */
@@ -92,22 +88,8 @@ export class Artifacts {
     this.presenting = null;
     this.custom = h('div.artifact-custom');
     this.customActions = h('div.artifact-custom-actions');
-    /** 看哪一页：`work` 产物、`panel` 界面块 */
-    this.tab = 'work';
-    /** 面板里挂着几件（`stage.panel`） */
-    this.panelItems = 0;
-    this.panelOn = false;
-    /** 挂载位 `stage.panel` 画进这里（`ui/app.js`） */
-    this.panel = h('div.artifact-panel', { hidden: true });
-    this.tabWork = h('button.artifact-tab', { type: 'button', onclick: () => this.setTab('work') }, t('artifacts.tab_work'));
-    this.tabPanel = h('button.artifact-tab', { type: 'button', onclick: () => this.setTab('panel') }, t('artifacts.tab_panel'));
     // 返回箭头只在右侧边栏要了这一栏时露：名字写「返回右侧边栏」，不和看着子代理时输入框上面回上一层的「← 返回」同名（2026-10-26）
-    const back = () => h('button.icon-button.artifact-back', { type: 'button', hidden: true, title: t('artifacts.back'), 'aria-label': t('artifacts.back'), onclick: () => this.claimed?.back() }, icon('chevron-left'));
-    this.backTabs = back();
-    this.backHead = back();
-    this.tabsClose = h('button.icon-button.artifact-action', { type: 'button', title: t('artifacts.close'), onclick: () => this.setOpen(false) }, icon('x'));
-    this.tabs = h('div.artifact-tabs', { hidden: true }, this.backTabs, this.tabWork, this.tabPanel, this.tabsClose);
-    this.emptyWork = h('p.artifact-empty', { hidden: true }, t('artifacts.empty'));
+    this.backHead = h('button.icon-button.artifact-back', { type: 'button', hidden: true, title: t('artifacts.back'), 'aria-label': t('artifacts.back'), onclick: () => this.claimed?.back() }, icon('chevron-left'));
     this.headerClose = h('button.icon-button.artifact-action', { type: 'button', title: t('artifacts.close'), onclick: () => this.setOpen(false) }, icon('x'));
     this.toggle = h('button.icon-button.artifact-toggle', { type: 'button', hidden: true, title: t('artifacts.toggle'), onclick: () => this.setOpen(!this.open) }, icon('panel-right'));
     this.previewButton = h('button.artifact-mode', { type: 'button', title: t('artifacts.preview'), onclick: () => this.setMode('preview') }, icon('eye'));
@@ -145,13 +127,12 @@ export class Artifacts {
     this.main = h('div.artifact-main', this.split.el);
     this.el = h('aside.artifact-workspace', { hidden: true },
       h('div.artifact-resize-handle', { title: t('artifacts.resize'), onpointerdown: (e) => this.resize(e) }),
-      this.tabs,
       this.header = h('header.artifact-header',
         h('div.artifact-leading', this.backHead, this.split.button, this.modes, h('div.artifact-resource-wrap', this.titleButton, this.menu), this.custom),
         h('div.artifact-actions', this.customActions,
           h('button.icon-button.artifact-action.artifact-file-action', { type: 'button', title: t('artifacts.copy'), onclick: () => this.copySource() }, icon('copy')),
           this.download, this.maxButton, this.headerClose)),
-      this.main, this.emptyWork, this.panel);
+      this.main);
     document.addEventListener('click', (e) => {
       if (!this.menu.hidden && !/** @type {Element} */ (e.target).closest?.('.artifact-resource-wrap')) hide(this.menu);
     });
@@ -183,7 +164,6 @@ export class Artifacts {
       // 借着这个框看命令输出、差异的时候来了新展示：换成看它（同自动打开）
       this.unpresent();
       this.current = this.list[0].path;
-      this.tab = 'work';
       // 窗口够宽的自动打开；窄的只在开关按钮上点一个圆点
       if (innerWidth > res.artifacts.auto_open_from) this.setOpen(true);
       else {
@@ -194,7 +174,7 @@ export class Artifacts {
     if (!this.list.some((a) => a.path === this.current)) this.current = this.list[0]?.path ?? null;
     this.syncChrome();
     if (!this.hasContent() && this.open) this.setOpen(false);
-    if (this.open && this.tab === 'work') this.draw();
+    if (this.open) this.draw();
   }
 
   /** 打开展示过的那一个（对话里点了它的卡片、灯箱里点了「在右栏打开」）；还没进列表的（条目刚到）记下，进了列表再看它。 @param {string} path */
@@ -202,7 +182,6 @@ export class Artifacts {
     this.unpresent();
     this.setBrowse(false);
     this.current = path;
-    this.tab = 'work';
     if (this.open) this.draw(true);
     else this.setOpen(true);
   }
@@ -213,8 +192,6 @@ export class Artifacts {
    */
   setOpen(open, { swap = true } = {}) {
     this.open = open && this.hasContent();
-    // 没有产物、只有面板的：开着就看面板
-    if (this.open && !this.list.length && !this.presenting) this.tab = 'panel';
     // 这一栏在自己的位置上浮现、淡掉（`artifacts.css`）；那一列一下子就是最终的宽，正文淡出、换宽、淡入（蓝图「动效」）。
     // 浮现等换好宽再放（原来一开就放，右侧边栏占着那一栏的时候工作区在窄的那一列里浮现了一半才换宽，2026-10-24 项目主人：进工作区没有动画）
     const was = this.shell.classList.contains('has-artifacts');
@@ -243,7 +220,7 @@ export class Artifacts {
     }
     // 里面的东西等这一栏滑完再画（网页那一种载入、跑起来重，滑到一半时做会顿一下）；关上以前看的那一样没变的不重画，直接露出来
     if (this.open) this.settleAt = performance.now() + (was || !swap ? 0 : SWAP_OUT_MS) + (parseFloat(getComputedStyle(this.shell).getPropertyValue('--artifact-in')) * 1000 || 0);
-    if (this.open && this.tab === 'work') this.draw();
+    if (this.open) this.draw();
     this.syncChrome();
     this.changed();
   }
@@ -268,9 +245,9 @@ export class Artifacts {
     }, () => {});
   }
 
-  /** 产物、面板有一样，或者有借着看的，就有东西可看。 */
+  /** 有展示过的，或者有借着看的，就有东西可看。 */
   hasContent() {
-    return this.list.length > 0 || this.panelItems > 0 || !!this.presenting;
+    return this.list.length > 0 || !!this.presenting;
   }
 
   /**
@@ -283,7 +260,6 @@ export class Artifacts {
     const was = this.presenting;
     this.presenting = spec;
     if (was && was !== spec) was.leave?.();
-    this.tab = 'work';
     hide(this.menu);
     // 在取的展示文件不再画进来
     this.token++;
@@ -307,52 +283,22 @@ export class Artifacts {
     this.syncChrome();
   }
 
-  /** 面板里挂了几件（`ui/app.js` 看着 `stage.panel` 叫）：都拿掉了、产物也没有的收起来。 @param {number} n */
-  setPanelItems(n) {
-    this.panelItems = n;
-    this.syncChrome();
-    if (!this.hasContent() && this.open) this.setOpen(false);
-  }
-
-  /** 换一页。 @param {'work'|'panel'} tab */
-  setTab(tab) {
-    this.tab = tab;
-    this.syncChrome();
-    if (tab === 'work' && this.open) this.draw(true);
-  }
-
-  /** 照现在的样子露、藏：标签（面板有东西才有）、产物那一套、「暂无产物」、面板；开关按钮；面板那一页露没露告诉外面。 */
+  /** 照现在的样子露、藏：产物那一套、借着看的、开关按钮、返回箭头。 */
   syncChrome() {
-    const tabs = this.panelItems > 0;
-    if (!tabs) this.tab = 'work';
-    const work = this.tab === 'work';
-    this.tabs.hidden = !tabs;
-    this.tabWork.classList.toggle('is-active', work);
-    this.tabPanel.classList.toggle('is-active', !work);
     const presenting = !!this.presenting;
     const has = this.list.length > 0 || presenting;
-    this.header.hidden = !work || !has;
+    this.header.hidden = !has;
     this.header.classList.toggle('is-presenting', presenting);
-    this.headerClose.hidden = tabs;
-    this.view.hidden = !work || !has;
+    this.view.hidden = !has;
     this.main.hidden = this.view.hidden;
     this.split.el.classList.toggle('is-single', !this.browsing);
     this.split.button.hidden = !this.browsing || this.view.hidden;
     this.el.classList.toggle('is-browsing', this.browsing && !this.view.hidden);
-    this.emptyWork.hidden = !(work && tabs && !has);
-    this.panel.hidden = work;
     const claimed = !!this.claimed;
     this.toggle.hidden = !this.hasContent() || claimed;
-    this.headerClose.hidden = tabs || claimed;
-    this.tabsClose.hidden = claimed;
-    this.backTabs.hidden = !claimed;
-    this.backHead.hidden = !claimed || tabs;
+    this.headerClose.hidden = claimed;
+    this.backHead.hidden = !claimed;
     this.titleButton.disabled = claimed;
-    const shown = this.open && !work;
-    if (shown !== this.panelOn) {
-      this.panelOn = shown;
-      this.panelShown(shown);
-    }
     this.tell();
   }
 
@@ -384,7 +330,7 @@ export class Artifacts {
     };
   }
 
-  /** 列表、面板、开没开、来了新的没看变了告诉 `fn`；交回怎么不听 @param {() => void} fn */
+  /** 列表、开没开、来了新的没看变了告诉 `fn`；交回怎么不听 @param {() => void} fn */
   onChange(fn) {
     this.listeners.add(fn);
     return () => this.listeners.delete(fn);
@@ -392,7 +338,7 @@ export class Artifacts {
 
   /** 变了才告诉（每画一次都会叫到这里） */
   tell() {
-    const sig = JSON.stringify([this.list.map((a) => [a.path, a.seq, a.title ?? null]), this.panelItems, this.open, this.fresh, this.where.session]);
+    const sig = JSON.stringify([this.list.map((a) => [a.path, a.seq, a.title ?? null]), this.open, this.fresh, this.where.session]);
     if (sig === this.told) return;
     this.told = sig;
     for (const fn of this.listeners) {
@@ -513,7 +459,6 @@ export class Artifacts {
    */
   browse(path = null) {
     this.unpresent();
-    this.tab = 'work';
     // 每回放大看都从没筛开始（上一回搜的字不留）
     this.browseInput.value = '';
     this.browseQuery = '';
@@ -588,7 +533,7 @@ export class Artifacts {
       return;
     }
     this.drawMenu();
-    if (this.open && this.tab === 'work') this.draw(true);
+    if (this.open) this.draw(true);
   }
 
   /** 复制源码（图片、PDF 复制路径）。 */

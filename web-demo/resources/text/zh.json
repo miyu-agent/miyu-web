@@ -294,9 +294,6 @@
       "file": "文件"
     },
     "failed_with": "文件载入失败：{reason}",
-    "tab_work": "工作区",
-    "tab_panel": "面板",
-    "empty": "还没有展示过东西",
     "download_named": "下载 {name}",
     "remove": "从列表移除",
     "list_show": "展开列表",

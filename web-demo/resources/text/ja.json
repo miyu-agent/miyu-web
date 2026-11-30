@@ -294,9 +294,6 @@
       "file": "ファイル"
     },
     "failed_with": "ファイルを読み込めませんでした：{reason}",
-    "tab_work": "ワークスペース",
-    "tab_panel": "パネル",
-    "empty": "まだ何も表示していません",
     "download_named": "{name} をダウンロード",
     "remove": "リストから外す",
     "list_show": "リストを表示",

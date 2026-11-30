@@ -457,8 +457,7 @@ export class App {
       el.addEventListener('mouseleave', () => this.peek(false));
     }
     // 预览工作区：右边一栏，开着时顶替会话概况；开关按钮在输入框右下角、发送的左边
-    this.artifacts = new Artifacts(this.root, (text, good) => this.composer.say(text, good), () => this.schedule(), this.ext,
-      (shown) => ctx.emit('panel.changed', shown));
+    this.artifacts = new Artifacts(this.root, (text, good) => this.composer.say(text, good), () => this.schedule(), this.ext);
     this.root.append(this.artifacts.el);
     // 右上角那一排：软件包挂的按钮（挂载位 `stage.tools`，仪表盘的开关这类）排在预览工作区开关前面
     ctx.slots.declare('stage.tools', 'list');
@@ -487,10 +486,6 @@ export class App {
     this.autoCollapsed = false;
     this.artifacts.onLayout = () => this.fitArtifacts();
     addEventListener('resize', () => this.fitArtifacts());
-    // 右边一栏的「面板」（挂载位 `stage.panel`：扩展的界面块）：挂了几件告诉工作区，有东西才出标签、露开关
-    ctx.slots.declare('stage.panel', 'list');
-    ctx.effect(() => mountList(this.artifacts.panel, ctx.slots, 'stage.panel', failedSlot));
-    ctx.slots.watch('stage.panel', () => this.artifacts.setPanelItems(ctx.slots.list('stage.panel').length));
     // 新会话的首页（`stage.home`）、输入框下面那一行用量前面（`composer.status`）：扩展的界面块
     ctx.slots.declare('stage.home', 'list');
     ctx.effect(() => mountList(this.stageHome, ctx.slots, 'stage.home', failedSlot));

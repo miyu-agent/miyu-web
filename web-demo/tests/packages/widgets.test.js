@@ -8,10 +8,10 @@ import { showingOf, Blocks, rowsOf, clip, rightParts, toneOf, LIMITS } from '../
 
 const block = (id, place, extra = {}) => ({ package: 'wx', id, place, scope: 'global', source: '天气', running: true, content: null, ...extra });
 
-test('屏上有哪几个位置：首页露着有 home，面板那一页露着有 sidebar，底栏一直有', () => {
-  assert.deepEqual(showingOf({ home: true, panel: false }), ['home', 'status']);
-  assert.deepEqual(showingOf({ home: false, panel: true }), ['sidebar', 'status']);
-  assert.deepEqual(showingOf({ home: false, panel: false }), ['status']);
+test('屏上有哪几个位置：首页露着有 home，右侧边栏在（关着也算）有 sidebar，底栏一直有', () => {
+  assert.deepEqual(showingOf({ home: true, sidebar: false }), ['home', 'status']);
+  assert.deepEqual(showingOf({ home: false, sidebar: true }), ['sidebar', 'status']);
+  assert.deepEqual(showingOf({ home: false, sidebar: false }), ['status']);
 });
 
 test('记着的那份：订阅回应换掉整份；推来的一块换那一块、null 是没了、新来的接在后面；按位置取', () => {
@@ -50,7 +50,6 @@ test('截行：前面整段留着，截在字里截到那几行、截在列表�
   assert.deepEqual(clip(content, Infinity), { shown: content, hidden: 0 });
   assert.deepEqual(clip([{ type: 'progress', value: 1, text: '满' }], 1).shown.length, 1, '进度条不拆');
   assert.equal(LIMITS.home.rows, 8);
-  assert.equal(LIMITS.sidebar.blocks, 8);
 });
 
 test('右边那段字：一句字，或者最多 4 小段各带语气（核心 X-15 补）；语气只认那几种', () => {

@@ -170,7 +170,6 @@
       "toggle_close": "收起右栏",
       "shown": "展示文件",
       "shown_count": "{count} 个",
-      "panel": "面板",
       "remove": "从右栏拿掉",
       "remove_named": "从右栏拿掉 {name}"
     },
@@ -242,7 +241,6 @@
       "toggle_close": "Collapse right sidebar",
       "shown": "Shown files",
       "shown_count": "{count}",
-      "panel": "Panel",
       "remove": "Remove from sidebar",
       "remove_named": "Remove {name} from sidebar"
     },
@@ -314,7 +312,6 @@
       "toggle_close": "右サイドバーを閉じる",
       "shown": "表示したファイル",
       "shown_count": "{count} 件",
-      "panel": "パネル",
       "remove": "サイドバーから外す",
       "remove_named": "{name} をサイドバーから外す"
     }

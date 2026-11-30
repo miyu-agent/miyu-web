@@ -6,7 +6,8 @@
 //! 挂一张卡：`{id, order, keep?, shrink?, render(card)}`。`render` 只叫一次，交一个 `card`（见 `Card`）；交回一个函数的，拿下来时叫它收拾。
 //! `keep` 是窗口矮、放不下时这张卡至少留几行（出厂 3；`Infinity` 不缩），`shrink` 是放不下时谁先缩（越大越先，出厂 4、`0` 不缩），
 //! `head: false` 的没有头一行（会话信息：直接从会话标题开始），`rows: false` 的不限高度、设置里不出「最多露几行」（会话信息），
-//! `name` 是设置里列出来叫什么（不写的照 `card.title` 写的、再不行照编号）。设置改了（`live`）当场照新的排、改高度（`reconfigure`）。
+//! `name` 是设置里列出来叫什么（不写的照 `card.title` 写的、再不行照编号），`icon`、`source` 是设置里名字前面的图标、后面的暗字「· 软件名」
+//! （扩展的卡，2026-11-30）。设置改了（`live`）当场照新的排、改高度（`reconfigure`）。
 
 import { h, icon, replace } from '../../src/lib/dom.js';
 import { unfold } from '../../src/lib/motion.js';
@@ -28,7 +29,10 @@ const CHROME_PX = 54;
  *   size: (rows: number) => void,
  *   maxRows: () => number,
  *   link: (open: () => void) => void,
- * }} Card
+ *   fold: () => void,
+ *   icon: (name: string|null) => void,
+ *   ping: () => void,
+ * }} Card `fold` 只能收起展开（没有放大看，扩展的卡）；`icon` 标题前面的图标；`ping` 有新东西要人看（右栏关着时开关上点提醒）
  */
 
 export class Cards {
@@ -38,8 +42,11 @@ export class Cards {
    * @param {{cards: string[], cards_off: string[], card_rows: Record<string, number>, card_rows_default: number}} config
    * @param {(owner: string, reason: string) => Node} failed 画的时候出错的那一张里写什么
    * @param {() => void} changed 有卡出来、收起了（「什么都还没有」那一句跟着）；设置改了也叫（内容照新的行数重画）
+   * @param {any} folds @param {(key: string) => string} text
+   * @param {(what: 'shown'|'ping', id: string) => void} [notice] 一张卡出来了、叫了 `ping`（仪表盘照它自动打开、点提醒）
    */
-  constructor(host, slots, config, failed, changed, folds, text) {
+  constructor(host, slots, config, failed, changed, folds, text, notice = () => {}) {
+    this.notice = notice;
     this.host = host;
     /** 哪几张卡收着（这台设备上记着，W-1070）：`get(id)`、`set(id, folded)` */
     this.folds = folds;
@@ -82,6 +89,12 @@ export class Cards {
     };
   }
 
+  /** 这张卡露着没有 @param {string} id */
+  shown(id) {
+    for (const [e, d] of this.drawn) if (String(e.id) === id) return d.on;
+    return false;
+  }
+
   /** 有没有露着的卡 */
   any() {
     return [...this.drawn.values()].some((d) => d.on);
@@ -107,7 +120,8 @@ export class Cards {
     const id = String(entry.id);
     const rows = this.rowsOf(entry);
     const title = h('strong.dash-title');
-    const head = h('div.dash-head.is-sticky', title);
+    const lead = h('span.dash-lead', { hidden: true, 'aria-hidden': 'true' });
+    const head = h('div.dash-head.is-sticky', lead, title);
     const body = h('div.dash-card-body');
     // 收放的一层（W-1070）：点标题收起、展开这张卡的正文，头一行留着
     const fold = h('div.unfold.dash-fold', h('div.unfold-inner', body));
@@ -131,7 +145,12 @@ export class Cards {
         title.textContent = text;
         el.setAttribute('aria-label', text);
       },
-      head: (...nodes) => replace(head, title, chevron, ...nodes, big),
+      head: (...nodes) => replace(head, lead, title, chevron, ...nodes, big),
+      icon: (name) => {
+        replace(lead, name ? icon(name) : null);
+        lead.hidden = !name;
+      },
+      ping: () => this.notice('ping', id),
       gap: () => h('span.dash-gap'),
       body: (...nodes) => replace(body, ...nodes),
       show: (on) => {
@@ -139,6 +158,7 @@ export class Cards {
         if (d.on === on) return;
         d.on = on;
         this.changed();
+        if (on) this.notice('shown', id);
       },
       // 窗口矮、放不下时缩到哪为止（留 `keep` 行，不超过最多露的）；本来就不到这么多行的、不缩的不缩
       size: (n) => {
@@ -150,6 +170,13 @@ export class Cards {
       // 标题字能点（2026-11-03 项目主人，W-1070：原来点了放大看，改成收起、展开这张卡）：悬停露箭头、指针变手，回车、空格也行；
       // 放大看（蓝图「仪表盘」第 4 条）挪到这一行最右边一个悬停才露的按钮
       link: (open) => {
+        d.card.fold();
+        big = h('button.icon-button.dash-zoom', { type: 'button', title: this.text('big'), 'aria-label': this.text('big'), onclick: () => open() }, icon('maximize-2'));
+        head.append(big);
+      },
+      // 只收起、展开（扩展的卡没有放大看那一页）
+      fold: () => {
+        if (chevron) return;
         const flip = () => setFolded(!el.classList.contains('is-folded'));
         title.classList.add('is-link');
         title.setAttribute('role', 'button');
@@ -161,9 +188,7 @@ export class Cards {
           flip();
         };
         chevron = h('span.dash-chevron', { 'aria-hidden': 'true', onclick: flip }, icon('chevron-down'));
-        big = h('button.icon-button.dash-zoom', { type: 'button', title: this.text('big'), 'aria-label': this.text('big'), onclick: () => open() }, icon('maximize-2'));
         title.after(chevron);
-        head.append(big);
         setFolded(this.folds.get(id), false);
       },
     };

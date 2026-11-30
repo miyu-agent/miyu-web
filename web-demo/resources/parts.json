@@ -259,7 +259,6 @@
       ".wg-menu-item",
       ".rail-item",
       ".artifact-resource-item",
-      ".artifact-tab",
       ".setup-opt-row"
     ]
   },
@@ -273,8 +272,7 @@
       ".set-model.is-on",
       ".set-pick-row.is-on",
       ".setup-choice.is-on",
-      ".rail-item.is-current",
-      ".artifact-tab.is-active"
+      ".rail-item.is-current"
     ]
   },
   "item.selected": {
@@ -3027,12 +3025,6 @@
     "zh": "界面块：小块添加",
     "select": [
       ".wg-chip-add"
-    ]
-  },
-  "artifact.empty": {
-    "zh": "预览工作区：空着时",
-    "select": [
-      ".artifact-empty"
     ]
   },
   "artifact.title-button": {

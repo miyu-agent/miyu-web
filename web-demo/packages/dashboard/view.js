@@ -42,11 +42,10 @@ const SHOWN_ICON = { image: 'image', pdf: 'file-text', html: 'globe', markdown: 
  *   present: (spec: {lead: Node[], actions: Node[], body: Node, leave: () => void}) => void,
  *   leave: () => void,
  *   show: (path: string) => void,
- *   panel: () => void,
  *   dismiss: (path: string) => void,
  *   browse: () => void,
  * }} On 停一个任务、在主区打开子代理的会话、读后台命令的输出、取一次编辑的差异、工作区和家目录、把点进去的那一样放进预览工作区的框、
- *   从那里回到四张卡、预览工作区开一样展示文件、开面板、从右栏拿掉一样
+ *   从那里回到四张卡、预览工作区开一样展示文件、从右栏拿掉一样
  */
 
 export class Dashboard {
@@ -123,8 +122,8 @@ export class Dashboard {
   }
 
   /**
-   * 新的一份数据（`current` 是主区正在看的会话，`shown` 预览工作区展示过的、`panel` 面板里挂着几件）：变了的卡重画，空的收起
-   * @typedef {{todos: any[], tree: Node[], files: FileChange[], current?: string|null, shown?: Shown[], panel?: number}} Data
+   * 新的一份数据（`current` 是主区正在看的会话，`shown` 预览工作区展示过的）：变了的卡重画，空的收起
+   * @typedef {{todos: any[], tree: Node[], files: FileChange[], current?: string|null, shown?: Shown[]}} Data
    * @param {Data} data
    */
   update(data) {
@@ -417,19 +416,18 @@ export class Dashboard {
 
   // ── 展示文件 ──
 
-  /** 预览工作区展示过的（最后展示的在前）：点了交给外面开工作区看它；悬停露出 ✕ 从右栏拿掉；面板挂着东西的最后一行「面板」 */
+  /** 预览工作区展示过的（最后展示的在前）：点了交给外面开工作区看它；悬停露出 ✕ 从右栏拿掉 */
   drawShown() {
     const t = this.t;
     const all = this.data.shown ?? [];
-    const panel = this.data.panel ?? 0;
     const card = this.cards.shown;
     if (!card) return;
-    card.show(all.length > 0 || panel > 0);
+    card.show(all.length > 0);
     const query = this.shownQuery.trim();
-    const sig = JSON.stringify([all, panel, this.shownOpen, query]);
+    const sig = JSON.stringify([all, this.shownOpen, query]);
     if (sig === this.sigs.shown) return;
     this.sigs.shown = sig;
-    if (!all.length && !panel) return;
+    if (!all.length) return;
     const where = this.on.where();
     // 标题、文件名模糊筛，写出来的那截目录（`~/…`，不拿绝对路径）只认连着的一截（`lib/fuzzy.js` 的 `fileFilter`，2026-10-26 项目主人：
     // 原来目录也逐字母比，太松）；筛着的时候「(N)」照筛出来的算
@@ -456,9 +454,8 @@ export class Dashboard {
         }, icon('x')));
       }),
       rest > 0 ? foldRow('chevron-down', `(${rest})`, () => { this.shownOpen = true; this.drawShown(); }, false)
-        : this.shownOpen && list.length > max ? foldRow('chevron-up', t('collapse'), () => { this.shownOpen = false; this.drawShown(); }, true) : null,
-      panel > 0 ? h('button.dash-row.dash-file.dash-panel-row', { type: 'button', onclick: () => this.on.panel() }, h('span.dash-kind', icon('puzzle')), h('span.dash-file-name', t('panel'))) : null);
-    card.size(rows.length + (rest > 0 || list.length > max ? 1 : 0) + (panel > 0 ? 1 : 0));
+        : this.shownOpen && list.length > max ? foldRow('chevron-up', t('collapse'), () => { this.shownOpen = false; this.drawShown(); }, true) : null);
+    card.size(rows.length + (rest > 0 || list.length > max ? 1 : 0));
   }
 
   /** 点了搜索图标：换成搜索框、聚焦 */
