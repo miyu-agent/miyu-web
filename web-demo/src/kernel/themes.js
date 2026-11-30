@@ -7,6 +7,8 @@
 //! 当场撤回；升级了的、这一页加载过又装回来的，浏览器还拿着原来那份脚本（ES 模块同一个地址只取一次），只说一句刷新页面后生效。
 //! 关掉的外观包（`enabled` 是 false，核心 UX-1补）照卸了的办：不加载，推来关掉的那一条当场撤回。
 //! 一个外观包起不来（换不到票据、清单坏了、脚本抛错）只它故障，照别的包一样写在设置页「软件包」里；能照别的可选包停用。
+//! 2026-11-30 起（核心 WB-2，主人「开。不开的话webui的设计就没意义了。」）别的种类的包也能带网页部分（`[web] dir`，那一项带 `web.dir`），
+//! 照同一套加载（蓝图 `web/architecture.md`「软件包的网页部分」）；下面说的「外观包」都连它们一起。
 
 import { foldReply, shadowed } from '../lib/packages.js';
 
@@ -14,7 +16,7 @@ import { foldReply, shadowed } from '../lib/packages.js';
 const PACKAGE = /^[A-Za-z0-9._-]{1,64}$/;
 
 /**
- * `package.list`（订 `packages` 的回应同它）里带网页外观的包的编号，照先后。编号写法不对的、和发行版的包撞了编号的不认，控制台写一句。
+ * `package.list`（订 `packages` 的回应同它）里带网页部分的包（外观包的 `theme.web`、别的种类的 `web`）的编号，照先后。编号写法不对的、和发行版的包撞了编号的不认，控制台写一句。
  * @param {any} listed `{packages: [...]}`
  * @param {Set<string>} taken 发行版里的包
  * @returns {string[]}
@@ -25,15 +27,15 @@ export function themeIds(listed, taken) {
   const ids = [];
   for (const row of rows) {
     const id = row?.package;
-    if (typeof id !== 'string' || typeof row?.theme?.web?.dir !== 'string') continue;
+    if (typeof id !== 'string' || (typeof row?.theme?.web?.dir !== 'string' && typeof row?.web?.dir !== 'string')) continue;
     // 关着的（核心 UX-1补：每个包都有开关，`enabled` 是 false）不加载：皮肤、它挂的吉祥物都不列
     if (row.enabled === false) continue;
     if (!PACKAGE.test(id)) {
-      console.error(`外观包 ${id} 的编号放不进地址，不加载`);
+      console.error(`软件包 ${id} 的编号放不进地址，网页部分不加载`);
       continue;
     }
     if (taken.has(id)) {
-      console.error(`外观包 ${id} 和网页自带的包撞了编号，不加载`);
+      console.error(`软件包 ${id} 和网页自带的包撞了编号，网页部分不加载`);
       continue;
     }
     if (!ids.includes(id)) ids.push(id);
@@ -46,7 +48,7 @@ export function themeIds(listed, taken) {
  * @param {any} raw @param {string} id
  */
 export function themeManifest(raw, id) {
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error(`外观包 ${id} 的清单不是 JSON 对象`);
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error(`软件包 ${id} 网页部分的清单不是 JSON 对象`);
   return { ...raw, id, kind: 'optional' };
 }
 
@@ -88,7 +90,7 @@ export class Themes {
   /** 这个包的根；换不到票据的抛错（加载器记成这个包故障）。 @param {string} id */
   base(id) {
     const url = this.bases.get(id);
-    if (!url) throw new Error(`拿不到外观包 ${id} 的文件（网页软件没给票据）`);
+    if (!url) throw new Error(`拿不到软件包 ${id} 网页部分的文件（网页软件没给票据）`);
     return url;
   }
 

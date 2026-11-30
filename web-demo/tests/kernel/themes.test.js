@@ -34,6 +34,18 @@ test('package.list 里挑出带网页外观的，照先后；只带终端主题�
   assert.deepEqual(themeIds(null, new Set()), []);
 });
 
+test('别的种类带网页部分（核心 WB-2 的 `[web] dir`，那一项带 `web.dir`）的也挑出来，同外观包排在一起；关着的不要', () => {
+  const listed = {
+    packages: [
+      look('look'),
+      { package: 'timer', kind: 'extension', web: { dir: 'web' } },
+      { package: 'off-one', kind: 'bundle', web: { dir: 'web' }, enabled: false },
+      { package: 'no-dir', kind: 'extension', web: {} },
+    ],
+  };
+  assert.deepEqual(themeIds(listed, new Set()), ['look', 'timer']);
+});
+
 test('外观包的清单：编号照核心的包编号，种类一律可选；不是 JSON 对象的抛错', () => {
   assert.deepEqual(themeManifest({ id: 'claude', kind: 'base', name: { zh: '克' }, styles: ['a.css'] }, 'webui-theme-claude'), {
     id: 'webui-theme-claude', kind: 'optional', name: { zh: '克' }, styles: ['a.css'],
@@ -88,7 +100,7 @@ test('换不到票据的照样列着（设置页看得到），加载时抛错�
   const { themes } = world({ packages: [look('nope'), look('a')] });
   await themes.follow();
   assert.deepEqual(themes.rows(), [{ id: 'nope' }, { id: 'a' }]);
-  assert.throws(() => themes.base('nope'), /拿不到外观包 nope 的文件/);
+  assert.throws(() => themes.base('nope'), /拿不到软件包 nope 网页部分的文件/);
   assert.equal(themes.base('a'), '/t/t-a/a/');
 });
 

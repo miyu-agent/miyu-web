@@ -56,3 +56,14 @@ fn the_web_dir_comes_from_the_package_list() {
     assert_eq!(web_dir(&listed, "nope"), None);
     assert_eq!(web_dir(&json!({}), "look"), None);
 }
+
+#[test]
+fn any_package_with_a_web_part_gets_its_dir() {
+    // 核心 WB-2：外观包以外的种类写 `[web] dir`，`package.list` 那一项带 `web.dir`
+    let listed = json!({"packages": [
+        {"package": "timer", "kind": "extension", "web": {"dir": "web/"}},
+        {"package": "empty", "kind": "bundle", "web": {"dir": ""}},
+    ]});
+    assert_eq!(web_dir(&listed, "timer").as_deref(), Some("web"));
+    assert_eq!(web_dir(&listed, "empty"), None);
+}

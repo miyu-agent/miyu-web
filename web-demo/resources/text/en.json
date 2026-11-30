@@ -186,7 +186,7 @@
     "lost": "The bridge restarted and the key changed: open the new link it printed."
   },
   "themes": {
-    "refresh": "Appearance \"{name}\" changed. Reload the page to apply it."
+    "refresh": "\"{name}\" changed. Reload the page to apply it."
   },
   "prefs": {
     "too_big": "Settings are over the size limit. This change wasn't saved."

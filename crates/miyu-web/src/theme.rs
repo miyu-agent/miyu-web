@@ -96,13 +96,17 @@ pub(crate) async fn get(
         .unwrap_or_else(|(site, failed)| backstage::refused(&site, &login, &failed))
 }
 
-/// `package.list` 里这个包的网页目录（`theme.web.dir`，去掉结尾的 `/`）；没有这个包、没带网页外观的是空的。
+/// `package.list` 里这个包的网页目录（外观包的 `theme.web.dir`，别的种类的 `web.dir`：核心 WB-2，2026-11-30 起别的包也能带网页部分；
+/// 去掉结尾的 `/`）；没有这个包、两样都没带的是空的。
 fn web_dir(listed: &Value, package: &str) -> Option<String> {
     let row = listed["packages"]
         .as_array()?
         .iter()
         .find(|row| row["package"] == json!(package))?;
-    let dir = row["theme"]["web"]["dir"].as_str()?.trim_end_matches('/');
+    let dir = row["theme"]["web"]["dir"]
+        .as_str()
+        .or_else(|| row["web"]["dir"].as_str())?
+        .trim_end_matches('/');
     (!dir.is_empty()).then(|| dir.to_string())
 }
 
