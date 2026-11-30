@@ -252,3 +252,7 @@ test('技能目录表：默认值就是表，加、删整张交，系统配置�
   assert.equal(canRestore(written), true);
   assert.deepEqual(restoreChange(written), [{ key: EXTERNAL_DIRS, unset: true }]);
 });
+
+test('软件包页的筛选里没有「网页」：网页组件收成最底下一行，搜的时候照样列（2026-11-30 主人照推荐定）', () => {
+  assert.ok(!(/** @type {readonly string[]} */ (PKG_FILTERS)).includes('web'));
+});

@@ -366,7 +366,6 @@
         "remove_confirm_in_use": "默认模型在用「{name}」，删了要另选。确认删除吗？"
       },
       "changed": "已修改",
-      "packages_web": "网页",
       "platforms": {
         "qq": "QQ"
       },
@@ -433,7 +432,6 @@
           "ui": "界面",
           "mascot": "吉祥物",
           "mcp": "MCP",
-          "web": "网页",
           "skill": "技能",
           "script": "脚本"
         },
@@ -447,7 +445,7 @@
           "bundle": "技能包"
         },
         "uninstall_ask": "确认卸载「{name}」吗？",
-        "group_count": "{n} 个",
+        "web_components": "网页组件", "web_components_desc": "网页界面自带的部件，可以单独停用", "web_part": "网页部分", "web_part_desc": "这个软件包给网页界面加的东西", "web_part_absent": "网页界面没有加载它", "group_count": "{n} 个",
         "group_packages": "{n} 个软件包",
         "group_remove": "全部卸载",
         "group_install": "全部装回",
@@ -1006,7 +1004,6 @@
         "remove_confirm_in_use": "The default model uses \"{name}\"; you'll need to pick another. Delete it?"
       },
       "changed": "Modified",
-      "packages_web": "Web",
       "platforms": {
         "qq": "QQ"
       },
@@ -1073,7 +1070,6 @@
           "ui": "Interfaces",
           "mascot": "Mascots",
           "mcp": "MCP",
-          "web": "Web",
           "skill": "Skills",
           "script": "Scripts"
         },
@@ -1087,7 +1083,7 @@
           "bundle": "Skill pack"
         },
         "uninstall_ask": "Uninstall \"{name}\"?",
-        "group_count": "{n}",
+        "web_components": "Web components", "web_components_desc": "Parts built into the web UI; each can be turned off", "web_part": "Web part", "web_part_desc": "What this package adds to the web UI", "web_part_absent": "Not loaded by the web UI", "group_count": "{n}",
         "group_packages": "{n} packages",
         "group_remove": "Uninstall all",
         "group_install": "Reinstall all",
@@ -1646,7 +1642,6 @@
         "remove_confirm_in_use": "既定のモデルが「{name}」を使っています。削除後に選び直す必要があります。削除しますか？"
       },
       "changed": "変更済み",
-      "packages_web": "ウェブ",
       "platforms": {
         "qq": "QQ"
       },
@@ -1713,7 +1708,6 @@
           "ui": "インターフェース",
           "mascot": "マスコット",
           "mcp": "MCP",
-          "web": "Web",
           "skill": "スキル",
           "script": "スクリプト"
         },
@@ -1727,7 +1721,7 @@
           "bundle": "スキルパック"
         },
         "uninstall_ask": "「{name}」をアンインストールしますか？",
-        "group_count": "{n} 個",
+        "web_components": "Web コンポーネント", "web_components_desc": "Web UI の組み込み部品。個別にオフにできます", "web_part": "Web パート", "web_part_desc": "このパッケージが Web UI に追加するもの", "web_part_absent": "Web UI に読み込まれていません", "group_count": "{n} 個",
         "group_packages": "{n} 個のパッケージ",
         "group_remove": "すべてアンインストール",
         "group_install": "すべて再インストール",

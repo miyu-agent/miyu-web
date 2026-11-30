@@ -418,7 +418,7 @@ export class SettingsDialog {
       // 顶上搜索、筛选，核心的软件包一个一行、点进去是它的信息页，最后一段网页自己的组件（`core-packages.js`）
       kids = [
         ...(page?.problems ?? []).map((p) => banner(p)),
-        ...drawCorePackages(this, page, drawPackages(this)),
+        ...drawCorePackages(this, page, drawPackages(this, { exclude: () => new Set((this.packages ?? []).map((/** @type {any} */ p) => p.package)) })),
       ];
     }
     else if (this.current === 'skills' || this.current === 'scripts' || this.current === 'mcp') kids = drawToolPage(this, this.current);

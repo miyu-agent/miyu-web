@@ -9,13 +9,18 @@ import { packageSettings } from './look.js';
 import { sectionKit } from './kit.js';
 import { editableKeys, pkgMatch } from './model.js';
 
-export function drawPackages(dialog) {
+/**
+ * @param {any} dialog
+ * @param {{exclude?: () => Set<string>}} [opts] 不列的编号：核心软件包带的网页部分（外观包、`[web]`），在那个包的信息页里开关，这里不重复列
+ *   （2026-11-30 主人照推荐定）
+ */
+export function drawPackages(dialog, { exclude = () => new Set() } = {}) {
   const ctx = dialog.ctx;
   const el = h('div.set-rows');
   let query = '';
   /** @type {Promise<any[]>|null} */
   let loading = null;
-  const all = () => (loading ??= ctx.packages.list().then((list) => list.filter((p) => p.manifest?.kind !== 'base' && p.id !== 'settings')));
+  const all = () => (loading ??= ctx.packages.list().then((list) => list.filter((p) => p.manifest?.kind !== 'base' && p.id !== 'settings' && !exclude().has(p.id))));
   // 照搜索框筛（软件包页顶上那一个，`core-packages.js`）：名字、一句说明、编号；交回剩几个
   const draw = async () => {
     const shown = (await all()).filter((p) => pkgMatch(query, ctx.local(p.manifest?.name ?? p.id), ctx.local(p.manifest?.summary ?? ''), p.id));

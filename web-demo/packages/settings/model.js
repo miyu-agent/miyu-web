@@ -576,7 +576,7 @@ export function navGroups(order, heads) {
 }
 
 /** 软件包页的筛选（2026-10-20 项目主人：技能、脚本、MCP、网页、扩展混在一起，要能筛）：先后照这里；`web` 是网页自己的组件 */
-export const PKG_FILTERS = /** @type {const} */ (['all', 'builtin', 'extension', 'connection', 'ui', 'mascot', 'skill', 'script', 'mcp', 'web']);
+export const PKG_FILTERS = /** @type {const} */ (['all', 'builtin', 'extension', 'connection', 'ui', 'mascot', 'skill', 'script', 'mcp']);
 
 /**
  * 一个核心的软件包落在哪几个筛选里（照包带了什么，一个包带好几样的几个里都有）：内置（`builtin`）、扩展（`process`、`worker`）、

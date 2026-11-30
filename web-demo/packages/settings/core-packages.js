@@ -18,6 +18,7 @@ import { openPage, probeSites } from './backstage.js';
 import { serverRow } from './mcp-servers.js';
 import { stateText, failed } from './extensions.js';
 import { pkgFace } from './logos.js';
+import { drawPackages } from './packages.js';
 import { accessTags, ACCESS_MAX } from './market-model.js';
 import { followEnabled, ownSettings } from './pkg-enabled.js';
 
@@ -46,12 +47,26 @@ export function drawCorePackages(dialog, page, web) {
   const list = h('div.set-rows');
   const coreGroup = h('section.set-group', list);
   const empty = h('p.set-empty', { hidden: true }, t('pkg.no_match'));
-  const webPart = h('section.set-part', packages.length ? h('h2.set-part-name', t('packages_web')) : null, web.node);
+  // 网页自带的组件（2026-11-30 主人照推荐定：原来几十个摊在核心的包后面，列表很乱）：平常收成最底下一行「网页组件（N）」，点进去
+  // 一层列它们；搜的时候照样搜得到，列在「网页组件」底下。核心软件包带的网页部分不在这里列（在那个包的信息页里开关）
+  const webPart = h('section.set-part', h('h2.set-part-name', t('pkg.web_components')), web.node);
+  const webCountEl = h('span.set-pkg-status');
+  const webRow = h('section.set-group', h('div.set-rows', h('div.set-row.set-pkg.set-pkg-group.is-expandable', {
+    onclick: () => dialog.openSub(t('pkg.web_components'), () => {
+      const all = drawPackages(dialog, { exclude: () => new Set((dialog.packages ?? []).map((/** @type {any} */ x) => x.package)) });
+      all.filter('');
+      return [h('p.set-desc', t('pkg.web_components_desc')), all.node];
+    }),
+  },
+  h('span.set-pkg-face', icon('puzzle')),
+  h('div.set-text', h('div.set-name', h('span', t('pkg.web_components'))), h('p.set-desc', t('pkg.web_components_desc'))),
+  webCountEl,
+  h('span.set-pkg-arrow', icon('chevron-right')))));
   // 对不上哪个包的组（核心自己的模块）照旧一组一组摊开；联网搜索的 key 这类照 `ownerOf` 认回它的包，挪进信息页
   const rest = (page?.groups ?? []).filter((g) => g.items.every((item) => !ownerOf(item, ids)))
     .map((g) => groupBlock(g.name, g.items.map((item) => coreRow(dialog, item)), g.description)).filter(Boolean);
   const chips = h('div.set-pkg-chips', { role: 'tablist' });
-  const count = (/** @type {string} */ f) => (f === 'all' ? packages.length + webCount : f === 'web' ? webCount : packages.filter((p) => pkgKinds(p, carried).includes(f)).length);
+  const count = (/** @type {string} */ f) => (f === 'all' ? packages.length + webCount : packages.filter((p) => pkgKinds(p, carried).includes(f)).length);
   const drawChips = () => {
     const shown = PKG_FILTERS.filter((f) => f === 'all' || count(f) > 0);
     // 筛的那一个没了（包卸了）回到全部
@@ -69,20 +84,22 @@ export function drawCorePackages(dialog, page, web) {
   let round = 0;
   const update = async () => {
     const mine = ++round;
-    const core = view.filter !== 'web';
-    const rows = core ? packages.filter((p) => (view.filter === 'all' || pkgKinds(p, carried).includes(view.filter)) && pkgMatch(view.query, ...pkgWords(p))) : [];
+    const rows = packages.filter((p) => (view.filter === 'all' || pkgKinds(p, carried).includes(view.filter)) && pkgMatch(view.query, ...pkgWords(p)));
     // 组里的包（基础系统）没在搜的时候收成一行，排在最前（2026-10-27 项目主人）
     const split = pkgGroupsOf(rows, dialog.pkgGroups, view.query);
     replace(list, [...split.groups.map((g) => groupRow(dialog, g.group, g.members.length)), ...split.rows.map((p) => packageRow(dialog, p))]);
     coreGroup.hidden = !rows.length;
     const plain = view.filter === 'all' && !view.query.trim();
     for (const g of rest) g.hidden = !plain;
-    const webOn = view.filter === 'all' || view.filter === 'web';
-    webPart.hidden = !webOn;
-    const webRows = webOn ? await web.filter(view.query) : 0;
+    // 网页组件：搜的时候列出对得上的；不搜的时候收成一行
+    const searching = !!view.query.trim();
+    const webOn = view.filter === 'all';
+    webPart.hidden = true;
+    webRow.hidden = !webOn || searching || !webCount;
+    const webRows = webOn && searching ? await web.filter(view.query) : 0;
     if (mine !== round) return;
-    webPart.hidden = !webOn || !webRows;
-    empty.hidden = rows.length + webRows > 0;
+    webPart.hidden = !webRows;
+    empty.hidden = rows.length + webRows + (webRow.hidden ? 0 : 1) > 0;
   };
   const find = findBox(view.query, t('pkg.search'), (query) => {
     view.query = query;
@@ -92,10 +109,12 @@ export function drawCorePackages(dialog, page, web) {
   update();
   web.count().then((n) => {
     webCount = n;
+    webCountEl.textContent = t('pkg.group_count', { n });
     drawChips();
+    update();
   });
   // 搜索框滚的时候钉在上面（2026-10-24 项目主人），筛选那一排跟着滚
-  return [h('div.set-pkg-pin', find), h('div.set-pkg-tools', chips), empty, coreGroup, ...rest, webPart].filter(Boolean);
+  return [h('div.set-pkg-pin', find), h('div.set-pkg-tools', chips), empty, coreGroup, ...rest, webRow, webPart].filter(Boolean);
 }
 
 /**
@@ -303,11 +322,38 @@ function infoPage(dialog, id) {
   return [
     head,
     missing ? null : mcpGroup(dialog, p),
+    webPartBlock(dialog, p),
     ...groups.map((/** @type {any} */ x) => groupBlock(x.name, x.rows)),
     // 平台接入的（没有自己网页的）：终端管理员在这个平台上的号，接在它的设置项后面
     // 带 `owner_builtin` 的平台（核心 SG-2，现在只有 voice）主人不用填号：不画
     !site && !missing && asksOwnerNumber(p.connection) ? ownerAccounts(dialog, p.connection.platform) : null,
   ].filter(Boolean);
+}
+
+/**
+ * 核心软件包带的网页部分（外观包的 `theme.web`、别的种类的 `web`）：一行开关，停用、启用网页里加载的那一份，不碰核心那边的包
+ * （2026-11-30 主人照推荐定：原来它在「网页」那一组里又列一次，同一个包出现两次）。网页没加载它的（网页软件没给票据、编号撞了）写一句。
+ * @param {any} dialog @param {any} p `package.list` 的一项
+ */
+function webPartBlock(dialog, p) {
+  if (typeof p?.web?.dir !== 'string' && typeof p?.theme?.web?.dir !== 'string') return null;
+  const t = (/** @type {string} */ key, /** @type {any} */ fields) => dialog.ctx.text(key, fields);
+  const box = h('div.set-control');
+  const draw = async () => {
+    const list = await dialog.ctx.packages.list().catch(() => []);
+    const w = list.find((/** @type {any} */ x) => x.id === p.package);
+    if (!w) {
+      replace(box, h('span.set-desc', t('pkg.web_part_absent')));
+      return;
+    }
+    const on = w.state !== 'disabled';
+    replace(box, toggle(on, async () => {
+      await dialog.ctx.packages.set(p.package, { disabled: on });
+      await draw();
+    }));
+  };
+  draw();
+  return groupBlock(null, [h('div.set-row', h('div.set-text', h('div.set-name', h('span', t('pkg.web_part'))), h('p.set-desc', t('pkg.web_part_desc'))), box)]);
 }
 
 /**
