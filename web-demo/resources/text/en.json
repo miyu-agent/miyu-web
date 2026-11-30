@@ -514,7 +514,7 @@
   },
   "interrupted_jobs": " · Background tasks still running: {count}",
   "sessions_page": {
-    "title": "All sessions",
+    "title": "All sessions", "title_projects": "Projects", "search_projects": "Search projects",
     "search": "Search sessions",
     "select": "Select",
     "new": "New session",

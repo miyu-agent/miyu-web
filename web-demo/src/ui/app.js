@@ -305,7 +305,14 @@ export class App {
         chooseEffort: (level) => this.setEffort(level),
       },
       // `@` 选文件（蓝图「`@` 选文件」）：问核心列、找（`fs.list`、`fs.find`，核心施工 W-2），照这个会话的工作目录
-      files: (plan, fresh, onUpdate, stale) => listFiles(this.store.conn, this.workdir(), plan, fresh, onUpdate, stale),
+      // 新会话没选工作区：它自己的工作区开会话时才建，还是空的，不列；账号工作区那一层里是别的会话各自的目录（2026-11-30 检查：打 `@`
+      // 列出了别的会话的工作区）。写了绝对路径（`@/…`、`@~/…`）的照常列
+      files: (plan, fresh, onUpdate, stale) => {
+        const cwd = this.current ? this.workdir() : this.draft.cwd ?? null;
+        const absolute = plan.mode === 'dir' && /^(~|\/|[A-Za-z]:)/.test(plan.dir);
+        if (!cwd && !absolute) return Promise.resolve({ items: [], partial: false, layer: plan.mode === 'dir' });
+        return listFiles(this.store.conn, cwd ?? this.cwd, plan, fresh, onUpdate, stale);
+      },
       where: () => ({ cwd: this.workdir(), home: this.home }),
     }, () => this.commands.list(), () => ctx.slots.list('composer.payload'));
     // 框里：下面一排左边的按钮、发送左边挨着的（语音的麦克风）、写字的地方上面一排（附件这类软件包画）；跟着话一起发的不画，发的时候交出来
@@ -424,6 +431,12 @@ export class App {
       page: (view) => {
         this.sidebar.setPage(view);
         this.ctx.publish('stage.page', { page: view ?? null });
+        // 那一页盖着对话区时，底下的对话不画、不接焦点（`sessions.css`），关了照最新的画一次（2026-11-30 检查：底下照常画、Tab 进得去）
+        const paged = !!view;
+        if (this.root.classList.contains('is-paged') !== paged) {
+          this.root.classList.toggle('is-paged', paged);
+          if (!paged) this.schedule();
+        }
       },
       removeMany: (ids) => this.sidebar.on.removeMany(ids),
       dropped: (id) => this.sidebar.on.dropped(id),
@@ -1216,13 +1229,22 @@ export class App {
       this.autoCollapsed = false;
       return;
     }
-    if (collapsed || a.maximized || innerWidth <= res.layout.narrow_below) return;
+    if (a.maximized || innerWidth <= res.layout.narrow_below) return;
     const scale = parseFloat(getComputedStyle(this.root).zoom) || 1;
     const width = innerWidth / scale;
-    // 量出来的是屏幕上的像素，换成自己的 CSS 像素（原来没换：放大 1.1 时左栏多算 25px，正好放得下的也自动收起）
+    // 量出来的是屏幕上的像素，换成自己的 CSS 像素（原来没换：放大 1.1 时左栏多算 25px，正好放得下的也自动收起）。收起着的左栏只是滑出去，宽不变
     const sidebar = (this.sidebar.el.getBoundingClientRect().width / scale) || 252;
     const right = a.open || sideMode === 'wide' ? a.ratio * width : this.side.narrowWidth();
-    if (width - sidebar - right >= res.artifacts.chat_min) return;
+    const fits = width - sidebar - right >= res.artifacts.chat_min;
+    // 自动收起的：右边还推着、但地方又够了（拉宽了窗口、从工作区回到窄栏）就放回来（2026-11-30 检查：原来只有右栏整个关上才放回）
+    if (collapsed) {
+      if (this.autoCollapsed && fits) {
+        this.collapse(false, false);
+        this.autoCollapsed = false;
+      }
+      return;
+    }
+    if (fits) return;
     this.autoCollapsed = true;
     this.collapse(true, false);
   }
@@ -1446,7 +1468,8 @@ export class App {
     this.chat.setCompacting(s ? compactingOf(s.view.list, s.view.status) : null, this.current);
     // 先照空不空摆好输入框（居中时对话区没有高度），再画对话：不然第一句话照 0 高算停在哪，被顶到视口上面
     this.centerIfEmpty(!this.current);
-    this.chat.render(view.items);
+    // 全部会话、项目那一页盖着时不画底下的正文（关的时候 `page` 叫一次 `schedule` 补画）
+    if (!this.root.classList.contains('is-paged')) this.chat.render(view.items);
     // 更早的一页刚接在前面：正在看的那一句不跳（照离底边的距离放回去）；最上面那一行照读到哪写
     if (this.keepFromBottom != null && !s?.older) {
       this.chat.el.scrollTop = this.chat.el.scrollHeight - this.keepFromBottom;
@@ -1475,6 +1498,8 @@ export class App {
     const f = { ...statusFooter(s?.view.status ?? null, s?.limits ?? {}, s?.view.list ?? []), status: s?.view.status ?? null };
     // 还没开的新会话：环照核心的预览画（蓝图「上下文明细、累计按用途」第 1 条）
     if (!this.current) f.ring = previewRing(this.loadPreview()) ?? f.ring;
+    // 刚开的会话第一轮还没报上下文：照开之前那份预览画，环不在中途消失（2026-11-30 检查）
+    else if (!f.ring && !(s?.view.status?.context?.used > 0)) f.ring = previewRing(this.preview?.data) ?? null;
     // 框下面的模型（蓝图「换模型的菜单」第 1 条）：新会话、选过还没生效的、用着池的照引用写；别的照核心报的模型、端点
     const ref = this.modelRef();
     const picked = this.current ? this.picked.get(this.current) : null;

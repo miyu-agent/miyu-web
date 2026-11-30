@@ -514,7 +514,7 @@
   },
   "interrupted_jobs": " · 后台仍有 {count} 个任务在运行",
   "sessions_page": {
-    "title": "全部会话",
+    "title": "全部会话", "title_projects": "项目", "search_projects": "搜索项目",
     "search": "搜索会话",
     "select": "多选",
     "new": "新会话",

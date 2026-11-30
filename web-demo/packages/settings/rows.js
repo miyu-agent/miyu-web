@@ -440,6 +440,16 @@ export function menu(dialog, anchor, options, value, pick) {
   dialog.panel.append(el);
   // 下面放不下往上开
   if (el.getBoundingClientRect().bottom > box.bottom - 8) el.style.top = `${(at.top - box.top) / scale - el.offsetHeight - 4}px`;
+  // 左边放不下（按钮在框的左边，菜单比按钮宽）：改成和按钮左边对齐，右边也不出框（2026-11-30 检查：记忆页的人格下拉往左展开，
+  // 手机上出了屏幕、宽屏上压住左边的导航）
+  const menu = el.getBoundingClientRect();
+  const nav = dialog.panel.querySelector('.set-nav')?.getBoundingClientRect();
+  const floor = Math.max(box.left, nav && nav.right <= at.left ? nav.right : box.left) + 8;
+  if (menu.left < floor) {
+    const left = Math.min(Math.max(at.left, floor), box.right - 8 - menu.width);
+    el.style.right = 'auto';
+    el.style.left = `${(Math.max(left, box.left + 8) - box.left) / scale}px`;
+  }
   document.addEventListener('pointerdown', outside, true);
   focusOnOpen(find);
   return el;

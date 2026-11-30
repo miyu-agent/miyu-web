@@ -4,6 +4,13 @@
   animation: fade-in var(--motion-in) var(--ease-out) both;
 }
 .sessions-page.is-leaving { animation: fade-out var(--motion-out) var(--ease-in) both; }
+/* 这一页盖着对话区时，底下的正文、输入框、跳转条藏起来：不画、Tab 进不去；等这一页淡入完再藏，关的时候当场露出来
+   （2026-11-30 检查：底下照常在画，焦点能跳进看不见的按钮） */
+.app-shell.is-paged .chat-scroll, .app-shell.is-paged .composer-dock, .app-shell.is-paged .stage-right {
+  visibility: hidden; transition: visibility 0s linear var(--motion-in);
+}
+/* 藏着的那一叠里的动画（运行状态行的扫光、转圈）停下，不白画 */
+.app-shell.is-paged .composer-dock *, .app-shell.is-paged .composer-dock *::before, .app-shell.is-paged .composer-dock *::after { animation-play-state: paused; }
 .sessions-inner { width: min(100% - 60px, 960px); margin: 0 auto; padding: calc(44px * var(--space)) 0 calc(60px * var(--space)); }
 .sessions-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: calc(12px * var(--space)); margin-bottom: calc(28px * var(--space)); }
 .sessions-title { margin: 0; color: var(--text); font: 600 calc(26px * var(--text-scale))/1.2 var(--serif); letter-spacing: 0.01em; }
@@ -122,6 +129,8 @@
 .project-cards .sessions-empty { grid-column: 1 / -1; }
 
 /* 项目页：路径、标题（项目颜色的文件夹）、两个按钮、说明、新建会话照的那几样 */
+/* 一列、能缩：不写列宽时那一列照最宽的内容算，长项目名把整页撑出屏幕（2026-11-30 检查：手机上超出 359px，标题不出「…」） */
+.project-page { grid-template-columns: minmax(0, 1fr); }
 .project-page { display: grid; gap: calc(14px * var(--space)); margin-bottom: calc(18px * var(--space)); }
 .project-back { display: inline-flex; justify-self: start; align-items: center; gap: calc(3px * var(--space)); height: 28px; padding: 0 calc(9px * var(--space)) 0 calc(4px * var(--space)); margin-left: calc(-4px * var(--space)); border: 0; border-radius: var(--r-7); background: none; color: var(--text-soft); font: calc(13px * var(--text-scale)) var(--font-ui); cursor: pointer; }
 .project-back:hover { background: var(--surface-2); color: var(--text); }

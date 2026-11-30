@@ -514,7 +514,7 @@
   },
   "interrupted_jobs": " · バックグラウンドで {count} 件実行中です。中断しても停止しません",
   "sessions_page": {
-    "title": "すべてのセッション",
+    "title": "すべてのセッション", "title_projects": "プロジェクト", "search_projects": "プロジェクトを検索",
     "search": "セッションを検索",
     "select": "複数選択",
     "new": "新しいセッション",

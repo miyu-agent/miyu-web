@@ -55,3 +55,11 @@ export const atBottom = (box, near) => box.scrollHeight - box.scrollTop - box.cl
  * @param {boolean} bottom 这时在不在底下（`atBottom`）
  */
 export const followAfter = (following, delta, bottom) => delta >= -1 && bottom && (following || delta > 1);
+
+/**
+ * 这一下是不是浏览器自己夹回来的：内容变矮，滚动位置往上挪、挪完正好在滚动范围的底上。人往上滚的不会正好停在底上；不算人滚，
+ * 跟着最新的照旧跟（2026-11-30 检查：点了、拖了以后 1 秒里内容变矮，被当成人往上滚，不再跟着最新的）。夹回来落的位置带小数，
+ * 实测离底 1.18px，差 2px 以内都算在底上；不放得更宽：人慢慢往上滚的第一下只挪几像素，再宽就当成夹回来、又被拉回底（W-1076 那种上下抖）。
+ * @param {number} delta 视口这一下挪了多少（往下为正） @param {{scrollHeight: number, scrollTop: number, clientHeight: number}} box
+ */
+export const clampedScroll = (delta, box) => delta < -1 && box.scrollHeight - box.scrollTop - box.clientHeight < 2;

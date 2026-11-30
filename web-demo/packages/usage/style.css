@@ -75,7 +75,8 @@
 /* 名字一律一行：放不下的截掉加 …（悬停那一格写全的），名字先保住，后面的暗字先让 */
 .use-name-line > * { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .use-name-line > :first-child { flex: 0 1 auto; }
-.use-name-line > .use-sub { flex: 0 10 auto; }
+.use-name-line > .use-sub { flex: 0 10 auto; min-width: min(5em, 40%); }
+/* 后面的暗字先让，但留住几个字：原来被压成「d…」只剩一个字母（2026-11-30 检查） */
 .use-sub, .use-faint, .use-more { color: var(--text-faint); }
 .use-sub, .use-more { font-size: calc(11.5px * var(--text-scale)); }
 .use-share { height: 3px; margin-top: calc(4px * var(--space)); overflow: hidden; border-radius: var(--r-2); background: var(--surface-2); }

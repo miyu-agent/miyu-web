@@ -3,7 +3,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { anchorAt, atBottom, followAfter, pinAt } from '../src/model/anchor.js';
+import { anchorAt, atBottom, followAfter, clampedScroll, pinAt } from '../src/model/anchor.js';
 
 test('内容变长：停到内容底边，不垫', () => {
   assert.deepEqual(anchorAt(200, 500, 900), { top: 400, pad: 0 });
@@ -59,4 +59,17 @@ test('她的一段正文长过视口：第一行顶到视口最上面（留一�
   assert.deepEqual(pinAt(900, 1000, 16), { top: 900, pinned: false }, '还没顶到');
   assert.deepEqual(pinAt(1200, 1000, 16), { top: 984, pinned: true }, '顶到了：停在正文开头上面一点');
   assert.deepEqual(pinAt(1200, null, 16), { top: 1200, pinned: false }, '没有在写的正文');
+});
+
+test('内容变矮、浏览器把滚动位置夹回底上的那一下不算人往上滚；人往上滚的不会正好停在底上（2026-11-30 检查）', () => {
+  // 内容从 3000 矮到 2600，视口 800：滚动位置从 2200 夹到 1800，正好在底上
+  assert.equal(clampedScroll(-400, { scrollHeight: 2600, scrollTop: 1800, clientHeight: 800 }), true);
+  // 人往上滚了 120：离底还有 120
+  assert.equal(clampedScroll(-120, { scrollHeight: 3000, scrollTop: 2080, clientHeight: 800 }), false);
+  // 夹回来落的位置带小数（实测离底 1.18px）照样算；离底 3px 的是人滚的（人慢慢往上滚的第一下）
+  assert.equal(clampedScroll(-300, { scrollHeight: 2600, scrollTop: 1798.82, clientHeight: 800 }), true);
+  assert.equal(clampedScroll(-3, { scrollHeight: 3000, scrollTop: 2197, clientHeight: 800 }), false);
+  // 往下的、没挪的不算
+  assert.equal(clampedScroll(40, { scrollHeight: 3000, scrollTop: 2200, clientHeight: 800 }), false);
+  assert.equal(clampedScroll(0, { scrollHeight: 3000, scrollTop: 2200, clientHeight: 800 }), false);
 });

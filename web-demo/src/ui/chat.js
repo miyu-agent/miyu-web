@@ -277,6 +277,7 @@ export class Chat {
   setRunning(yes) {
     const was = this.el.classList.contains('is-running');
     this.el.classList.toggle('is-running', yes);
+    this.scroll.idle = !yes;
     if (was && !yes) this.scroll.release();
   }
 

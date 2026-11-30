@@ -225,6 +225,13 @@ export class SessionsPage {
     if (this.view === 'project' && !this.projects().some((p) => p.project === this.projectId)) this.view = 'projects';
     if (this.view === 'projects' && !this.on.projects().supported) this.view = 'sessions';
     this.head.hidden = this.view === 'project';
+    // 「项目」那一页的大标题、找的框照项目写（2026-11-30 检查：原来还写「全部会话」「搜索会话」）
+    const projects = this.view === 'projects';
+    this.title.textContent = t(projects ? 'sessions_page.title_projects' : 'sessions_page.title');
+    this.el.setAttribute('aria-label', this.title.textContent);
+    const find = t(projects ? 'sessions_page.search_projects' : 'sessions_page.search');
+    this.search.placeholder = find;
+    this.search.setAttribute('aria-label', find);
     this.drawTools();
     this.drawSwitch();
     if (this.view === 'projects') {

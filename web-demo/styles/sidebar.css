@@ -209,7 +209,8 @@
   .sidebar, .app-shell.is-sidebar-collapsed .sidebar {
     display: grid; position: fixed; top: 0; bottom: 0; left: 0; width: min(86vw, 320px);
     padding-top: env(safe-area-inset-top); box-shadow: var(--float-shadow); opacity: 1; pointer-events: auto;
-    transform: translateX(-102%); transition: transform calc(180ms * var(--motion-scale)) ease;
+    /* 连阴影一起滑出去：原来只挪 102%，阴影在屏幕左边露一条灰带（2026-11-30 检查） */
+    transform: translateX(calc(-100% - 40px)); transition: transform calc(180ms * var(--motion-scale)) ease;
   }
   .app-shell.is-drawer-open .sidebar, .app-shell.is-drawer-open.is-sidebar-collapsed .sidebar { transform: translateX(0); }
   /* 用鼠标的：指针停在左上角的菜单按钮、最左边那一条上，左栏临时浮出来（不压暗对话区），离开了滑回去 */

@@ -714,9 +714,9 @@ export class Sidebar {
     if (r.bottom > view.bottom - 4 && row.top - r.height - 4 >= view.top) m.classList.add('open-up');
   }
 
-  /** 有会话在跑就走表，没有就停。 */
+  /** 有会话在跑就走表，没有就停。全部会话那一页的转圈也照这一个表走（2026-11-30 检查：那一页的转圈是空的） */
   spin() {
-    const running = this.items.querySelector('.session-run-spinner');
+    const running = document.querySelector('.session-run-spinner');
     if (running && !this.timer) this.timer = window.setInterval(() => this.tick(), res.layout.session_spinner_ms);
     if (!running && this.timer) {
       clearInterval(this.timer);
@@ -727,7 +727,7 @@ export class Sidebar {
 
   tick() {
     const frame = frameNow();
-    for (const el of this.items.querySelectorAll('.session-run-spinner')) el.textContent = frame;
+    for (const el of document.querySelectorAll('.session-run-spinner')) el.textContent = frame;
   }
 
 }

@@ -26,7 +26,7 @@
 import { res } from '../util/res.js';
 import { cubicBezier, parseBezier, reduced } from '../lib/motion.js';
 import { offsetIn } from './dom.js';
-import { anchorAt, atBottom, followAfter, pinAt, padFor } from '../model/anchor.js';
+import { anchorAt, atBottom, followAfter, clampedScroll, pinAt, padFor } from '../model/anchor.js';
 
 export class Follow {
   /**
@@ -75,7 +75,11 @@ export class Follow {
     /** 一轮结束以后收掉垫的空白：排着的那一次 */
     this.releaseTimer = 0;
     const intend = () => { this.intentAt = performance.now(); };
-    document.addEventListener('pointerdown', intend, { capture: true, passive: true });
+    // 按下指针只认对话区里的（正文、跳转条、输入框那一块）：点左栏、右侧边栏的按钮、拖右栏的宽带出来的版面变化不是人要滚
+    // （2026-11-30 检查：点「放大看」、拖窄右栏以后 1 秒里正文那一列换宽，被当成人往上滚，不再跟着最新的）
+    document.addEventListener('pointerdown', (e) => {
+      if (/** @type {Element|null} */ (e.target)?.closest?.('.stage')) intend();
+    }, { capture: true, passive: true });
     el.addEventListener('wheel', intend, { passive: true });
     el.addEventListener('touchmove', intend, { passive: true });
     document.addEventListener('keydown', (e) => { if (['PageUp', 'PageDown', 'ArrowUp', 'ArrowDown', 'Home', 'End', ' '].includes(e.key)) intend(); }, { capture: true });
@@ -92,7 +96,13 @@ export class Follow {
       this.anchor();
     });
     // 高度一变就对一次：收起、展开是动画，一帧一帧地变
-    const watch = new ResizeObserver(() => this.anchor());
+    /** 这一轮答完了（`chat.js` 的 `setRunning`）：视口尺寸变了时把垫的空白收掉 */
+    this.idle = true;
+    const watch = new ResizeObserver((entries) => {
+      this.anchor();
+      // 窗口、视口变了尺寸（拉宽以后正文变矮）、这一轮早就答完：垫的空白收掉（2026-11-30 检查：拉宽窗口以后底下留一大块空白）
+      if (this.idle && entries.some((e) => e.target === el)) this.release();
+    });
     watch.observe(list);
     watch.observe(el);
   }
@@ -103,8 +113,8 @@ export class Follow {
     const delta = top - this.lastTop;
     this.lastTop = top;
     if (this.placed != null && Math.abs(top - this.placed) <= 1) return;
-    // 没人动过：内容变矮时浏览器自己收的，不算人滚；跟着最新的照旧放回去
-    if (performance.now() - this.intentAt > res.layout.scroll_intent_ms) {
+    // 没人动过、或者是内容变矮时浏览器自己夹回底上的：不算人滚；跟着最新的照旧放回去
+    if (clampedScroll(delta, this.el) || performance.now() - this.intentAt > res.layout.scroll_intent_ms) {
       if (this.follow || this.pin?.auto) this.anchor();
       return;
     }
