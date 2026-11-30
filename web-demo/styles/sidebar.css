@@ -107,6 +107,8 @@
 }
 .session-lead { display: grid; width: 11px; height: 14px; place-items: center; }
 .session-run-spinner { color: var(--gold); font-family: var(--font-mono); font-size: calc(17px * var(--text-scale)); line-height: 1; }
+/* 转圈每 0.09 秒换一个字：排版只在这一格里，不带着整个左栏重排（2026-11-30 量出来回答时左栏占一成多的 CPU） */
+.session-run-spinner { display: inline-block; contain: layout style; }
 .session-unread-dot {
   position: relative; display: block; width: 11px; height: 11px; border-radius: var(--r-round); color: var(--accent);
   background: radial-gradient(circle, currentColor 0 3.5px, transparent 3.5px);

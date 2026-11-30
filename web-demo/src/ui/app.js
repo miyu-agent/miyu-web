@@ -50,6 +50,8 @@ import { StoppedCard } from './stopped-card.js';
 import { followVisible, onSwipe } from '../lib/touch.js';
 import { playVoice } from './voice.js';
 
+/** 有会话在回答时，正文以外顺带跟着变的最多多久画一次（毫秒，`coolDue`）：一秒五次，看着连续，省下大半的重画 */
+const COOL_MS = 200;
 /** 皮肤样张的会话编号：只在这一页（核心那边没有这个会话） */
 const GALLERY = 'gallery:skin';
 /** @param {string} id */
@@ -706,6 +708,29 @@ export class App {
   /** 会话表的每一项（左栏照它排、打开页面和删了正在看的切到哪个照它挑最近活动的，`byActivity`）。 */
   summaries() {
     return this.store.order.map((id) => this.store.summary(id));
+  }
+
+  /**
+   * 这一次画不画正文以外顺带的那些（`render`）：没有会话在回答、换了会话、离上一次过了 `COOL_MS` 的画；不到时候的记一个定时，到点再画一次，
+   * 最后的样子一定画上。 @param {boolean} busy 有会话在回答
+   */
+  coolDue(busy) {
+    const now = performance.now();
+    if (!busy || this.coolFor !== this.current || now - (this.coolAt ?? 0) >= COOL_MS) {
+      this.coolAt = now;
+      this.coolFor = this.current;
+      clearTimeout(this.coolTimer);
+      this.coolTimer = 0;
+      return true;
+    }
+    if (!this.coolTimer) {
+      this.coolTimer = setTimeout(() => {
+        this.coolTimer = 0;
+        this.coolAt = 0;
+        this.schedule();
+      }, COOL_MS - (now - this.coolAt));
+    }
+    return false;
   }
 
   /** 下一帧画一次；上一次画得久的（大回复涌进来，施工 YC-11）先歇一会儿，中间来的合在一起画（`model/pace.js`）。 */
@@ -1383,12 +1408,19 @@ export class App {
 
   render() {
     const s = this.current ? this.store.sessions.get(this.current) : null;
-    this.sidebar.render(rank(this.store.order.map((id) => this.store.summary(id))), this.current);
-    this.sessionsPage?.refresh();
-    this.composer?.sessionList.refresh();
-    const path = this.current ? pathOf(this.current, (id) => this.parentOf(id)).map((id) => ({ session: id, title: this.titleOf(id) })) : [];
-    this.crumbs.draw(path);
-    this.back?.draw(path.length > 1 ? path[path.length - 2] : this.dreamOf(this.current) && this.dreamBack ? { session: '', ...this.dreamBack } : null);
+    const summaries = this.store.order.map((id) => this.store.summary(id));
+    // 有会话在回答时，正文以外顺带跟着变的（左栏、全部会话、框下面那一行、标题路径、预览工作区、广播给包的 `view.changed`）
+    // 最多每 `COOL_MS` 画一次，最后一次一定补上；正文、发送按钮照旧每帧画（2026-11-30 量出来：回答时这些每来一段字就整个重画，
+    // 浏览器吃掉一半的 CPU；主人：「别影响效果就行」）
+    const cool = this.coolDue(summaries.some((x) => x.running));
+    if (cool) {
+      this.sidebar.render(rank(summaries), this.current);
+      this.sessionsPage?.refresh();
+      this.composer?.sessionList.refresh();
+      const path = this.current ? pathOf(this.current, (id) => this.parentOf(id)).map((id) => ({ session: id, title: this.titleOf(id) })) : [];
+      this.crumbs.draw(path);
+      this.back?.draw(path.length > 1 ? path[path.length - 2] : this.dreamOf(this.current) && this.dreamBack ? { session: '', ...this.dreamBack } : null);
+    }
     // 回答里的本机地址、结果里的图照这个会话取（工作目录照 `session.created`）
     this.chat.setWhere(this.current, this.current ? this.workdir() : null, this.defaultWorkdirOf(this.current));
     // 子会话的父会话照会话表（按页读时 `session.created` 可能还在没读的页里）
@@ -1423,7 +1455,8 @@ export class App {
     this.chat.setOlder(s?.older ? 'loading' : s?.paged && !s.more ? 'start' : null);
     // 一页不满一屏（滚不动、到不了顶）的接着读
     if (s?.more && !s.older) requestAnimationFrame(() => this.maybeOlder());
-    this.syncJump?.();
+    // 跳到底部的按钮：离底部多远要量，等下一帧再量（刚改完正文当场量会逼浏览器排一次版；2026-11-30 量出来回答时每画一次就量一次）
+    if (!this.jumpFrame) this.jumpFrame = requestAnimationFrame(() => { this.jumpFrame = 0; this.syncJump?.(); });
     this.composer.setRunning(!!view.running);
     this.chat.setRunning(!!view.running);
     // 换了会话：重问核心这个会话里认哪些命令
@@ -1431,12 +1464,13 @@ export class App {
       this.commandsFor = this.current;
       this.refreshCommands();
     }
+    // 排着的话（打断时有排着的不撤那一轮）
+    this.queuedNow = view.queued ?? [];
+    if (!cool) return;
     // 对话区画了一次：照它画的软件包（运行状态行这类）听这个事件；是状态事件，晚起来的包先拿到最后一份。
     // 带条目和会话状态（`entries`、`status`）：包照它们画（蓝图「照条目画」第 3 条）
     this.ctx.publish('view.changed', { session: s?.id ?? null, running: view.running, queued: view.queued, todos: s?.todos ?? [],
       entries: s?.view.list ?? [], status: s?.view.status ?? null, compacting: !!(s && compactingOf(s.view.list, s.view.status)) });
-    // 排着的话（打断时有排着的不撤那一轮）
-    this.queuedNow = view.queued ?? [];
     // 条目一并交进去：认「上下文压缩失败」（蓝图「框下面那一行的数」的「用量那一格」）
     const f = { ...statusFooter(s?.view.status ?? null, s?.limits ?? {}, s?.view.list ?? []), status: s?.view.status ?? null };
     // 还没开的新会话：环照核心的预览画（蓝图「上下文明细、累计按用途」第 1 条）

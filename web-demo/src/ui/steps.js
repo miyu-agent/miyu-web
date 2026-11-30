@@ -16,6 +16,9 @@ import { blobUrl } from '../core/host.js';
 import { NestedList } from './nested.js';
 import { estimateTokens, short } from '../lib/format.js';
 
+/** 还在想时滚着的那几行最多多久重排一次（毫秒，`roll`）：一秒十次，往底下追照旧每帧走 */
+const ROLL_DRAW_MS = 100;
+
 export class StepView {
   /**
    * @param {import('../model/timeline.js').Step} step 第一次的样子：种类（思考、工具）以后不变
@@ -148,10 +151,16 @@ export class StepView {
     }
     const tail = /** @type {HTMLElement} */ (this.peek?.firstChild);
     tail.textContent = peek(step);
-    // 放不下时从右往左推、左边淡出（照旧版 setReasoningPeek）
-    requestAnimationFrame(() => this.peek?.classList.toggle('is-overflow', tail.offsetWidth > (this.peek?.clientWidth ?? 0)));
+    // 放不下时从右往左推、左边淡出（照旧版 setReasoningPeek）。量宽要排版：一帧最多量一次（2026-11-30 量出来回答时每来一段字就量一次）
+    if (!this.peekFrame) {
+      this.peekFrame = requestAnimationFrame(() => {
+        this.peekFrame = 0;
+        this.peek?.classList.toggle('is-overflow', tail.offsetWidth > (this.peek?.clientWidth ?? 0));
+      });
+    }
     const rolling = this.live && !open && !!step.text.trim();
-    this.window.hidden = !rolling;
+    // 没变的不写：写 `hidden` 浏览器就要重新查样式
+    if (this.window.hidden !== !rolling) this.window.hidden = !rolling;
     this.el.classList.toggle('is-rolling', rolling);
     if (rolling) this.roll(step.text.trim(), step.state === 'thinking');
     else this.rollText = '';
@@ -185,19 +194,40 @@ export class StepView {
     if (text === this.rollText && streaming === this.rollStreaming) return;
     this.rollText = text;
     this.rollStreaming = streaming;
-    drawMarkdown(this.rollMd, text.slice(this.rollFrom), { streaming });
-    if (box.scrollHeight > box.clientHeight * 4) {
-      const from = rollStart(text, rows * 2, this.rollFrom);
-      if (from > this.rollFrom) {
-        const before = box.scrollHeight;
-        this.rollFrom = from;
-        drawMarkdown(this.rollMd, text.slice(from), { streaming });
-        const at = this.rollAt ?? { pos: box.scrollTop, vel: 0 };
-        this.rollAt = { pos: Math.max(0, at.pos - (before - box.scrollHeight)), vel: at.vel };
-        box.scrollTop = this.rollAt.pos;
-      }
+    // 还在想的：字最多每 `ROLL_DRAW_MS` 重排一次，往底下追照旧每帧走（2026-11-30 量出来：每来一段字就重排一遍 Markdown，回答时这一块
+    // 占了一成多的 CPU）；想完了的当场画全
+    const wait = streaming ? ROLL_DRAW_MS - (performance.now() - (this.rollDrawn ?? 0)) : 0;
+    if (wait > 0) {
+      if (!this.rollTimer) this.rollTimer = setTimeout(() => { this.rollTimer = 0; this.rollDraw(); }, wait);
+      return;
     }
+    clearTimeout(this.rollTimer);
+    this.rollTimer = 0;
+    this.rollDraw();
+  }
+
+  /** 照记着的字画那几行，下一帧追到底（超过四屏高的挪开头也在那一帧里量：画完当场量会逼浏览器排一次版） */
+  rollDraw() {
+    if (!this.rollMd) return;
+    this.rollDrawn = performance.now();
+    drawMarkdown(this.rollMd, this.rollText.slice(this.rollFrom), { streaming: this.rollStreaming });
+    this.rollTrim = true;
     this.follow();
+  }
+
+  /** 画出来超过四屏高时开头往后挪，挪掉的高度把位置补回来；只在 `follow` 的那一帧里做（这时排版是新的，量不另花）。 */
+  trim() {
+    this.rollTrim = false;
+    const box = this.window;
+    if (box.scrollHeight <= box.clientHeight * 4) return;
+    const from = rollStart(this.rollText, res.timeline.thinking_rows * 2, this.rollFrom);
+    if (from <= this.rollFrom) return;
+    const before = box.scrollHeight;
+    this.rollFrom = from;
+    drawMarkdown(this.rollMd, this.rollText.slice(from), { streaming: this.rollStreaming });
+    const at = this.rollAt ?? { pos: box.scrollTop, vel: 0 };
+    this.rollAt = { pos: Math.max(0, at.pos - (before - box.scrollHeight)), vel: at.vel };
+    box.scrollTop = this.rollAt.pos;
   }
 
   /** 往底下追：一帧走一截，到了停；这一块不在页面上了也停。少动画的直接到底。 */
@@ -210,6 +240,7 @@ export class StepView {
     const step = (now) => {
       this.rollFrame = 0;
       if (!box.isConnected || box.hidden) return;
+      if (this.rollTrim) this.trim();
       const target = box.scrollHeight - box.clientHeight;
       this.rollAt = spring(this.rollAt ?? { pos: box.scrollTop, vel: 0 }, target, now - last, tau);
       last = now;

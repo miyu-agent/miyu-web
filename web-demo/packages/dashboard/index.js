@@ -195,7 +195,8 @@ export function apply(ctx) {
     button.setAttribute('aria-expanded', String(open));
     const n = counts(session ? taskTree(session, last.status, statusOf) : []);
     const mark = badgeOf(n, { open, fresh: work.state().fresh || extFresh });
-    badge.hidden = !mark;
+    // 没变的不写（回答时每画一次都叫到这里，写 `hidden` 浏览器就要重新查样式）
+    if (badge.hidden !== !mark) badge.hidden = !mark;
     for (const c of ['waiting', 'new', 'running']) badge.classList.toggle(`is-${c}`, c === mark);
   };
 

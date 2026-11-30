@@ -60,7 +60,7 @@
 .tl-name { flex: 0 0 auto; color: var(--text); white-space: nowrap; }
 /* 执行命令的名字那一格写的是她起的短标题（2026-11-12）：长了同对象那样截掉加省略号 */
 .tl-name.is-titled { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.tl-time, .tl-count { flex: none; color: var(--tl-soft); font: 400 calc(10.5px * var(--text-scale)) var(--font-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tl-time, .tl-count { contain: layout style; flex: none; color: var(--tl-soft); font: 400 calc(10.5px * var(--text-scale)) var(--font-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
 /* 思考用时后面估的 token 数（「正在思考 · 24s · 12k」）：同用时的样子 */
 .tl-count[hidden] { display: none; }
 
@@ -102,6 +102,8 @@
   margin: calc(2px * var(--space)) calc(8px * var(--space)) calc(2px * var(--space)) 0; padding-left: var(--tl-indent); overflow: hidden;
   /* 滚出去的行删掉时 steps.js 自己补位置：不要浏览器再挪一次 */
   overflow-anchor: none;
+  /* 每帧往下追一截（steps.js 的 follow）：排版、重画只在这一块里（2026-11-30 量出来回答时这一块占一成的 CPU） */
+  contain: layout paint style;
   color: var(--tl-think); font-size: calc(12px * var(--text-scale)); font-weight: 400; line-height: 1.75; white-space: pre-wrap; overflow-wrap: anywhere;
 }
 .tl-thought-body {

@@ -157,7 +157,9 @@ export class PromptRail {
     const asked = this.asked?.session === session ? this.asked.prompts : (session && this.cache.get(session)) || null;
     this.prompts = listed(asked, this.shown);
     // 画不画只看句子够不够（`rail.min_prompts`）；换到没问过的会话、还在等核心列的先不画
-    this.el.hidden = (session != null && this.waiting === session) || this.prompts.length < this.config.min_prompts;
+    const hide = (session != null && this.waiting === session) || this.prompts.length < this.config.min_prompts;
+    // 没变的不写（回答时每来一段字都叫到这里）
+    if (this.el.hidden !== hide) this.el.hidden = hide;
     const sig = JSON.stringify(this.prompts.map((p) => [p.seq, p.text]));
     if (sig !== this.drawn) {
       this.drawn = sig;
