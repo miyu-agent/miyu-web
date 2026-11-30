@@ -1,12 +1,9 @@
 /* 仪表盘（软件包 `dashboard`，蓝图 web.md「仪表盘」）：右侧边栏里四张白卡片（待办、后台任务、文件修改、展示文件），点进去的输出、差异；
    对话区右上角的开关。一行 30px、13px 字（2026-10-24 项目主人：原来太松），状态只用图标、贴着用时，层级用圆角的连接线。 */
 
-.dash-toggle { position: relative; width: 30px; height: 30px; transition: opacity var(--motion-in) var(--ease-out); }
-/* 右栏开关：任何时候都不铺底（悬停也不铺）；右栏开着时平常不露，指针移到右上角那一排、键盘停在上面才露（2026-10-24 项目主人） */
+.dash-toggle { position: relative; width: 30px; height: 30px; }
+/* 右栏开关：任何时候都不铺底（悬停也不铺）；右栏开着时也一直露着（2026-11-30 主人：开着以后不再藏、不用悬停才露；原来开着时平常不露） */
 .dash-toggle, .dash-toggle:hover { background: transparent; }
-.dash-toggle.is-open { opacity: 0; }
-.stage-tools:hover .dash-toggle.is-open, .dash-toggle.is-open:focus-visible { opacity: 1; }
-@media (hover: none) { .dash-toggle.is-open { opacity: 1; } }
 .dash-toggle .icon { width: calc(16px * var(--space)); height: calc(16px * var(--space)); }
 /* 关着时的提醒：有在跑的转圈小点，有等人的橙色小点 */
 .dash-badge { position: absolute; top: 4px; right: 4px; width: 8px; height: 8px; border-radius: var(--r-round); pointer-events: none; }
