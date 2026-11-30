@@ -3,7 +3,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { QUICK_KINDS, shownOf, actionOf, kindsOf, faceOf, needsLook, hasProgram, providesLine, percentOf, found, capabilityRows, toolRows, approveOf, takesApprove } from '../../packages/settings/market-model.js';
+import { QUICK_KINDS, shownOf, actionOf, kindsOf, faceOf, needsLook, hasProgram, providesLine, percentOf, found, capabilityRows, newCapabilities, toolRows, approveOf, takesApprove } from '../../packages/settings/market-model.js';
 
 const embed = { package: 'embed', version: '1.0.0', name: '语义模型', summary: '本机的语义检索模型', official: true, installed: '1.0.0', blocked: null, provides: { features: ['embed'] }, depends: [] };
 const memes = { package: 'memes', version: '0.2.0', name: '表情包', summary: '发表情包的技能', official: true, installed: null, blocked: null, provides: { skills: ['memes'], content: ['stickers'] }, depends: [] };
@@ -190,4 +190,11 @@ test('不支持本机系统的（核心 PL-2，那一行带 `unsupported: true`�
   const manifest = JSON.parse(readFileSync(new URL('../../packages/settings/manifest.json', import.meta.url), 'utf8'));
   const said = ['zh', 'en', 'ja'].map((lang) => manifest.text[lang].market.unsupported);
   assert.deepEqual(said, ['不支持当前系统', 'Not supported on this system', 'このシステムには対応していません'], '三语和核心字表里引用的一致');
+});
+
+test('全部升级只列新版要、还没批过的能力（批过的不再问，2026-11-30 主人：「（已批）很让人难绷」）', () => {
+  const caps = [{ id: 'network', name: '联网', held: true }, { id: 'mic', name: '使用麦克风', summary: '录音', held: false }, '播放声音'];
+  assert.deepEqual(newCapabilities(caps).map((c) => c.name), ['使用麦克风', '播放声音']);
+  assert.deepEqual(newCapabilities([{ name: '联网', held: true }]), []);
+  assert.deepEqual(newCapabilities(null), []);
 });

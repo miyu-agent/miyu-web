@@ -45,11 +45,8 @@ export function packagePlan(detail, home, text) {
   const hosted = doing === 'remove' ? [] : hostedByDriver(p).map((x) => text('plan.hosted_by', { driver: x.driver, names: x.tools.join(text('plan.separator')) }));
   if (hosted.length) rows.push({ label: '', items: hosted, each: true });
   row('skipped', list(p.skipped).filter((s) => s && typeof s.file === 'string').map((s) => text('plan.skipped', { file: s.file, why: String(s.why ?? '') })));
-  // 要的能力：这一刻已经批过的（`held`）接「（已批）」
-  row('needs', list(p.capabilities).map((c) => {
-    const name = typeof c === 'string' ? c : typeof c?.name === 'string' && c.name ? c.name : String(c?.id ?? '');
-    return name && c?.held === true ? `${name}${text('plan.held')}` : name;
-  }).filter(Boolean));
+  // 要的能力：只列这一刻还没批过的（`held` 的不用再问，不列；2026-11-30 主人：「（已批）很让人难绷」），都批过的没有这一行
+  row('needs', list(p.capabilities).filter((c) => c?.held !== true).map((c) => (typeof c === 'string' ? c : typeof c?.name === 'string' && c.name ? c.name : String(c?.id ?? ''))).filter(Boolean));
   // 一起装的依赖、推荐的（只列，不跟着装）
   const pkgs = (/** @type {any} */ xs) => list(xs).filter((w) => typeof w?.package === 'string').map((w) => (typeof w.version === 'string' && w.version ? `${w.package} ${w.version}` : w.package));
   row('with', pkgs(p.with));

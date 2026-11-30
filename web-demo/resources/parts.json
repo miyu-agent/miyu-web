@@ -6315,6 +6315,36 @@
       ".mk-ask-list"
     ]
   },
+  "mk.up-head": {
+    "zh": "全部升级：一个软件的名字和版本那一行",
+    "select": [
+      ".mk-up-head"
+    ]
+  },
+  "mk.up-name": {
+    "zh": "全部升级：软件名",
+    "select": [
+      ".mk-up-name"
+    ]
+  },
+  "mk.up-ver": {
+    "zh": "全部升级：旧版本 → 新版本",
+    "select": [
+      ".mk-up-ver"
+    ]
+  },
+  "mk.up-caps": {
+    "zh": "全部升级：新增权限那一行",
+    "select": [
+      ".mk-up-caps"
+    ]
+  },
+  "mk.cap-held": {
+    "zh": "软件详情：批过的权限",
+    "select": [
+      ".mk-cap-held"
+    ]
+  },
   "mk.ask-size": {
     "zh": "mk-ask-size",
     "select": [

@@ -159,6 +159,14 @@ export function capabilityRows(capabilities) {
   }).filter((x) => x !== null);
 }
 
+/**
+ * 新版要、还没批过的能力（全部升级的确认里只列这些：批过的不用再问，2026-11-30 主人：「（已批）很让人难绷」）。
+ * @param {any} capabilities
+ */
+export function newCapabilities(capabilities) {
+  return capabilityRows(capabilities).filter((c) => !c.held);
+}
+
 /** 核心 PK-3 上以后才有的「从哪来」（`official`、`community` 旧核心也会出：那时 `source` 是源的名字，官方源就叫 `official`）。 */
 const NEW_SOURCES = new Set(['file', 'shipped', 'distro']);
 

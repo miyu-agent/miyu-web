@@ -79,7 +79,7 @@ test('卸：一并删除写设置的键和状态目录，设置不算进包含�
   assert.equal(packagePlan({ tool: 'package', enable: 'kit', preview: { package: 'kit' } }, null, t)?.title, '启用扩展 kit');
 });
 
-test('装：来源、已批的能力、一起装的、推荐的、注意一句一行（核心 PK-3 上，W-1109）', () => {
+test('装：来源、没批过的能力（批过的不列）、一起装的、推荐的、注意一句一行（核心 PK-3 上，W-1109）', () => {
   const detail = {
     tool: 'package', install: 'kit',
     preview: {
@@ -93,7 +93,7 @@ test('装：来源、已批的能力、一起装的、推荐的、注意一句�
   };
   assert.deepEqual(flat(packagePlan(detail, '/home/me', t)), [
     '安装软件包 kit 1.0', null,
-    '来源：社区（friends）', '所需权限：联网（已批）、跑程序', '一起装：dep 0.2', '推荐：extra 3',
+    '来源：社区（friends）', '所需权限：跑程序', '一起装：dep 0.2', '推荐：extra 3',
     '注意：这是社区软件包，未经官方审核，可能存在风险。、extra 是社区软件包，未经官方审核，可能存在风险。',
   ]);
   // 官方源的不接源名字；旧核心（source 是源的名字）不写来源

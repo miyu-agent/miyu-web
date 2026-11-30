@@ -8,7 +8,7 @@ import { leave } from '../../src/lib/motion.js';
 import { bytes, short } from '../../src/lib/format.js';
 import { pkgFace } from './logos.js';
 import { hostedByDriver, infoHosted } from '../../src/lib/packages.js';
-import { STATUS_FILTERS, QUICK_KINDS, SORTS, shownOf, sortedBy, sortsAvailable, actionOf, faceOf, needsLook, hasProgram, providesLine, percentOf, capabilityRows, toolRows, approveOf, accessTags, marksOf } from './market-model.js';
+import { STATUS_FILTERS, QUICK_KINDS, SORTS, shownOf, sortedBy, sortsAvailable, actionOf, faceOf, needsLook, hasProgram, providesLine, percentOf, capabilityRows, newCapabilities, toolRows, approveOf, accessTags, marksOf } from './market-model.js';
 import { select } from './rows.js';
 import { confirmIn } from './confirm.js';
 
@@ -399,7 +399,8 @@ async function upgradeSeen(dialog, id) {
 }
 
 /**
- * 全部升级：先看一眼（`preview`），弹窗列「名字 旧版本 → 新版本」、新版要的能力、注意、下载多大，确认了才升，确认就照预览一起批能力
+ * 全部升级：先看一眼（`preview`），弹窗一个软件两行：名字、右边「旧版本 → 新版本」（不折行），下面只在新版要了没批过的能力时写一行
+ * 「新增权限：…」（批过的不列，2026-11-30 主人：「（已批）很让人难绷」）；再是注意、下载多大，确认了才升，确认就照预览一起批能力
  * （核心 PK-3 上，W-1109）。 @param {any} dialog
  */
 async function confirmAll(dialog) {
@@ -413,8 +414,11 @@ async function confirmAll(dialog) {
     return;
   }
   const rows = (got?.upgrades ?? []).map((/** @type {any} */ u) => {
-    const caps = capsLine(dialog, u.capabilities);
-    return h('li', h('span', nameOf(m, u.package)), h('code', `${u.from} → ${u.to}`), caps ? h('span', t('market.caps_of'), caps) : null);
+    const fresh = newCapabilities(u.capabilities);
+    const name = nameOf(m, u.package);
+    return h('li.mk-up-row',
+      h('div.mk-up-head', h('span.mk-up-name', { title: name }, name), h('code.mk-up-ver', `${u.from} → ${u.to}`)),
+      fresh.length ? h('p.mk-up-caps', t('market.caps_new_of'), fresh.map((c) => h('span', c.summary ? { title: c.summary } : {}, c.name)).flatMap((el, i) => (i ? [t('market.sep'), el] : [el]))) : null);
   });
   const notices = (Array.isArray(got?.notice) ? got.notice : []).map((/** @type {string} */ s) => h('p.mk-warn', t('market.notice', { text: s })));
   const close = () => leave(layer, () => layer.remove());
@@ -505,14 +509,18 @@ function detailPage(dialog, id) {
 }
 
 /**
- * 「所需权限」：名字顿号连成一行，有一句说明的悬停看；这一刻已经批过的（核心 PK-3 上的 `held`）接「（已批）」；一项都没有的交 `null`。
+ * 「所需权限」：名字顿号连成一行，有一句说明的悬停看；这一刻已经批过的（核心 PK-3 上的 `held`）字淡一档；一项都没有的交 `null`。
  * @param {any} dialog @param {any} capabilities
  */
 function capsLine(dialog, capabilities) {
   const rows = capabilityRows(capabilities);
   if (!rows.length) return null;
+  // 批过的照常列、字淡一档，悬停写「已经批过」；不在字后面挂「（已批）」（2026-11-30 主人：「很让人难绷」）
   const held = dialog.ctx.text('market.held');
-  return h('span', rows.flatMap((c, i) => [i ? '、' : null, h('span', c.summary ? { title: c.summary } : {}, c.held ? `${c.name}${held}` : c.name)]).filter((x) => x !== null));
+  const sep = dialog.ctx.text('market.sep');
+  return h('span', rows.flatMap((c, i) => [i ? sep : null, c.held
+    ? h('span.mk-cap-held', { title: c.summary ? `${c.summary}（${held}）` : held }, c.name)
+    : h('span', c.summary ? { title: c.summary } : {}, c.name)]).filter((x) => x !== null));
 }
 
 /**
