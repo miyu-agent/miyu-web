@@ -8,7 +8,7 @@ import { leave } from '../../src/lib/motion.js';
 import { bytes, short } from '../../src/lib/format.js';
 import { pkgFace } from './logos.js';
 import { hostedByDriver, infoHosted } from '../../src/lib/packages.js';
-import { STATUS_FILTERS, QUICK_KINDS, SORTS, shownOf, sortedBy, sortsAvailable, actionOf, faceOf, needsLook, hasProgram, providesLine, percentOf, capabilityRows, newCapabilities, toolRows, approveOf, accessTags, marksOf } from './market-model.js';
+import { STATUS_FILTERS, QUICK_KINDS, SORTS, shownOf, sortedBy, sortsAvailable, actionOf, faceOf, needsLook, hasProgram, providesLine, percentOf, capabilityRows, newCapabilities, conflictsOf, toolRows, approveOf, accessTags, marksOf } from './market-model.js';
 import { select } from './rows.js';
 import { confirmIn } from './confirm.js';
 
@@ -365,8 +365,32 @@ function problemText(dialog, err) {
     case 'depends_missing': return t('market.bad.depends', { names: (err.data?.missing ?? []).join('、') });
     case 'wrong_target': return t('market.bad.target');
     case 'download_failed': return `${t('market.bad.download')}：${err.data?.why ?? ''}`;
+    case 'package_conflict': return conflictText(dialog, err);
     default: return err?.message ?? String(err);
   }
+}
+
+/**
+ * 名字和已有的撞了（核心的 `package_conflict`）：照 `data.conflicts` 一处一句，「命令 tui 已由已安装的「终端界面」提供」，几处就写几句；
+ * 包名照装着的、软件源里的找，找不到的写编号。核心没列是哪几处的照核心的原话（2026-11-30 主人）。
+ * @param {any} dialog @param {any} err
+ */
+function conflictText(dialog, err) {
+  const t = (/** @type {string} */ k, /** @type {any} */ f) => dialog.ctx.text(k, f);
+  const list = conflictsOf(err?.data?.conflicts);
+  if (!list.length) return err?.message ?? String(err);
+  const kindOf = (/** @type {string} */ k) => { const got = t(`market.conflict.kind.${k}`); return got === `market.conflict.kind.${k}` ? k : got; };
+  const installed = (/** @type {string} */ id) => (dialog.packages ?? []).find((/** @type {any} */ p) => p.package === id)?.name;
+  return list.map((c) => {
+    const kind = kindOf(c.kind);
+    if (c.core) return t('market.conflict.core', { kind, name: c.name });
+    if (c.layer) {
+      const layer = t(`market.conflict.layer.${c.layer}`);
+      return t('market.conflict.layer_line', { kind, name: c.name, layer: layer === `market.conflict.layer.${c.layer}` ? c.layer : layer });
+    }
+    const id = c.package ?? '';
+    return t('market.conflict.package', { kind, name: c.name, owner: installed(id) ?? nameOf(stateOf(dialog), id) });
+  }).join(t('market.conflict.sep'));
 }
 
 /**

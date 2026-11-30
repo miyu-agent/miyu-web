@@ -269,3 +269,21 @@ export function accessTags(p) {
   };
   return ACCESS_TAGS.filter((k) => has[k]).slice(0, ACCESS_MAX);
 }
+
+/**
+ * 装包被拒成 `package_conflict` 时，核心交回的 `data.conflicts` 读成一条一条：哪一样（`kind`）、什么名字、谁占着——一个装着的包
+ * （`package`）、人格和预设的一层（`layer`：`home`、`system`、`shipped`），或者核心自带的（`core`）。读不懂的一条不要。
+ * （2026-11-30 主人：装旧编号的「终端界面」只说「名称已被占用，无法安装。」，看不出是什么撞了）
+ * @param {any} conflicts
+ * @returns {Array<{kind: string, name: string, package?: string, layer?: string, core?: true}>}
+ */
+export function conflictsOf(conflicts) {
+  return (Array.isArray(conflicts) ? conflicts : []).flatMap((c) => {
+    if (!c || typeof c.kind !== 'string' || typeof c.name !== 'string') return [];
+    const one = { kind: c.kind, name: c.name };
+    if (c.core === true) return [{ ...one, core: /** @type {true} */ (true) }];
+    if (typeof c.layer === 'string' && c.layer) return [{ ...one, layer: c.layer }];
+    if (typeof c.package === 'string' && c.package) return [{ ...one, package: c.package }];
+    return [];
+  });
+}

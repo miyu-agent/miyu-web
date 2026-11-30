@@ -3,7 +3,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { QUICK_KINDS, shownOf, actionOf, kindsOf, faceOf, needsLook, hasProgram, providesLine, percentOf, found, capabilityRows, newCapabilities, toolRows, approveOf, takesApprove } from '../../packages/settings/market-model.js';
+import { QUICK_KINDS, shownOf, actionOf, kindsOf, faceOf, needsLook, hasProgram, providesLine, percentOf, found, capabilityRows, newCapabilities, conflictsOf, toolRows, approveOf, takesApprove } from '../../packages/settings/market-model.js';
 
 const embed = { package: 'embed', version: '1.0.0', name: '语义模型', summary: '本机的语义检索模型', official: true, installed: '1.0.0', blocked: null, provides: { features: ['embed'] }, depends: [] };
 const memes = { package: 'memes', version: '0.2.0', name: '表情包', summary: '发表情包的技能', official: true, installed: null, blocked: null, provides: { skills: ['memes'], content: ['stickers'] }, depends: [] };
@@ -197,4 +197,19 @@ test('全部升级只列新版要、还没批过的能力（批过的不再问�
   assert.deepEqual(newCapabilities(caps).map((c) => c.name), ['使用麦克风', '播放声音']);
   assert.deepEqual(newCapabilities([{ name: '联网', held: true }]), []);
   assert.deepEqual(newCapabilities(null), []);
+});
+
+test('装包撞了名字（package_conflict）：data.conflicts 读成一条一条，谁占着照包、层、核心分开；读不懂的不要（2026-11-30 主人）', () => {
+  assert.deepEqual(conflictsOf([
+    { kind: 'command', name: 'tui', package: 'tui' },
+    { kind: 'persona', name: 'miyu', layer: 'home' },
+    { kind: 'slash', name: 'clear', core: true },
+    { kind: 'tool' },
+    'x',
+  ]), [
+    { kind: 'command', name: 'tui', package: 'tui' },
+    { kind: 'persona', name: 'miyu', layer: 'home' },
+    { kind: 'slash', name: 'clear', core: true },
+  ]);
+  assert.deepEqual(conflictsOf(undefined), []);
 });
