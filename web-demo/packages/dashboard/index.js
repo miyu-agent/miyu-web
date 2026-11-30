@@ -11,7 +11,7 @@ import { h, icon } from '../../src/lib/dom.js';
 import { Dashboard } from './view.js';
 import { Cards } from './cards.js';
 import { cardsBlock } from './settings-cards.js';
-import { taskTree, fileChanges, counts, badgeOf } from './model.js';
+import { taskTree, fileChanges, counts, badgeOf, pageYield } from './model.js';
 
 /** 人关过仪表盘的会话（这台设备、照账号记着，最多记这么多个） */
 const CLOSED = 'dashboard.closed';
@@ -149,6 +149,26 @@ export function apply(ctx) {
     ctx.storage.set(CLOSED, map);
   };
 
+  /**
+   * 「全部会话」「项目」那一页占着对话区时（app 广播 `stage.page`，2026-11-30 主人：从运行中的会话点「全部会话」，切过去还有右侧边栏）：
+   * 右栏让出来、开关藏起来，回到会话时原来开着的照原样开（窗口窄了的盖在上面）；这之间不自己开。
+   */
+  let paged = false;
+  /** 让出来之前开着的样子（没开的 `null`） @type {string|null} */
+  let reopen = null;
+  ctx.on('stage.page', (/** @type {{page: string|null}} */ e) => {
+    const on = !!e?.page;
+    if (on === paged) return;
+    paged = on;
+    button.hidden = on;
+    const next = pageYield(on, { mode: side.mode(), workOpen: work.state().open, fits: side.fits() }, reopen);
+    reopen = next.kept;
+    if (on) {
+      if (work.state().open) work.close();
+      if (side.mode()) side.close('page');
+    } else if (next.open) side.open(/** @type {any} */ (next.open));
+  });
+
   /** 右边开着没有：右侧边栏，或者它点进去的预览工作区 */
   const isOpen = () => !!side.mode() || work.state().open;
   const toggle = () => {
@@ -185,7 +205,7 @@ export function apply(ctx) {
     const shown = work.state();
     dash.update({ todos, tree, files: fileChanges(last.entries), current, shown: shown.list });
     // 窗口够宽时，一个会话里头一回有后台任务、待办或扩展的卡就自己打开；人关过的不开、预览工作区开着的不挤掉它（第 3 条）
-    if (session && !side.mode() && side.fits() && side.free() && (tree.length || todos.length || extShown.size) && !opened.has(session) && !closedMap()[session]) {
+    if (session && !paged && !side.mode() && side.fits() && side.free() && (tree.length || todos.length || extShown.size) && !opened.has(session) && !closedMap()[session]) {
       opened.add(session);
       side.open('narrow');
     }

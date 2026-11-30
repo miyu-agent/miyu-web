@@ -3,7 +3,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { taskTree, rowsOf, counts, stoppable, fileChanges, splitPath, todoView, diffRows, attentionOf, badgeOf } from '../packages/dashboard/model.js';
+import { taskTree, rowsOf, counts, stoppable, fileChanges, splitPath, todoView, diffRows, attentionOf, badgeOf, pageYield } from '../packages/dashboard/model.js';
 
 const AT = '2026-10-23T10:00:00Z';
 const job = (id, what, state, extra = {}) => ({ job: id, what, title: `t${id}`, state, started: AT, ...extra });
@@ -136,4 +136,18 @@ test('右栏的卡片照设置排：cards 里写了的照它在前，没写的�
   assert.deepEqual(arrange([], { order: ['session'] }), []);
   assert.deepEqual(arrange(all.filter((x) => x.id !== 'session'), { order: ['session', 'files'] }).map((x) => x.id), ['files', 'usage', 'weather', 'todo', 'tasks', 'shown'],
     '记着的先后里有没挂着的卡（删掉了的会话信息）：跳过');
+});
+
+test('「全部会话」「项目」那一页开着时右栏让出来，关了照原来的样子开回去（2026-11-30 主人：切过去居然还有右侧边栏）', () => {
+  // 窄栏开着：记下、让出来；回到会话开回窄栏
+  const open = pageYield(true, { mode: 'narrow', workOpen: false, fits: true }, null);
+  assert.deepEqual(open, { kept: 'narrow', open: null });
+  assert.deepEqual(pageYield(false, { mode: null, workOpen: false, fits: true }, open.kept), { kept: null, open: 'narrow' });
+  // 那一页开着时窗口拉窄了：开回来盖在上面
+  assert.deepEqual(pageYield(false, { mode: null, workOpen: false, fits: false }, 'narrow'), { kept: null, open: 'overlay' });
+  // 只开着它点进去的工作区：回来开成窄栏（卡片）
+  assert.deepEqual(pageYield(true, { mode: null, workOpen: true, fits: true }, null).kept, 'narrow');
+  // 原来没开的：不开
+  assert.deepEqual(pageYield(true, { mode: null, workOpen: false, fits: true }, null), { kept: null, open: null });
+  assert.deepEqual(pageYield(false, { mode: null, workOpen: false, fits: true }, null), { kept: null, open: null });
 });

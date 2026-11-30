@@ -418,7 +418,11 @@ export class App {
       presetName: (id) => this.ctx.personas?.presetName?.(id) ?? id,
       defaultWorkdir: () => this.cwd ?? '',
       // 左栏头上的交互区：开着哪一页那一行亮着
-      page: (view) => this.sidebar.setPage(view),
+      // 开着哪一页告诉别的包（右侧边栏照它让出来，2026-11-30）：`sessions`、`projects`，关了是 `null`
+      page: (view) => {
+        this.sidebar.setPage(view);
+        this.ctx.publish('stage.page', { page: view ?? null });
+      },
       removeMany: (ids) => this.sidebar.on.removeMany(ids),
       dropped: (id) => this.sidebar.on.dropped(id),
       // 导入会话（W-1094）：系统的选文件框只列 `.zip`、只选一个

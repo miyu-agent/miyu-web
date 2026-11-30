@@ -236,3 +236,17 @@ export function arrange(entries, { order = [], off = [] } = {}) {
     })
     .map(({ e }) => e);
 }
+
+/**
+ * 「全部会话」「项目」那一页开、关时右栏怎么办（2026-11-30 主人：从运行中的会话点「全部会话」，切过去还有右侧边栏）：开的时候记下原来开着的
+ * 样子（右栏的 `mode`；只开着它点进去的工作区的当窄栏），右栏让出来；关的时候照记下的开回去，窗口窄了放不下一栏的盖在上面。
+ * @param {boolean} on 那一页开着
+ * @param {{mode: string|null, workOpen: boolean, fits: boolean}} now 右栏现在的样子、窗口放不放得下一栏
+ * @param {string|null} kept 开那一页时记下的
+ * @returns {{kept: string|null, open: string|null}} 要记下的、要开成的（`null` 是不开）
+ */
+export function pageYield(on, now, kept) {
+  if (on) return { kept: now.mode ?? (now.workOpen ? 'narrow' : null), open: null };
+  if (!kept) return { kept: null, open: null };
+  return { kept: null, open: kept === 'overlay' || !now.fits ? 'overlay' : kept };
+}

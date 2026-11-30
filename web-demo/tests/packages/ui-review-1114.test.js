@@ -82,3 +82,9 @@ test('第 11 条：手指点的，小控件点得到的地方往外扩（看着�
   }
   assert.match(coarse, /::after \{ content: ""; position: absolute; inset: -6px; \}/);
 });
+
+test('右栏开着时右上角的开关照样露着：不再有开着就藏、悬停才露的规矩（2026-11-30 主人）', () => {
+  const css = read('packages/dashboard/style.css');
+  assert.doesNotMatch(css, /\.dash-toggle\.is-open\s*\{[^}]*opacity:\s*0/);
+  assert.doesNotMatch(read('packages/dashboard/index.js'), /classList\.toggle\('is-open'/);
+});
