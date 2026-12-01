@@ -133,7 +133,7 @@ export class StepView {
     this.setIcon(r.icon, step.state === 'preparing');
     this.name.textContent = r.name;
     this.name.classList.toggle('is-titled', !!r.titled);
-    setTime(this.time, r, step.state === 'preparing');
+    setTime(this.time, r);
     if (step.kind === 'thought') this.updateThought(step, open);
     else this.updateTool(step, r, open, spinning);
   }
@@ -435,13 +435,12 @@ export class StepView {
 }
 
 /** 用时那一格：做完的写定的字；在走的记下从哪一刻起、怎么写，由 `Ticker` 走表。 */
-function setTime(el, r, preparing) {
+function setTime(el, r) {
   el.hidden = !r.took && !r.timer;
   el.classList.toggle('tl-timer', !!r.timer);
   if (r.timer) {
     el.dataset.since = String(r.timer.since);
     el.dataset.format = r.timer.format;
-    el.dataset.lead = preparing ? ' · ' : '';
   } else {
     delete el.dataset.since;
     el.textContent = r.took ?? '';

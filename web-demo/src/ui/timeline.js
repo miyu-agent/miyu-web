@@ -162,7 +162,8 @@ export class Ticker {
     const now = Date.now();
     for (const el of /** @type {NodeListOf<HTMLElement>} */ (this.root.querySelectorAll('.tl-timer'))) {
       const write = FORMATS[el.dataset.format ?? 'secs'];
-      el.textContent = (el.dataset.lead ?? '') + write(Math.max(0, now - Number(el.dataset.since)));
+      // 前面的「·」由样式加（`timeline.css` 的 `.tl-head > * + *::before`），这里不再拼一个（2026-12-01 主人截图：准备中写成「· • 1.5 s」）
+      el.textContent = write(Math.max(0, now - Number(el.dataset.since)));
     }
   }
 }
