@@ -76,20 +76,17 @@ test('确认：只有允许本次、不允许两项（核心 PV-RM 起不带放�
   assert.deepEqual(saveEdit(withReason(onDeny, '别清'), '别清了').done, { kind: 'approve', decision: 'deny', reason: '别清了' }, '理由框里按 Enter');
 });
 
-test('确认的问题行：运行的写短标题和命令，高危的标出来；别的照 access 写；不再列碰到的路径（核心 PV-RM 起 detail 没有 paths）', () => {
+test('确认的问题行：运行的写短标题和命令（SEC-8 起不再标高危）；别的照 access 写；不再列碰到的路径（核心 PV-RM 起 detail 没有 paths）', () => {
   // 照 ctx.text：有的键写成「键+字段」，没有的交回键本身
   const has = new Set(['access.exec', 'access_other']);
   const text = (key, fields) => (has.has(key) ? `${key}${JSON.stringify(fields)}` : key);
   const head = approvalHead(approval('demo_approve_1').body, '/home/alice', text);
-  assert.deepEqual([head.title, head.command, head.hazard, 'paths' in head], ['清掉没跟踪的文件', 'git clean -f', true, false]);
+  assert.deepEqual([head.title, head.command, 'hazard' in head, 'paths' in head], ['清掉编译产物', 'cargo clean', false, false]);
   // 跑命令的（D-4）：问题行是短标题，带命令原文；没有短标题的写「要运行一条命令」；老的只有 `tool` 的照原来
   const exec = approvalHead(approval('demo_approve_2').body, null, text);
   assert.deepEqual([exec.title, exec.command, 'outsideSandbox' in exec], ['清掉另一个仓库的编译产物', 'cargo clean --manifest-path ~/src/other/Cargo.toml', false], 'LV-3 起不再标沙盒外');
   const bare = approvalHead({ call_id: 'x', access: 'execute', detail: { command: 'ls', tool: 'shell' } }, null, text);
   assert.deepEqual([bare.title, bare.command], ['exec_untitled', 'ls']);
-  // 高危命令（核心 5-17）：带 `hazard` 的标出来，没有的不标
-  assert.equal(approvalHead({ call_id: 'h', access: 'execute', detail: { command: 'git push --force', hazard: 'git_force_push', tool: 'shell' } }, null, text).hazard, true);
-  assert.equal(bare.hazard, false);
   assert.equal(approvalHead({ call_id: 'x', access: 'execute', detail: { tool: 'shell' } }, null, text).title, 'access.exec{"tool":"shell"}');
   assert.equal(approvalHead({ call_id: 'x', access: 'network', detail: { tool: 'web_fetch' } }, null, text).title, 'access_other{"tool":"web_fetch"}');
 });

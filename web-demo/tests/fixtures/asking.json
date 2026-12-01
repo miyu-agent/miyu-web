@@ -143,10 +143,9 @@
         "call_id": "demo_approve_1",
         "access": "execute",
         "detail": {
-          "command": "git clean -f",
-          "hazard": "git_clean",
+          "command": "cargo clean",
           "sandbox": false,
-          "title": "清掉没跟踪的文件",
+          "title": "清掉编译产物",
           "tool": "shell"
         }
       }

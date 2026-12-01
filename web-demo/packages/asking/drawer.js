@@ -288,8 +288,8 @@ export class Drawer {
       ? h('div.asking-previews', q.options.map((o, i) => h(`pre.asking-preview${i === d.cursor[d.tab] ? '.is-shown' : ''}`, o.preview ?? '')))
       : null;
     return [
-      // 「高危命令」跟在短标题后面（2026-10-07 项目主人：原来接在命令末尾，命令长了离标题远；LV-3 起没有沙盒，不再标「沙盒外」）
-      h('div.asking-question', head ? head.title : q.question, head?.hazard ? h('span.asking-outside.is-danger', t('hazard')) : null,
+      // 不再标「高危命令」（核心 SEC-8，2026-12-01 主人：毁灭性的命令核心直接拒，不再弹确认，别的不拦）
+      h('div.asking-question', head ? head.title : q.question,
         this.timerEl = d.kind === 'approve' && countdown(d.body?.expires_at, Date.now()) != null ? h('span.asking-timer') : null),
       head?.guard ? h('div.asking-guard', head.guard) : null,
       head?.command != null ? h('div.asking-paths', h('div.asking-path', h('span.asking-command', head.command.split('\n').map((l) => `$ ${l}`).join('\n')))) : null,

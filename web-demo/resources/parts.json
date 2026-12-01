@@ -486,12 +486,7 @@
       ".asking-pager-arrow"
     ]
   },
-  "asking.outside": {
-    "zh": "确认和提问：范围外",
-    "select": [
-      ".asking-outside"
-    ]
-  },
+
   "asking.question": {
     "zh": "确认和提问：问题",
     "select": [
@@ -1279,12 +1274,7 @@
       ".mk-access"
     ]
   },
-  "set.group-desc": {
-    "zh": "设置页：一组的说明",
-    "select": [
-      ".set-group-desc"
-    ]
-  },
+
   "set.subgroup-name": {
     "zh": "设置页：小组名字",
     "select": [

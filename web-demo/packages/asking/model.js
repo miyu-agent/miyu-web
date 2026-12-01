@@ -215,8 +215,6 @@ export function approvalHead(body, home, text) {
     guard: said || null,
     plan,
     command: exec ? body.detail?.command ?? null : null,
-    // 被认出来的高危命令（核心 5-17：`detail.hazard` 是种类，`git_force_push` 这些）：标一个「高危命令」（2026-10-20 项目主人定的字，终端一样）
-    hazard: typeof body.detail?.hazard === 'string' && body.detail.hazard !== '',
   };
 }
 

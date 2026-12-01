@@ -531,22 +531,21 @@ test('设置页重画以后回到原来滚到的地方：内容还没长够高�
   assert.equal(watching, null);
 });
 
-test('组的说明（核心 HZ-1，groups[].description）：有字的带到那一组上、画在组名下面；没写、空白的不带；组照 schema 的先后（受保护的命令排在权限前面）', () => {
+test('组不带说明（核心 SEC-8 撤掉了「受保护的命令」那一组和 groups[].description，2026-12-01）：旧核心还给的也不带；组照 schema 的先后', () => {
   const schema = {
     pages: [{ id: 'privacy', name: '隐私与安全' }],
     groups: [
-      { id: 'protected', name: '受保护的命令', page: 'privacy', description: '打开的这几类命令，每次运行前都先问你。' },
-      { id: 'permission', name: '权限', page: 'privacy', description: '  ' },
+      { id: 'other', name: '别的', page: 'privacy', description: '旧核心给的说明' },
+      { id: 'permission', name: '权限', page: 'privacy' },
     ],
     items: [
-      { key: 'permission.confirm.git', group: 'protected', name: 'Git 危险操作', control: 'toggle', layers: ['system'] },
+      { key: 'x.other', group: 'other', name: '别的一项', control: 'toggle', layers: ['system'] },
       { key: 'permission.confirm.timeout', group: 'permission', name: '等人确认多久', control: 'number', layers: ['system'] },
     ],
   };
   const [page] = buildPages(/** @type {any} */ (schema), { items: {}, problems: [] });
-  assert.deepEqual(page.groups.map((g) => g.id), ['protected', 'permission']);
-  assert.equal(/** @type {any} */ (page.groups[0]).description, '打开的这几类命令，每次运行前都先问你。');
-  assert.equal('description' in page.groups[1], false);
+  assert.deepEqual(page.groups.map((g) => g.id), ['other', 'permission']);
+  assert.equal(page.groups.some((g) => 'description' in g), false);
 });
 
 test('改了要重启核心才生效的设置（config.set 回应 keys 的 applies 是 restart，核心 CPU-1）：存成了提示一句；别的生效时机不提示（2026-11-12 项目主人）', async () => {

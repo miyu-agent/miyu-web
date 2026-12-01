@@ -432,8 +432,8 @@ export class SettingsDialog {
         // 用户身份页最上面是头像（第 12d 条，2026-10-30 随「访问」并进通用挪过来）
         this.current === 'user' ? avatarGroup(this) : null,
         ...page.groups.flatMap((g) => (this.extensions.entries.has(g.id)
-          ? h('section.set-group', h('h3.set-group-name', g.name), g.description ? h('p.set-group-desc', g.description) : null, this.extensions.body(g.id, g.items.map((item) => coreRow(this, item)).filter(Boolean)))
-          : groupBlock(g.name, g.items.map((item) => coreRow(this, item)), g.description))),
+          ? h('section.set-group', h('h3.set-group-name', g.name), this.extensions.body(g.id, g.items.map((item) => coreRow(this, item)).filter(Boolean)))
+          : groupBlock(g.name, g.items.map((item) => coreRow(this, item))))),
         // 「访问」一组（第 12c 条，2026-10-30 项目主人：原来单独一页，放进通用）：核心没有「用户身份」页的头像也放这里
         this.current === 'general' ? accessGroup(this, !this.pages.some((p) => p.id === 'user')) : null,
         // 最底下一行源码链接（蓝图「设置」第 12a 条，2026-10-26 许可证换成 AGPL-3.0-or-later：第 13 条要让用网页的人拿得到源码）
