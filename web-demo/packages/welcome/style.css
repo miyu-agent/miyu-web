@@ -90,6 +90,8 @@
 :root:not([data-skin="skin-pixel"]) .wl-layer.is-done .wl-foot { order: 2; justify-content: flex-start; }
 :root:not([data-skin="skin-pixel"]) .wl-layer.is-done .wl-foot > span:empty { display: none; }
 :root:not([data-skin="skin-pixel"]) .wl-done { display: grid; gap: calc(8px * var(--space)); }
+/* 完成那一屏开了局域网的：别的设备打开的地址和二维码，同设置「访问」那一张，和上面几行隔开一点 */
+.wl-done-lan { margin-top: calc(14px * var(--space)); text-align: start; }
 :root:not([data-skin="skin-pixel"]) .wl-pills { display: grid; gap: calc(6px * var(--space)); }
 :root:not([data-skin="skin-pixel"]) .wl-pill { color: var(--text-soft); font: calc(13px * var(--text-scale)) var(--font-mono); }
 :root:not([data-skin="skin-pixel"]) .wl-pill b { color: var(--text); font-weight: 600; }

@@ -1,8 +1,9 @@
 // @ts-check
 //! 在别的设备上用（蓝图 `web.md`「第一次引导」第 9 条下面一款；2026-11-03 项目主人提的、问过定的，W-1086）：语义模型后面、完成前面一屏，问向不向局域网开放。
 //! 两张卡「开放」「不开放」，不先选。选「开放」的：没设过访问密码的先在这一屏设（同设置「访问」那一格，宿主的 `access`），再写配置
-//! `web.listen = 0.0.0.0`、请网页软件照配置换（`POST /listen`，同设置页「允许局域网访问」），最后画别的设备打开的地址和二维码（设置包的
-//! `lan.card`，设置「访问」一组用的同一张）。选「不开放」的直接到完成（以后从托盘、设置里还能开）。
+//! `web.listen = 0.0.0.0`、请网页软件照配置换（`POST /listen`，同设置页「允许局域网访问」），开好了直接到完成：这是最后一步，按钮写「完成」，
+//! 别的设备打开的地址和二维码画在完成那一屏（2026-12-01 主人：原来开好了先在这一屏画二维码，那时还没走完，手机上打开又进一遍引导）。
+//! 选「不开放」的直接到完成（以后从托盘、设置里还能开）。
 
 import { h, icon, replace } from '../../src/lib/dom.js';
 
@@ -37,14 +38,13 @@ export function lanOpen(listen) {
 }
 
 /**
- * 点「下一步」做什么（纯的）：`done` 到完成；`close` 先关上再到完成（选了「不开放」、这时却开着：这一屏开过又改选的，或者刷新回到这一屏、
+ * 点主按钮做什么（纯的）：`done` 到完成；`close` 先关上再到完成（选了「不开放」、这时却开着：这一屏开过又改选的，或者刷新回到这一屏、
  * 以前在设置里开过的）；`ask` 先设访问密码（没设过的；
- * 旧核心不说设没设的 `null` 不问，同设置页不出那一行）；`set` 设好密码再开；`open` 直接开；`null` 还没选。
- * @param {'choose'|'password'|'shown'} phase @param {'open'|'closed'|null} chosen @param {boolean|null} passwordSet @param {boolean} opened
+ * 旧核心不说设没设的 `null` 不问，同设置页不出那一行）；`set` 设好密码再开；`open` 直接开；`null` 还没选。除了 `ask`，做完都到完成。
+ * @param {'choose'|'password'} phase @param {'open'|'closed'|null} chosen @param {boolean|null} passwordSet @param {boolean} opened
  * @returns {'done'|'close'|'ask'|'set'|'open'|null}
  */
 export function lanAction(phase, chosen, passwordSet, opened) {
-  if (phase === 'shown') return 'done';
   if (phase === 'password') return 'set';
   if (chosen === 'closed') return opened ? 'close' : 'done';
   if (chosen === 'open') return passwordSet === false ? 'ask' : 'open';
@@ -52,8 +52,8 @@ export function lanAction(phase, chosen, passwordSet, opened) {
 }
 
 /**
- * 「在别的设备上用」一屏：先选（`choose`），选了「开放」点下一步，没设过密码的到设密码那一格（`password`），开好了画地址（`shown`）。
- * 「上一步」在后两段回到选的那一段；选「不开放」时这时开着的（这一屏开过又改选的、刷新回来的、以前在设置里开过的）关上。
+ * 「在别的设备上用」一屏：先选（`choose`），选了「开放」的没设过密码先到设密码那一格（`password`，主按钮这时才写「完成」），开好了到完成。
+ * 「上一步」在设密码那一段回到选的那一段；选「不开放」时这时开着的（这一屏开过又改选的、刷新回来的、以前在设置里开过的）关上。
  * @param {import('./guide.js').Guide} g
  */
 export function lanScreen(g) {
@@ -61,7 +61,7 @@ export function lanScreen(g) {
   const { core, host } = g.ctx;
   /** @type {'open'|'closed'|null} */
   let chosen = null;
-  /** @type {'choose'|'password'|'shown'} */
+  /** @type {'choose'|'password'} */
   let phase = 'choose';
   /** 这时对局域网开着（进这一屏先问一次，这一屏开、关跟着改）：选「不开放」时关上 */
   let opened = false;
@@ -92,17 +92,13 @@ export function lanScreen(g) {
     g.sync();
     queueMicrotask(() => password.focus());
   };
-  /** 写配置、请网页软件换过去，画地址；交回出错的那一句 */
+  /** 写配置、请网页软件换过去，记下别的设备打开的地址（完成那一屏画）；交回出错的那一句 */
   const open = async () => {
     await core.request('config.set', { layer: 'system', changes: [{ key: LISTEN_KEY, value: ANY }] });
     opened = true;
     const got = await host.listen.relisten().catch(() => null) ?? await host.listen.get?.().catch(() => null);
     if (typeof got?.error === 'string') return t('lan.failed', { error: got.error });
-    phase = 'shown';
-    const url = typeof got?.lan === 'string' ? got.lan : null;
-    const card = url ? g.ctx.settings?.lan?.card(url) : null;
-    replace(body, card ?? h('p.wl-note', t('lan.no_address')));
-    g.sync();
+    g.result.lan = typeof got?.lan === 'string' ? got.lan : '';
     return null;
   };
   /** 关上（选了「不开放」、这时却开着） */
@@ -117,7 +113,9 @@ export function lanScreen(g) {
     body,
     back: () => (phase === 'choose' ? g.go('embed', -1) : choose()),
     next: {
-      ready: () => (phase === 'choose' ? chosen !== null : phase === 'password' ? !!password.value : true),
+      // 要先设密码的那一下还是「下一步」，别的点了就走完
+      label: () => (lanAction(phase, chosen, host.access?.set() ?? null, opened) === 'ask' ? t('next') : t('finish')),
+      ready: () => (phase === 'choose' ? chosen !== null : !!password.value),
       run: async () => {
         const act = lanAction(phase, chosen, host.access?.set() ?? null, opened);
         if (act === 'ask') {
@@ -129,8 +127,14 @@ export function lanScreen(g) {
           const why = host.access.problem(password.value, password.value) ?? await host.access.change(password.value, null);
           if (why) return why;
         }
-        if (act === 'set' || act === 'open') return open();
-        if (act === 'close') await close();
+        if (act === 'set' || act === 'open') {
+          const why = await open();
+          if (why) return why;
+        }
+        if (act === 'close') {
+          await close();
+          g.result.lan = null;
+        }
         if (act) g.go('done', 1);
         return null;
       },

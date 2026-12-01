@@ -79,6 +79,7 @@
       },
       "back": "上一步",
       "next": "下一步",
+      "finish": "完成",
       "profile": {
         "title": "AI 怎么认识你",
         "sub": "可在设置中修改",
@@ -94,7 +95,7 @@
         "model": "模型 {name}",
         "persona": "人格 {name}",
         "preset": "预设 {name}",
-        "start": "▶ 开始聊天",
+        "start": "▶ 开始对话",
         "got": "获得"
       },
       "failed": "保存失败：{reason}",
@@ -153,6 +154,7 @@
       },
       "back": "Back",
       "next": "Next",
+      "finish": "Finish",
       "profile": {
         "title": "How the AI knows you",
         "sub": "Editable in Settings",
@@ -227,6 +229,7 @@
       },
       "back": "戻る",
       "next": "次へ",
+      "finish": "完了",
       "profile": {
         "title": "AI にあなたを紹介",
         "sub": "設定で変更できます",

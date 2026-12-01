@@ -13,6 +13,13 @@ import { lanScreen, lanState } from './lan.js';
 const BACK = /** @type {Record<string, string|null>} */ ({ hello: null, language: 'hello', model: 'language', persona: 'model', theme: 'persona', profile: 'theme', preset: 'profile', embed: 'preset', lan: 'embed', done: 'lan' });
 /** 进步骤条的几步（`embed`、`lan` 只在那一屏出的时候列，`Guide.numbered`；沙盒那一步 2026-10-19 项目主人去掉了） */
 export const NUMBERED = ['language', 'model', 'persona', 'theme', 'profile', 'preset', 'embed', 'lan'];
+
+/**
+ * 主按钮没写字时写哪一句（纯的）：步骤条上最后一步的是「完成」，点了就走完、到完成那一屏（2026-12-01 主人：最后一步不是「下一步」），别的「下一步」。
+ * @param {string[]} numbered 这一回列进步骤条的几步 @param {string} step 现在这一步
+ * @returns {'finish'|'next'}
+ */
+export const mainLabel = (numbered, step) => (numbered.at(-1) === step ? 'finish' : 'next');
 /** 换一屏要选中的选项（`↑` `↓` 换着选的：选了就是它；别的只挪焦点） */
 const CHOICES = '.ob-row:not([disabled]), .wl-lang, .setup-choice, .ob-model';
 const SELECTS = new Set(['wl-lang', 'setup-choice', 'ob-model']);
@@ -38,7 +45,7 @@ const HOME_RIGHT = 40;
  * @typedef {{title: string, sub?: string|null, body: HTMLElement, back?: (() => void)|null, center?: boolean, kind?: string,
  *   next?: {label?: string|(() => string), ready: () => boolean, run: () => Promise<string|null>}|null, focus?: HTMLElement|null,
  *   perch?: HTMLElement|null}} Screen `perch` 是吉祥物站在哪一块的上沿（不写的照内容里第一块看得见的）
- * @typedef {{model: {id: string, model: string|null, name: string}|null, persona: string, preset: string}} Result 走完写的
+ * @typedef {{model: {id: string, model: string|null, name: string}|null, persona: string, preset: string, lan: string|null}} Result 走完写的（`lan`：开了局域网时别的设备打开的地址）
  */
 
 /**
@@ -68,7 +75,7 @@ export class Guide {
     this.screenStep = null;
     this.running = false;
     /** @type {Result} */
-    this.result = { model: null, persona: '', preset: '' };
+    this.result = { model: null, persona: '', preset: '', lan: null };
     /** 存好的人格、预设的编号：走完开的新会话照它选 */
     this.ids = /** @type {{persona?: string|null, preset?: string|null}} */ ({});
     this.slot = h('div.wl-slot');
@@ -117,6 +124,8 @@ export class Guide {
     this.embed = null;
     /** 「在别的设备上用」那一屏出不出（`lanState`：页面直接连着网页软件、网页软件装着）：同上，问到之前当不出 */
     this.lan = false;
+    /** 走完的记号写了没有（[`Guide.complete`]） */
+    this.completed = false;
   }
 
   /** 步骤条列的几步。 */
@@ -274,7 +283,17 @@ export class Guide {
       }
       this.show(lanScreen(this), dir);
     }
-    else if (step === 'done') this.show(doneScreen(this), dir);
+    else if (step === 'done') {
+      // 走到完成那一屏就算走完了（2026-12-01 主人：开了局域网、在完成那一屏去手机上打开，手机上又进了一遍引导）：先记下，再画
+      try {
+        await this.complete();
+      } catch (err) {
+        this.step = this.screenStep;
+        this.say(this.t('failed', { reason: /** @type {any} */ (err)?.message ?? String(err) }));
+        return;
+      }
+      if (this.step === step) this.show(doneScreen(this), dir);
+    }
   }
 
   /**
@@ -374,9 +393,9 @@ export class Guide {
     if (this.nextBtn.textContent !== label) this.nextBtn.textContent = label;
   }
 
-  /** 主按钮上的字：没写的是「下一步」。 @param {NonNullable<Screen['next']>} next */
+  /** 主按钮上的字：没写的是「下一步」，步骤条上最后一步的是「完成」（点了就走完，2026-12-01 主人）。 @param {NonNullable<Screen['next']>} next */
   labelOf(next) {
-    return (typeof next.label === 'function' ? next.label() : next.label) ?? this.t('next');
+    return (typeof next.label === 'function' ? next.label() : next.label) ?? this.t(mainLabel(this.numbered(), this.step));
   }
 
   /** 点主按钮：跑这一屏的 `run`，出错的写在按钮上面。 */
@@ -543,14 +562,23 @@ export class Guide {
   }
 
   /**
-   * 走完（完成那一屏的「开始聊天」）：写 `ui.welcomed`，先在盖着的底下进一个新的空会话（排版、画好），隔两帧再淡出收起
-   * （2026-10-19 项目主人：边淡出边换会话掉帧）。
+   * 记下走完了：写 `ui.welcomed`（别的设备这时打开不再进引导），这台设备也记一份。走到完成那一屏就做，只做一次。
    */
-  async finish() {
+  async complete() {
+    if (this.completed) return;
     // 老核心上的成员写不了配置（Y-2下下上）：走没走过只记在这台设备上（`welcome.done`，照账号分开）
     await this.ctx.core.request('config.set', { layer: 'system', changes: [{ key: 'ui.welcomed', value: true }] });
     this.ctx.storage.set(STEP_KEY, null);
     this.ctx.storage.set(DONE_KEY, true);
+    this.completed = true;
+  }
+
+  /**
+   * 收起（完成那一屏的「开始对话」）：先在盖着的底下进一个新的空会话（排版、画好），隔两帧再淡出收起（2026-10-19 项目主人：边淡出边换会话
+   * 掉帧）。走完的记号走到完成那一屏时已经写了（[`Guide.complete`]），这里没写成的补一次。
+   */
+  async finish() {
+    await this.complete();
     this.ctx.chat.open(null);
     // 新会话照刚设的默认人格、预设（不照上一次的会话）
     const pick = Object.fromEntries(Object.entries(this.ids).filter(([, v]) => v));

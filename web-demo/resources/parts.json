@@ -2517,6 +2517,12 @@
       ".ob-model-check"
     ]
   },
+  "wl.done-lan": {
+    "zh": "第一次引导：完成页开了局域网时别的设备打开的地址",
+    "select": [
+      ".wl-done-lan"
+    ]
+  },
   "wl.done-mark": {
     "zh": "第一次引导（黑白剪影）：完成页大字的反白块",
     "select": [

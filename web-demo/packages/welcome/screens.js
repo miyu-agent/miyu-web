@@ -284,7 +284,8 @@ export function embedScreen(g, state) {
 }
 
 /**
- * 完成（第 10 条）：一行写用的模型、人格、预设，「开始聊天」。
+ * 完成（第 10 条）：一行写用的模型、人格、预设；开了局域网的下面画别的设备打开的地址和二维码（设置包的 `lan.card`）；「开始对话」。
+ * 走到这一屏时已经记下走完了（`Guide.complete`），这一屏只是看的，按钮只收起引导。
  * @param {import('./guide.js').Guide} g
  */
 export function doneScreen(g) {
@@ -301,7 +302,7 @@ export function doneScreen(g) {
     title: pixel() ? t('done.title') : h('mark.wl-done-mark', t('done.title_plain')),
     center: true,
     kind: 'done',
-    body: h('div.wl-done', parts.length ? h('div.wl-pills', parts.map((p, i) => h('span.wl-pill', { style: `--i: ${i}` }, t('done.got'), ' ', h('b', p)))) : null),
+    body: h('div.wl-done', parts.length ? h('div.wl-pills', parts.map((p, i) => h('span.wl-pill', { style: `--i: ${i}` }, t('done.got'), ' ', h('b', p)))) : null, lanPart(g)),
     next: {
       label: t('done.start'),
       ready: () => true,
@@ -315,4 +316,15 @@ export function doneScreen(g) {
       },
     },
   };
+}
+
+/**
+ * 完成那一屏局域网那一块：没开的不画；开了的画别的设备打开的地址和二维码（设置「访问」一组用的同一张），问不到地址的写一句。
+ * @param {import('./guide.js').Guide} g
+ */
+function lanPart(g) {
+  const url = g.result.lan;
+  if (url == null) return null;
+  const card = url ? g.ctx.settings?.lan?.card(url) : null;
+  return h('div.wl-done-lan', card ?? h('p.wl-note', g.t('lan.no_address')));
 }
