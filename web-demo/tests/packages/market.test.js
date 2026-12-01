@@ -34,6 +34,8 @@ test('按钮：被拉黑的不画、在装的进度、能升级的、装着的�
   const up = new Set(['embed']);
   assert.equal(actionOf(bad, up, null), 'blocked');
   assert.equal(actionOf(memes, up, 'memes'), 'busy');
+  assert.equal(actionOf(memes, up, 'embed', new Set(['memes'])), 'queued', '装着别的时候点的排着队（2026-12-01 主人：原来别的「安装」全灰了）');
+  assert.equal(actionOf(embed, up, 'memes', new Set(['memes'])), 'upgrade', '没排队的照常');
   assert.equal(actionOf(embed, up, null), 'upgrade');
   assert.equal(actionOf(embed, new Set(), null), 'installed');
   assert.equal(actionOf(memes, up, null), 'install');

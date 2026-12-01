@@ -6423,6 +6423,96 @@
       ".pv-input"
     ]
   },
+  "dl.toggle": {
+    "zh": "下载队列：对话区右上角的下载按钮",
+    "select": [
+      ".dl-toggle"
+    ]
+  },
+  "dl.badge": {
+    "zh": "下载队列：按钮上在办加排着的几件",
+    "select": [
+      ".dl-badge"
+    ]
+  },
+  "dl.layer": {
+    "zh": "下载队列：点开以后的遮罩",
+    "select": [
+      ".dl-layer"
+    ]
+  },
+  "dl.card": {
+    "zh": "下载队列：正中那张卡",
+    "select": [
+      ".dl-card"
+    ]
+  },
+  "dl.title": {
+    "zh": "下载队列：卡片的标题",
+    "select": [
+      ".dl-title"
+    ]
+  },
+  "dl.list": {
+    "zh": "下载队列：一件一行的列表",
+    "select": [
+      ".dl-list"
+    ]
+  },
+  "dl.row": {
+    "zh": "下载队列：一行",
+    "select": [
+      ".dl-row"
+    ]
+  },
+  "dl.name": {
+    "zh": "下载队列：一行里的名字",
+    "select": [
+      ".dl-name"
+    ]
+  },
+  "dl.state": {
+    "zh": "下载队列：排队中、已安装、没成的原因",
+    "select": [
+      ".dl-state"
+    ]
+  },
+  "dl.bar": {
+    "zh": "下载队列：在办的那一条进度",
+    "select": [
+      ".dl-bar"
+    ]
+  },
+  "dl.empty": {
+    "zh": "下载队列：没有在下载的",
+    "select": [
+      ".dl-empty"
+    ]
+  },
+  "dl.foot": {
+    "zh": "下载队列：底下的按钮",
+    "select": [
+      ".dl-foot"
+    ]
+  },
+  "dl.grow": {
+    "zh": "下载队列：底下按钮之间的空",
+    "select": [
+      ".dl-grow"
+    ]
+  },
+  "mk.queued": {
+    "zh": "下载软件：排着队的按钮",
+    "select": [
+      ".mk-queued"
+    ]
+  },
+  "mk.menu-group": {
+    "zh": "下载软件：筛选菜单里的组名",
+    "select": [
+      ".mk-menu-group"
+    ]
+  },
   "mk.filter": {
     "zh": "下载软件",
     "select": [

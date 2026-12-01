@@ -92,13 +92,15 @@ export function marksOf(p) {
 }
 
 /**
- * 卡片右下角那个按钮是哪一种：被拉黑的不画（`blocked`）、在装的（`busy`）、能升级的、装着的、没装的。
+ * 卡片右下角那个按钮是哪一种：被拉黑的不画（`blocked`）、在装的（`busy`）、排着队的（`queued`，下载队列里等着的）、能升级的、装着的、没装的。
  * @param {any} p @param {Set<string>} upgradable @param {string|null} busy 在装、在升的那一个
- * @returns {'blocked'|'busy'|'upgrade'|'installed'|'install'}
+ * @param {Set<string>} [queued] 排着队的
+ * @returns {'blocked'|'busy'|'queued'|'upgrade'|'installed'|'install'}
  */
-export function actionOf(p, upgradable, busy) {
+export function actionOf(p, upgradable, busy, queued = new Set()) {
   if (p.blocked) return 'blocked';
   if (busy === p.package) return 'busy';
+  if (queued.has(p.package)) return 'queued';
   if (canUpgrade(p, upgradable)) return 'upgrade';
   if (p.installed != null) return 'installed';
   return 'install';

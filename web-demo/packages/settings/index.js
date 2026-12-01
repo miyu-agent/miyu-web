@@ -11,6 +11,8 @@ import { sectionKit } from './kit.js';
 import { settingsOf, without, ACCESS } from '../../src/lib/launch.js';
 import { lanCard } from './lan-card.js';
 import { withEye } from './account.js';
+import { Downloads } from './downloads.js';
+import { downloadsButton } from './downloads-view.js';
 
 /** @param {any} ctx */
 export function apply(ctx) {
@@ -28,9 +30,16 @@ export function apply(ctx) {
       return;
     }
     dialog = new SettingsDialog(ctx);
+    dialog.downloads = downloads;
     dialog.open(page, group);
   };
   ctx.effect(() => () => dialog?.close());
+  // 下载队列（`downloads.js`）：设置包自己的一份，关了设置框照样在办；进度照核心推来的记；右上角那一排一个按钮（排在右侧边栏开关前面）
+  const downloads = new Downloads();
+  const onProgress = (/** @type {string} */ method, /** @type {any} */ params) => { downloads.push(method, params); };
+  ctx.core.onPush(onProgress);
+  ctx.effect(() => () => ctx.core.pushes?.delete(onProgress));
+  ctx.slots.mount('stage.tools', { id: 'downloads', order: 5, render: () => downloadsButton(ctx, downloads) });
   // 主题那几套换了（换了壁纸、人格的头像）：开着的设置页重画「主题」一组（卡片的小样、「主色」）
   ctx.slots.watch('theme.palettes', () => {
     if (dialog?.isOpen) dialog.refreshLook?.();

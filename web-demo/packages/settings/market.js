@@ -9,20 +9,38 @@ import { bytes, short } from '../../src/lib/format.js';
 import { pkgFace } from './logos.js';
 import { hostedByDriver, infoHosted } from '../../src/lib/packages.js';
 import { STATUS_FILTERS, QUICK_KINDS, SORTS, shownOf, sortedBy, sortsAvailable, actionOf, faceOf, needsLook, hasProgram, providesLine, percentOf, capabilityRows, newCapabilities, conflictsOf, toolRows, approveOf, accessTags, marksOf } from './market-model.js';
-import { select } from './rows.js';
 import { confirmIn } from './confirm.js';
+import { Downloads } from './downloads.js';
+import { barLabel } from './downloads-view.js';
 
 /** 搜索框停多久再筛（边打边筛；输入法选字时不筛） */
 const TYPE_MS = 120;
 
 /**
  * @typedef {{list: any[], generated: string|null, stale: string|null, up: any|null, error: string|null, loading: boolean,
- *   busy: string|null, progress: {package: string, done: number, total: number}|null, problems: Record<string, string>,
- *   previews: Map<string, Promise<any>>, refreshing: boolean, seen: Set<string>, just?: string|null}} Market
+ *   previews: Map<string, Promise<any>>, refreshing: boolean, seen: Set<string>}} Market
  */
 
 /** @param {any} dialog @returns {Market} */
-const stateOf = (dialog) => (dialog.market ??= { list: [], generated: null, stale: null, up: null, error: null, loading: false, busy: null, progress: null, problems: {}, previews: new Map(), refreshing: false, seen: new Set() });
+const stateOf = (dialog) => (dialog.market ??= { list: [], generated: null, stale: null, up: null, error: null, loading: false, previews: new Map(), refreshing: false, seen: new Set() });
+
+/**
+ * 下载队列（`downloads.js`，设置包给的那一份；没给的自己开一份）：装、升、卸都排进去，在装哪一个、排着哪几个、没成的原因都照它。
+ * 这个设置框开着的时候听它：进度换数只换进度条，别的重画。
+ * @param {any} dialog @returns {Downloads}
+ */
+function dlOf(dialog) {
+  const dl = (dialog.downloads ??= new Downloads());
+  if (!dialog.marketHears) {
+    const stop = dl.listen((what) => {
+      if (!dialog.isOpen) return stop();
+      if (what === 'progress') drawProgress(dialog);
+      else redraw(dialog);
+    });
+    dialog.marketHears = true;
+  }
+  return dl;
+}
 
 /** 能升级的编号 @param {Market} m */
 const upgradableOf = (m) => new Set((m.up?.upgrades ?? []).map((/** @type {any} */ u) => u.package));
@@ -68,10 +86,8 @@ function redraw(dialog) {
 export function marketPush(dialog, method, params) {
   const m = dialog.market;
   if (!m) return;
-  if (method === 'package.progress' && m.busy) {
-    m.progress = { package: String(params?.package ?? ''), done: Number(params?.done ?? 0), total: Number(params?.total ?? 0) };
-    drawProgress(dialog);
-  } else if (method === 'package.changed' && !m.busy) {
+  // 下载进度归下载队列记（设置包听着核心推来的），这里只管装了、卸了重问
+  if (method === 'package.changed' && !dlOf(dialog).active) {
     clearTimeout(m.changedTimer);
     m.changedTimer = setTimeout(() => loadMarket(dialog).catch(() => {}), 200);
   }
@@ -79,20 +95,21 @@ export function marketPush(dialog, method, params) {
 
 /** 正在装的那一个：页面上所有画着它的进度条换数（卡片、详情各一个） @param {any} dialog */
 function drawProgress(dialog) {
-  const m = stateOf(dialog);
-  for (const el of dialog.panel.querySelectorAll(`[data-market-busy="${CSS.escape(m.busy ?? '')}"]`)) fillBar(dialog, /** @type {HTMLElement} */ (el));
+  const id = dlOf(dialog).running?.id;
+  if (!id || !dialog.panel) return;
+  for (const el of dialog.panel.querySelectorAll(`[data-market-busy="${CSS.escape(id)}"]`)) fillBar(dialog, /** @type {HTMLElement} */ (el));
 }
 
-/** 一条进度：底色铺满、主色从左长过去，写「下载中 42%」（先下依赖的写依赖的名字） @param {any} dialog @param {HTMLElement} el */
+/** 一条进度：底色铺满、主色从左长过去，写「下载中 42%」（先下依赖的写依赖的名字；字同下载的窗，`barLabel`） @param {any} dialog @param {HTMLElement} el */
 function fillBar(dialog, el) {
   const t = (/** @type {string} */ k, /** @type {any} */ f) => dialog.ctx.text(k, f);
   const m = stateOf(dialog);
-  const pct = percentOf(m.progress);
-  const other = m.progress && m.progress.package && m.progress.package !== m.busy ? nameOf(m, m.progress.package) : null;
+  const job = dlOf(dialog).running;
+  if (!job) return;
+  const pct = job.kind === 'remove' ? null : percentOf(job.progress);
   el.style.setProperty('--mk-pct', `${pct ?? 0}%`);
   const label = /** @type {HTMLElement} */ (el.querySelector('.mk-bar-label'));
-  // 下完了（100%）核心还在解包、装：写「正在安装…」
-  if (label) label.textContent = pct == null ? t('market.preparing') : pct >= 100 && !other ? t('market.installing') : other ? t('market.downloading_dep', { name: other, pct }) : t('market.downloading', { pct });
+  if (label) label.textContent = barLabel(t, job, (id) => nameOf(m, id));
 }
 
 /** @param {Market} m @param {string} id */
@@ -136,7 +153,7 @@ export function drawMarket(dialog) {
       view.kind && !quick.includes(view.kind) ? h('button.set-pkg-chip.is-on.mk-kind-on', { type: 'button', title: t('market.kind_clear'), onclick: () => { view.kind = null; update(); } },
         kindName(dialog, view.kind), icon('x')) : null,
     ]);
-    filterBtn.classList.toggle('is-on', !!view.kind);
+    filterBtn.classList.toggle('is-on', !!view.kind || view.sort !== 'default');
     kindsNow = got;
     replace(grid, sortedBy(got.list, view.sort).map((p) => card(dialog, p, upgradable)));
     empty.hidden = got.list.length > 0;
@@ -156,20 +173,15 @@ export function drawMarket(dialog) {
   });
   /** 现在的个数（筛选菜单照它写） @type {any} */
   let kindsNow = null;
-  // 按种类筛（2026-10-21 项目主人：给一个筛选的图标，照包的种类筛；种类照核心给的动态出，以后加了种类不用改网页）
-  const filterBtn = /** @type {HTMLButtonElement} */ (h('button.icon-button.mk-filter', {
-    type: 'button', title: t('market.kinds'), 'aria-label': t('market.kinds'),
-    onclick: () => openKinds(dialog, filterBtn, kindsNow, view, update),
-  }, icon(hasIcon('list-filter') ? 'list-filter' : 'sliders-horizontal')));
-  // 排序（核心设计 54）：一个包都没有那一格的那一项灰着
+  // 排序（核心设计 54）和按种类筛（2026-10-21 项目主人：给一个筛选的图标，照包的种类筛；种类照核心给的动态出，以后加了种类不用改网页）
+  // 合成一个筛选的图标（2026-12-01 主人：两个按钮合成一个，还是用筛选的图标）：点开一个菜单，上面一组排序、下面一组种类；不是默认的
+  // 排法、筛了种类的，图标染上强调色。一个包都没有那一格的排法灰着
   const can = sortsAvailable(m.list);
   if (!can[view.sort]) view.sort = 'default';
-  const sortBox = h('span.mk-sort');
-  const drawSort = () => replace(sortBox, select(dialog, SORTS.map((k) => ({
-    value: k, name: t(`market.sort.${k}`), off: !can[k], note: can[k] ? undefined : t('market.sort_missing'),
-  })), view.sort, (v) => { view.sort = v; drawSort(); update(); }));
-  drawSort();
-  sortBox.title = t('market.sort_label');
+  const filterBtn = /** @type {HTMLButtonElement} */ (h('button.icon-button.mk-filter', {
+    type: 'button', title: t('market.sort_and_kinds'), 'aria-label': t('market.sort_and_kinds'),
+    onclick: () => openKinds(dialog, filterBtn, kindsNow, view, can, update),
+  }, icon(hasIcon('list-filter') ? 'list-filter' : 'sliders-horizontal')));
   const ups = upgradable.size
     ? h('button.mk-ups', { type: 'button', onclick: () => { view.filter = 'upgradable'; update(); } }, t('market.upgrades', { n: upgradable.size }))
     : null;
@@ -191,7 +203,7 @@ export function drawMarket(dialog) {
   update();
   // 搜索框、排序、筛选那一排和下面一排筛选钉在上面，往下滚只滚卡片（发版前 check 55，2026-11-12 项目主人：「向下滚动不应该把搜索框、
   // 筛选之类的东西也滚上去」）；照已安装页的 `.set-pkg-pin`
-  return [h('div.set-pkg-pin.mk-pin', h('div.set-pkg-tools.mk-tools', h('label.set-pkg-find', icon('search'), input), sortBox, filterBtn, ups, refresh), meta, statusChips),
+  return [h('div.set-pkg-pin.mk-pin', h('div.set-pkg-tools.mk-tools', h('label.set-pkg-find', icon('search'), input), filterBtn, ups, refresh), meta, statusChips),
     extra, empty, grid];
 }
 
@@ -225,18 +237,19 @@ function card(dialog, p, upgradable) {
     h('p.mk-summary', p.summary ?? ''),
     // 接入方式的标签（2026-11-12 项目主人：编号不再带接入方式）：脚本、技能、MCP、带程序……，和官方、社区那一个排在一起
     h('div.mk-card-foot', h('div.mk-tags', ...tags, ...accessTags(p).map((k) => h('span.mk-tag.mk-access', t(`market.access.${k}`)))), actionButton(dialog, p, upgradable, false)),
-    m.problems[p.package] ? h('p.mk-problem', m.problems[p.package]) : null);
+    dlOf(dialog).problems[p.package] ? h('p.mk-problem', dlOf(dialog).problems[p.package]) : null);
 }
 
 /**
- * 按钮：没装的「安装」、装着的「已安装」（点了进软件包页它的信息页）、能升级的「升级」、在装的一条进度；被拉黑的不画。
- * 同一时刻只装一件：在装的时候别的灰着。`big` 是详情里那个大的。
+ * 按钮：没装的「安装」、装着的「已安装」（悬停变「卸载」）、能升级的「升级」、在装的一条进度、排着队的「排队中」（悬停变「取消」）；
+ * 被拉黑的不画。装着一个的时候别的照样能点，点了排进下载队列（2026-12-01 主人：原来别的全灰着）。`big` 是详情里那个大的。
  * @param {any} dialog @param {any} p @param {Set<string>} upgradable @param {boolean} big
  */
 function actionButton(dialog, p, upgradable, big) {
   const t = (/** @type {string} */ k, /** @type {any} */ f) => dialog.ctx.text(k, f);
   const m = stateOf(dialog);
-  const kind = actionOf(p, upgradable, m.busy);
+  const dl = dlOf(dialog);
+  const kind = actionOf(p, upgradable, dl.running?.id ?? null, new Set(dl.queue.map((j) => j.id)));
   const cls = big ? '.mk-action.is-big' : '.mk-action';
   if (kind === 'blocked') return null;
   if (kind === 'busy') {
@@ -244,14 +257,18 @@ function actionButton(dialog, p, upgradable, big) {
     fillBar(dialog, bar);
     return bar;
   }
+  if (kind === 'queued') {
+    return h(`button.set-btn${cls}.mk-queued`, { type: 'button', title: t('downloads.cancel'), onclick: () => dl.cancel(p.package) },
+      h('span.mk-when-idle', t('downloads.queued')), h('span.mk-when-hover', t('downloads.cancel')));
+  }
   if (kind === 'installed') {
     // 悬停变「卸载」（2026-10-21 项目主人），点了先弹窗问
     // 刚装好的：鼠标还停在上面，移开过一次才悬停变「卸载」
-    const just = m.just === p.package;
+    const just = dl.just === p.package;
     return h(`button.set-btn${cls}.mk-installed${just ? '.is-just' : ''}`, {
-      type: 'button', disabled: !!m.busy, title: just ? undefined : t('market.uninstall'), onclick: () => uninstall(dialog, p),
+      type: 'button', title: just ? undefined : t('market.uninstall'), onclick: () => uninstall(dialog, p),
       onpointerleave: (/** @type {Event} */ e) => {
-        if (m.just === p.package) m.just = null;
+        if (dl.just === p.package) dl.just = null;
         const el = /** @type {HTMLElement} */ (e.currentTarget);
         el.classList.remove('is-just');
         el.title = t('market.uninstall');
@@ -261,7 +278,7 @@ function actionButton(dialog, p, upgradable, big) {
   }
   const up = (m.up?.upgrades ?? []).find((/** @type {any} */ u) => u.package === p.package);
   return h(`button.set-btn.is-primary${cls}`, {
-    type: 'button', disabled: !!m.busy, title: kind === 'upgrade' && up ? `${up.from} → ${up.to}` : undefined,
+    type: 'button', title: kind === 'upgrade' && up ? `${up.from} → ${up.to}` : undefined,
     onclick: () => (kind === 'upgrade' ? (big ? upgradeSeen(dialog, p.package) : upgrade(dialog, [p.package])) : install(dialog, p, big)),
   }, t(kind === 'upgrade' ? 'market.upgrade' : 'market.install'));
 }
@@ -290,22 +307,21 @@ function previewOf(dialog, id) {
  * @param {any} dialog @param {any} p @param {boolean} fromDetail
  */
 async function install(dialog, p, fromDetail) {
-  const m = stateOf(dialog);
-  if (m.busy) return;
-  // 带程序的只能装给所有人：平时的管理员提示进管理员模式，不发请求
-  delete m.problems[p.package];
+  const dl = dlOf(dialog);
+  if (dl.status(p.package)) return;
+  delete dl.problems[p.package];
   if (!fromDetail) {
     try {
       if (needsLook(await previewOf(dialog, p.package))) { openDetail(dialog, p.package); return; }
     } catch (err) {
-      m.problems[p.package] = problemText(dialog, err);
+      dl.problems[p.package] = problemText(dialog, err);
       redraw(dialog);
       return;
     }
   }
   // 详情里点的：人看过要的能力了，照预览一起批（核心 PK-3 上的 `approve`；卡片上直接点的都是不要能力、不带依赖的，W-1109）
   const approve = fromDetail ? approveOf(await previewOf(dialog, p.package).catch(() => null), p.package) : null;
-  await run(dialog, p.package, () => dialog.ctx.core.request('package.install', approve ? { source: p.package, approve } : { source: p.package }), (got) => {
+  run(dialog, p.package, 'install', p.name ?? p.package, () => dialog.ctx.core.request('package.install', approve ? { source: p.package, approve } : { source: p.package }), (got) => {
     const name = p.name ?? p.package;
     // 带程序的装好了照旧默认不开（核心照设计 37 第四节第 4 条）：提示到软件包页打开它
     dialog.toast(dialog.ctx.text(got?.enabled === false ? 'market.done_off' : 'market.done', { name }));
@@ -318,36 +334,32 @@ async function install(dialog, p, fromDetail) {
  */
 async function upgrade(dialog, ids, approve = null) {
   const busy = ids?.[0] ?? '*';
+  const name = ids?.length === 1 ? nameOf(stateOf(dialog), ids[0]) : dialog.ctx.text('downloads.all_upgrades');
   const params = { ...(ids ? { packages: ids } : {}), ...(approve ? { approve } : {}) };
-  await run(dialog, busy, () => dialog.ctx.core.request('package.upgrade', params), (got) => {
+  run(dialog, busy, 'upgrade', name, () => dialog.ctx.core.request('package.upgrade', params), (got) => {
     const n = (got?.upgraded ?? []).length;
     dialog.toast(dialog.ctx.text('market.upgraded', { n }));
   });
 }
 
 /**
- * 装、升的共用：记着在装哪一个（进度条照它）、拒了的话写在那张卡片下面、成了重问一遍。
- * @param {any} dialog @param {string} id @param {() => Promise<any>} call @param {(got: any) => void} done
+ * 装、升、卸的共用：排进下载队列（`downloads.js`），轮到了才发请求；拒了的话写在那张卡片下面（队列记着），成了重问一遍再提示。
+ * @param {any} dialog @param {string} id @param {import('./downloads.js').Kind} kind @param {string} name 下载的窗里写的名字
+ * @param {() => Promise<any>} call @param {(got: any) => void} done
  */
-async function run(dialog, id, call, done) {
-  const m = stateOf(dialog);
-  m.busy = id;
-  m.progress = null;
-  const started = performance.now();
-  redraw(dialog);
-  try {
-    const got = await call();
+function run(dialog, id, kind, name, call, done) {
+  let started = 0;
+  dlOf(dialog).add({
+    id, kind, name,
+    call: () => {
+      started = performance.now();
+      return call();
+    },
     // 进度条至少留一会儿、列表重读完了再换成「已安装」：太快的一闪而过、中间闪回「安装」都像在闪（2026-10-21 项目主人）
-    await Promise.all([loadMarket(dialog, false, false), relist(dialog), new Promise((r) => setTimeout(r, Math.max(0, BAR_MIN_MS - (performance.now() - started))))]);
-    m.busy = null;
-    m.just = id;
-    done(got);
-    redraw(dialog);
-  } catch (err) {
-    m.busy = null;
-    m.problems[id] = problemText(dialog, err);
-    redraw(dialog);
-  }
+    settle: () => Promise.all([loadMarket(dialog, false, false).catch(() => {}), relist(dialog).catch(() => {}), new Promise((r) => setTimeout(r, Math.max(0, BAR_MIN_MS - (performance.now() - started))))]).then(() => {}),
+    done,
+    problem: (err) => problemText(dialog, err),
+  });
 }
 
 /** 没订着软件包推送的（成员订不了 `packages` 流，核心 U23下上）：装、卸完重读一次列表，软件包页照它 @param {any} dialog */
@@ -402,7 +414,7 @@ function upgradeExtras(dialog) {
   const m = stateOf(dialog);
   const up = m.up ?? {};
   const all = (up.upgrades ?? []).length
-    ? h('div.mk-upall', h('button.set-btn.is-primary', { type: 'button', disabled: !!m.busy, onclick: () => confirmAll(dialog) }, t('market.upgrade_all')))
+    ? h('div.mk-upall', h('button.set-btn.is-primary', { type: 'button', disabled: !!dlOf(dialog).status('*'), onclick: () => confirmAll(dialog) }, t('market.upgrade_all')))
     : null;
   const why = [
     ...(up.moved ?? []).map((/** @type {any} */ x) => t('market.skip.moved', { name: nameOf(m, x.package) })),
@@ -529,7 +541,7 @@ function detailPage(dialog, id) {
   }, (err) => replace(rows, h('p.set-empty.is-bad', problemText(dialog, err))));
   const action = actionButton(dialog, p, upgradableOf(m), true);
   return [head, h('section.set-group', h('h3.set-group-name', t('market.about')), rows),
-    h('div.mk-detail-foot', m.problems[id] ? h('p.mk-problem', m.problems[id]) : null, action)];
+    h('div.mk-detail-foot', dlOf(dialog).problems[id] ? h('p.mk-problem', dlOf(dialog).problems[id]) : null, action)];
 }
 
 /**
@@ -553,11 +565,10 @@ function capsLine(dialog, capabilities) {
  */
 async function uninstall(dialog, p) {
   const t = (/** @type {string} */ k, /** @type {any} */ f) => dialog.ctx.text(k, f);
-  const m = stateOf(dialog);
-  if (m.busy) return;
+  if (dlOf(dialog).status(p.package)) return;
   const name = p.name ?? p.package;
   if (!(await confirmIn(dialog.panel.querySelector('.set-body') ?? dialog.panel, { text: t('market.uninstall_ask', { name }), yes: t('market.uninstall'), no: t('market.cancel') }))) return;
-  await run(dialog, p.package, () => dialog.ctx.core.request('package.remove', { package: p.package }), () => dialog.toast(t('market.uninstalled', { name })));
+  run(dialog, p.package, 'remove', name, () => dialog.ctx.core.request('package.remove', { package: p.package }), () => dialog.toast(t('market.uninstalled', { name })));
 }
 
 /** 种类的名字：认得的照字表（`market.filter.*`），核心以后加的种类照编号写 @param {any} dialog @param {string} k */
@@ -568,10 +579,12 @@ function kindName(dialog, k) {
 }
 
 /**
- * 筛选菜单：开在图标下面，一种一行（名字、个数），「全部种类」在最上面；点了换、收起；`Esc`、点外面收起。
- * @param {any} dialog @param {HTMLElement} at @param {any} got @param {{kind: string|null}} view @param {() => void} update
+ * 筛选菜单：开在图标下面，上面一组「排序」（一种一行，现在这种打勾；没有那一格的灰着、悬停说为什么），下面一组「种类」（一种一行，名字、
+ * 个数，「全部种类」在最上面）；点了换、收起；`Esc`、点外面收起。
+ * @param {any} dialog @param {HTMLElement} at @param {any} got @param {{kind: string|null, sort: string}} view
+ * @param {Record<string, boolean>} can 哪几种排法有得排 @param {() => void} update
  */
-function openKinds(dialog, at, got, view, update) {
+function openKinds(dialog, at, got, view, can, update) {
   const t = (/** @type {string} */ k, /** @type {any} */ f) => dialog.ctx.text(k, f);
   dialog.panel.querySelector('.mk-kinds-menu')?.remove();
   if (!got) return;
@@ -579,7 +592,14 @@ function openKinds(dialog, at, got, view, update) {
   const pick = (/** @type {string|null} */ k) => () => { view.kind = k; close(); update(); };
   const row = (/** @type {string|null} */ k, /** @type {string} */ name, /** @type {number} */ n) => h(`button.set-menu-item${view.kind === k ? '.is-on' : ''}`, { type: 'button', onclick: pick(k) },
     h('span', name), h('span.mk-kinds-n', String(n)), view.kind === k ? icon('check') : null);
+  const sortRow = (/** @type {string} */ k) => h(`button.set-menu-item${view.sort === k ? '.is-on' : ''}${can[k] ? '' : '.is-off'}`, {
+    type: 'button', disabled: !can[k], title: can[k] ? undefined : t('market.sort_missing'),
+    onclick: () => { view.sort = k; close(); update(); },
+  }, h('span', t(`market.sort.${k}`)), view.sort === k ? icon('check') : null);
   const menu = h('div.set-menu.mk-kinds-menu', { role: 'menu', 'data-set-dismiss': '1' },
+    h('p.mk-menu-group', t('market.sort_label')),
+    ...SORTS.map(sortRow),
+    h('p.mk-menu-group', t('market.kinds_group')),
     row(null, t('market.kinds_all'), got.counts.all ?? 0),
     ...got.kinds.map((/** @type {string} */ k) => row(k, kindName(dialog, k), got.counts[k] ?? 0)),
     // 一个都分不出种类的（软件源里的包还没写种类、什么都没带）：照样开，写一句

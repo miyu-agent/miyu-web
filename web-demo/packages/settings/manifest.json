@@ -629,6 +629,20 @@
         }
       },
       "command_market": "打开下载软件",
+      "downloads": {
+        "title": "下载",
+        "button_n": "下载（{n} 个进行中）",
+        "queued": "排队中",
+        "cancel": "取消",
+        "done_install": "已安装",
+        "done_upgrade": "已升级",
+        "done_remove": "已卸载",
+        "failed": "没有成功：{why}",
+        "clear": "清除已完成",
+        "close": "关闭",
+        "empty": "没有正在下载的软件",
+        "all_upgrades": "全部升级"
+      },
       "market": {
         "access": {"connection": "接入平台", "program": "带程序", "mcp": "MCP", "skills": "技能", "scripts": "脚本", "theme": "外观", "mascot": "吉祥物", "ui": "界面", "personas": "人格"},
         "loading": "正在读软件源…",
@@ -676,6 +690,9 @@
         "install": "安装",
         "upgrade": "升级",
         "preparing": "准备中…",
+        "removing": "正在卸载…",
+        "sort_and_kinds": "排序和筛选",
+        "kinds_group": "种类",
         "downloading": "下载中 {pct}%",
         "downloading_dep": "下载 {name} {pct}%",
         "done": "装好了：{name}",
@@ -1266,6 +1283,20 @@
         }
       },
       "command_market": "Open Get software",
+      "downloads": {
+        "title": "Downloads",
+        "button_n": "Downloads ({n} in progress)",
+        "queued": "Queued",
+        "cancel": "Cancel",
+        "done_install": "Installed",
+        "done_upgrade": "Upgraded",
+        "done_remove": "Uninstalled",
+        "failed": "Failed: {why}",
+        "clear": "Clear finished",
+        "close": "Close",
+        "empty": "Nothing is downloading",
+        "all_upgrades": "All upgrades"
+      },
       "market": {
         "access": {"connection": "Platform", "program": "Program", "mcp": "MCP", "skills": "Skills", "scripts": "Scripts", "theme": "Look", "mascot": "Mascot", "ui": "Interface", "personas": "Personas"},
         "loading": "Reading the package source…",
@@ -1313,6 +1344,9 @@
         "install": "Install",
         "upgrade": "Upgrade",
         "preparing": "Preparing…",
+        "removing": "Uninstalling…",
+        "sort_and_kinds": "Sort and filter",
+        "kinds_group": "Kind",
         "downloading": "Downloading {pct}%",
         "downloading_dep": "Downloading {name} {pct}%",
         "done": "Installed {name}",
@@ -1903,6 +1937,20 @@
         }
       },
       "command_market": "ソフトのダウンロードを開く",
+      "downloads": {
+        "title": "ダウンロード",
+        "button_n": "ダウンロード（{n} 件進行中）",
+        "queued": "待機中",
+        "cancel": "キャンセル",
+        "done_install": "インストール済み",
+        "done_upgrade": "アップグレード済み",
+        "done_remove": "アンインストール済み",
+        "failed": "失敗しました：{why}",
+        "clear": "完了したものを消す",
+        "close": "閉じる",
+        "empty": "ダウンロード中のソフトウェアはありません",
+        "all_upgrades": "すべてのアップグレード"
+      },
       "market": {
         "access": {"connection": "接続", "program": "プログラム", "mcp": "MCP", "skills": "スキル", "scripts": "スクリプト", "theme": "外観", "mascot": "マスコット", "ui": "画面", "personas": "人格"},
         "loading": "ソフトウェアソースを読み込み中…",
@@ -1950,6 +1998,9 @@
         "install": "インストール",
         "upgrade": "アップグレード",
         "preparing": "準備中…",
+        "removing": "アンインストール中…",
+        "sort_and_kinds": "並べ替えと絞り込み",
+        "kinds_group": "種類",
         "downloading": "ダウンロード中 {pct}%",
         "downloading_dep": "{name} をダウンロード中 {pct}%",
         "done": "{name} をインストールしました",

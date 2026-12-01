@@ -664,7 +664,6 @@ a.set-row.is-anchor { color: inherit; text-decoration: none; }
 .mk-downloads { display: inline-flex; align-items: center; gap: calc(3px * var(--space)); color: var(--text-faint); font-size: calc(11.5px * var(--text-scale)); font-variant-numeric: tabular-nums; }
 .mk-downloads .icon { width: 11px; height: 11px; }
 /* 排序的下拉：搜索框右边、筛选按钮左边 */
-.mk-sort { display: inline-flex; flex: none; }
 .mk-summary { display: -webkit-box; margin: 0; overflow: hidden; color: var(--text-soft); font-size: calc(12.5px * var(--text-scale)); line-height: 1.55; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .mk-card-foot { display: flex; align-items: center; justify-content: space-between; gap: calc(8px * var(--space)); }
 /* 卡片底下那几个小标签（官方、社区，接入方式）：放不下的折行，不把按钮挤出去 */
@@ -683,6 +682,11 @@ a.set-row.is-anchor { color: inherit; text-decoration: none; }
 .mk-installed:hover:not(:disabled, .is-just) .mk-when-idle, .mk-installed:focus-visible .mk-when-idle { display: none; }
 .mk-installed:hover:not(:disabled, .is-just) .mk-when-hover, .mk-installed:focus-visible .mk-when-hover { display: inline; }
 .mk-installed:hover:not(:disabled, .is-just), .mk-installed:focus-visible { background: color-mix(in srgb, var(--danger) 14%, var(--surface-2)); color: var(--danger); }
+/* 排着队的：写「排队中」，悬停变「取消」（下载队列，2026-12-01 主人） */
+.mk-queued { padding: 0 calc(12px * var(--space)); color: var(--text-soft); }
+.mk-queued .mk-when-hover { display: none; }
+.mk-queued:hover .mk-when-idle, .mk-queued:focus-visible .mk-when-idle { display: none; }
+.mk-queued:hover .mk-when-hover, .mk-queued:focus-visible .mk-when-hover { display: inline; }
 .mk-action.is-big { min-width: 120px; height: 36px; font-size: calc(13.5px * var(--text-scale)); }
 /* 在装的那一个：按钮换成一条进度，底色铺满、主色从左长过去 */
 .mk-bar {
@@ -756,7 +760,10 @@ a.set-row.is-anchor { color: inherit; text-decoration: none; }
 
 /* 下载软件：按种类筛的图标（筛着的主色）、菜单、选着的种类那一块；来源的链接 */
 .mk-filter.is-on { color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
-.mk-kinds-menu { position: absolute; z-index: 6; min-width: 180px; max-height: 320px; overflow-y: auto; }
+.mk-kinds-menu { position: absolute; z-index: 6; min-width: 180px; max-height: 420px; overflow-y: auto; }
+/* 筛选菜单里的组名：「排序」「种类」（2026-12-01 主人：排序、筛选合成一个按钮） */
+.mk-menu-group { margin: calc(6px * var(--space)) calc(10px * var(--space)) calc(2px * var(--space)); color: var(--text-faint); font-size: calc(11.5px * var(--text-scale)); font-weight: 600; }
+.mk-menu-group:first-child { margin-top: calc(2px * var(--space)); }
 .mk-kinds-menu .set-menu-item { display: flex; align-items: center; gap: calc(8px * var(--space)); width: 100%; }
 .mk-kinds-menu .set-menu-item > span:first-child { flex: 1; text-align: left; }
 .mk-kinds-n { color: var(--text-faint); font-size: calc(12px * var(--text-scale)); font-variant-numeric: tabular-nums; }
@@ -916,3 +923,25 @@ a.set-row.is-anchor { color: inherit; text-decoration: none; }
 }
 /* 触屏没有悬停：一行里悬停才露的恢复默认、删除一直露着 */
 @media (hover: none) { .set-reset, .set-tool-del { opacity: 1; } }
+
+/* 下载队列（`downloads-view.js`，2026-12-01 主人）：右上角那一排的下载按钮（同右侧边栏开关），右上角一个小数字 */
+.dl-toggle { position: relative; width: 30px; height: 30px; }
+.dl-toggle, .dl-toggle:hover { background: transparent; }
+.dl-toggle .icon { width: calc(16px * var(--space)); height: calc(16px * var(--space)); }
+.dl-toggle.is-busy { color: var(--accent); }
+.dl-badge { position: absolute; top: 1px; right: 0; min-width: 14px; height: 14px; padding: 0 3px; border-radius: var(--r-round); background: var(--accent); color: var(--on-accent, #fff); font: 600 9.5px/14px var(--font-ui); text-align: center; font-variant-numeric: tabular-nums; pointer-events: none; box-shadow: 0 0 0 2px var(--surface); }
+/* 点开：页面正中一张卡、后面淡遮罩（同导出会话那一张） */
+.dl-layer { position: fixed; z-index: 60; inset: 0; display: grid; place-items: center; padding: calc(24px * var(--space)) 16px; background: color-mix(in srgb, var(--surface) 55%, transparent); animation: fade-in var(--motion-in) var(--ease-out) both; }
+.dl-card { display: grid; gap: calc(12px * var(--space)); width: min(440px, 100%); max-height: min(70vh, 560px); padding: calc(18px * var(--space)) calc(20px * var(--space)) calc(16px * var(--space)); border-radius: var(--r-14); background: var(--surface); box-shadow: var(--float-shadow); animation: pop-in var(--motion-in) var(--ease-out) both; }
+.dl-title { margin: 0; color: var(--text); font-size: calc(15px * var(--text-scale)); font-weight: 600; }
+.dl-list { display: grid; align-content: start; gap: calc(6px * var(--space)); min-height: 0; margin: 0; padding: 0; overflow-y: auto; list-style: none; }
+.dl-row { display: flex; align-items: center; gap: calc(10px * var(--space)); min-height: 34px; padding: 0 calc(10px * var(--space)); border-radius: var(--r-8); background: var(--surface-2); font-size: calc(13px * var(--text-scale)); }
+.dl-name { flex: 1; min-width: 0; overflow: hidden; color: var(--text); text-overflow: ellipsis; white-space: nowrap; }
+.dl-state { display: inline-flex; flex: none; align-items: center; gap: 4px; max-width: 60%; overflow: hidden; color: var(--text-faint); font-size: calc(12px * var(--text-scale)); text-overflow: ellipsis; white-space: nowrap; }
+.dl-state.is-ok { color: var(--t-ok, var(--accent)); }
+.dl-state.is-bad { color: var(--danger); }
+.dl-state .icon { width: 14px; height: 14px; }
+.dl-bar { flex: none; width: 46%; height: 24px; }
+.dl-empty { padding: calc(14px * var(--space)) 0; color: var(--text-faint); font-size: calc(13px * var(--text-scale)); text-align: center; }
+.dl-foot { display: flex; align-items: center; gap: calc(8px * var(--space)); }
+.dl-grow { flex: 1; }
