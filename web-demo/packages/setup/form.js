@@ -33,7 +33,7 @@ export const switchField = (name, control) => {
 };
 
 /**
- * 多行框：跟着字长高；输入时打记号（设置页重画时不冲掉正在写的，`settings` 的 `editing`）。
+ * 多行框：跟着字长高，最高到样式的 `max-height`，再多就在框里滚；输入时打记号（设置页重画时不冲掉正在写的，`settings` 的 `editing`）。
  * @param {string} text @param {string} hint 空着时的占位字 @param {number} [rows] 最少几行
  */
 export function area(text, hint, rows = 3) {

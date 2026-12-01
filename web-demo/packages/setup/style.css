@@ -241,7 +241,9 @@
 /* 框下面带一句错的（预设的无人值守步数） */
 .setup-with-note { display: grid; }
 .setup-area {
-  display: block; width: 100%; box-sizing: border-box; padding: calc(6px * var(--space)) calc(9px * var(--space)); border: var(--field-border, 0); border-radius: var(--field-radius, var(--r-8)); outline: 0; resize: none; overflow: hidden;
+  display: block; width: 100%; box-sizing: border-box; padding: calc(6px * var(--space)) calc(9px * var(--space)); border: var(--field-border, 0); border-radius: var(--field-radius, var(--r-8)); outline: 0; resize: none;
+  /* 跟着字长高，到顶就在框里滚，不把整页撑长（2026-12-01 主人：人格的具体提示词长了整页跟着变长） */
+  max-height: min(42vh, 360px); overflow-y: auto;
   background: var(--field-bg, var(--surface-2)); color: var(--field-fg, var(--text)); font: calc(13px * var(--text-scale))/1.6 var(--font-ui); transition: background-color calc(0.15s * var(--motion-scale)) ease, box-shadow calc(0.15s * var(--motion-scale)) ease;
 }
 .setup-area:hover { background: var(--field-hover, var(--surface-3)); }
@@ -375,7 +377,7 @@
 .project-work span { flex: none; }
 .project-work small { min-width: 0; overflow: hidden; color: var(--text-faint); font-size: calc(11.5px * var(--text-scale)); text-overflow: ellipsis; white-space: nowrap; }
 /* 附加提示词：跟着字长高，最高到窗口的一半左右，再多在框里滚（2026-10-19 项目主人：内容长了超出屏幕） */
-.project-editor .setup-area { min-height: 76px; max-height: min(42vh, 360px); overflow-y: auto; }
+.project-editor .setup-area { min-height: 76px; }
 .project-toggle { display: flex; align-items: center; gap: calc(10px * var(--space)); color: var(--text); font-size: calc(13px * var(--text-scale)); }
 
 /* 左上角（2026-10-19 项目主人第三版）：标题（点了出菜单：人格、预设、工作区），项目里的前面「项目名 /」（点了进项目页） */
