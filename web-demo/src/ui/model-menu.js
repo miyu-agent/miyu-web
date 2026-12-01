@@ -15,9 +15,10 @@ import { focusOnOpen } from '../lib/touch.js';
 /**
  * @typedef {import('../model/model-menu.js').Row} Row
  * @typedef {{load: () => Promise<any>, cached: () => any, current: () => string|null, choose: (row: Row) => void,
- *   effort: () => {model: string|null, levels: string[], current: string|null}, chooseEffort: (level: string|null) => void}} On
+ *   effort: () => {model: string|null, levels: string[], current: string|null}, chooseEffort: (level: string|null) => void,
+ *   addProvider?: () => void}} On
  *   问核心要列表；上一次问到的列表（打开时先照它画，不等）；会话现在的引用（选过还没生效的照选的）；选定了一行；现在的模型（池是 `null`）、它报的思考强度有哪几档、现在是哪一档
- *   （`null` 是默认）；选了一档
+ *   （`null` 是默认）；选了一档；一个模型都没有时「添加供应商」（打开设置的「模型」页）
  */
 
 export class ModelMenu {
@@ -225,7 +226,12 @@ export class ModelMenu {
     this.rows = rows.map((row) => ({ row, el: this.rowEl(row) }));
     this.sheet.className = `model-menu-sheet${slide ? ` ${slide}` : ''}`;
     const none = all.length ? t('model_menu.no_match') : t(this.page === 'pools' ? 'model_menu.no_pools' : 'model_menu.empty');
-    replace(this.list, this.rows.length ? this.rows.map((r) => r.el) : h('div.model-menu-note', none));
+    // 一个模型都没有（一家供应商都没配、或者配的都列不出模型）：下面一个「添加供应商」，点了进设置的「模型」页（2026-12-01 主人：
+    // 引导里跳过了模型那一步，网页上就没地方选模型了）
+    const add = !all.length && this.page === 'models' && this.on.addProvider
+      ? h('button.model-menu-add', { type: 'button', onclick: () => { this.close(); this.on.addProvider?.(); } }, icon('plus'), h('span', t('model_menu.add_provider')))
+      : null;
+    replace(this.list, this.rows.length ? this.rows.map((r) => r.el) : [h('div.model-menu-note', none), add]);
     // 思考强度：模型那一页一直有（池不设；这个模型报了哪几档在子菜单里分）
     const effort = this.on.effort();
     this.effortEl.hidden = this.page !== 'models' || !effort.model;

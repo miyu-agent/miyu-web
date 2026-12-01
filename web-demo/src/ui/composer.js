@@ -1108,10 +1108,12 @@ export class Composer {
       this.model.title = full ?? t('model_menu.tip');
       // <模型名> <小字供应商>：模型名照正常的字色、不加粗（蓝图「换模型的菜单」第 1 条）
       // 后面接思考强度（工作区那个蓝），默认的不写
+      // 还没有模型（引导里跳过了、配了供应商还没设默认模型）：照样画这一格，暗字「选择模型」，点了开同一个菜单（2026-12-01 主人：
+      // 原来没有模型就不画，网页上没地方选）
       replace(this.model, model ? [h('span.footer-model-name', model), endpoint ? h('span.footer-model-prov', endpoint) : null,
-        effort ? h('span.footer-model-sep', ' · ') : null, effort ? h('span.footer-model-effort', effort) : null] : null);
-      this.model.hidden = !model;
-      this.modelSep.hidden = !model;
+        effort ? h('span.footer-model-sep', ' · ') : null, effort ? h('span.footer-model-effort', effort) : null] : h('span.footer-model-none', t('model_menu.choose')));
+      this.model.hidden = false;
+      this.modelSep.hidden = false;
     }
     this.parts = f.right;
     this.ring = f.ring ?? null;

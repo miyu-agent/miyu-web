@@ -197,6 +197,8 @@
 .footer-model:focus-visible { box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 45%, transparent); }
 /* 窄屏放不下不折行（2026-11-22 主人：400 宽下模型名在连字符处折成两行），截掉加省略号 */
 .footer-model-name { min-width: 0; overflow: hidden; color: var(--text); font-weight: 400; text-overflow: ellipsis; white-space: nowrap; }
+/* 还没有模型时那一格的「选择模型」：暗字（点了开换模型的菜单） */
+.footer-model-none { color: var(--text-faint); white-space: nowrap; }
 .footer-model-prov { flex: none; margin-left: 0.4em; white-space: nowrap; color: var(--t-dim); font-size: calc(11px * var(--text-scale)); }
 /* 思考强度用工作区那个蓝（蓝图「换模型的菜单」第 1 条）；前面的点照框下面那一行的暗色 */
 .footer-model-sep { flex: none; white-space: pre; }
@@ -244,6 +246,10 @@
 .model-menu-row > .icon { width: calc(15px * var(--space)); height: calc(15px * var(--space)); flex: none; color: var(--accent); opacity: 0; transition: opacity calc(0.15s * var(--motion-scale)) ease; }
 .model-menu-row.is-current > .icon { opacity: 1; }
 .model-menu-note { padding: calc(8px * var(--space)); color: var(--text-faint); font-size: calc(12.5px * var(--text-scale)); }
+/* 一个模型都没有时的「添加供应商」（同菜单里的一行，不描边；2026-12-01 主人） */
+.model-menu-add { display: flex; align-items: center; gap: calc(6px * var(--space)); width: 100%; padding: calc(7px * var(--space)) calc(8px * var(--space)); border: 0; border-radius: var(--r-6); background: transparent; color: var(--accent); font: calc(13px * var(--text-scale)) var(--font-ui); text-align: left; cursor: pointer; }
+.model-menu-add:hover { background: var(--surface-2); }
+.model-menu-add .icon { width: 14px; height: 14px; }
 /* 思考强度那一行：一根细线，「思考强度」右边暗色写现在那一档、一个 ›；子菜单贴着右沿往右展开（下沿和这一行对齐，往上长） */
 .model-menu-line { height: 1px; margin: calc(4px * var(--space)) calc(8px * var(--space)); background: var(--line); }
 /* 一行字的（思考强度那一行、子菜单的每一档）矮一些：32px（2026-10-02 项目主人指出原来和两行字的一样高） */

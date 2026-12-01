@@ -3771,6 +3771,18 @@
       ".model-menu-desc"
     ]
   },
+  "model-menu.add": {
+    "zh": "换模型的菜单：一个模型都没有时的「添加供应商」",
+    "select": [
+      ".model-menu-add"
+    ]
+  },
+  "footer.model-none": {
+    "zh": "框下面那一行：还没有模型时的「选择模型」",
+    "select": [
+      ".footer-model-none"
+    ]
+  },
   "model.menu-note": {
     "zh": "换模型的菜单：菜单说明",
     "select": [

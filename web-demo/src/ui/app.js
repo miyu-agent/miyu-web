@@ -303,6 +303,7 @@ export class App {
           return { model, levels: effortLevels(this.models, model), current: this.effortLevel() };
         },
         chooseEffort: (level) => this.setEffort(level),
+        addProvider: () => this.ctx.settings?.open?.('models'),
       },
       // `@` 选文件（蓝图「`@` 选文件」）：问核心列、找（`fs.list`、`fs.find`，核心施工 W-2），照这个会话的工作目录
       // 新会话没选工作区：它自己的工作区开会话时才建，还是空的，不列；账号工作区那一层里是别的会话各自的目录（2026-11-30 检查：打 `@`

@@ -594,6 +594,8 @@
     "failed": "Couldn't load models: {message}",
     "loading": "Loading models…",
     "empty": "No models configured",
+    "choose": "Choose a model",
+    "add_provider": "Add a provider",
     "effort": {
       "title": "Thinking effort",
       "default": "Default",
