@@ -66,7 +66,6 @@
 .ob-model:hover { background: var(--surface-2); }
 .ob-model.is-on { background: var(--surface-3); }
 .ob-model-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ob-model-note { color: var(--text-faint); font: 12px var(--font-ui); }
 .ob-model-check { display: inline-flex; margin-left: auto; color: var(--accent); }
 .ob-model-check svg { width: 15px; height: 15px; }
 

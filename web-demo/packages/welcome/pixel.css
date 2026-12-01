@@ -135,7 +135,7 @@
 :root[data-skin="skin-pixel"] .wl-lang::before, :root[data-skin="skin-pixel"] .wl-layer .setup-choice::before, :root[data-skin="skin-pixel"] .wl-layer .ob-model::before { content: "▶"; position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: transparent; font: calc(9px * var(--text-scale)) var(--px-font); }
 :root[data-skin="skin-pixel"] .wl-lang.is-on::before, :root[data-skin="skin-pixel"] .wl-layer .setup-choice.is-on::before, :root[data-skin="skin-pixel"] .wl-layer .ob-model.is-on::before { color: var(--px-yel-ink); opacity: var(--wl-blink, 1); }
 :root[data-skin="skin-pixel"] .wl-layer .setup-choice.is-on::before { color: var(--px-yel); }
-:root[data-skin="skin-pixel"] .wl-lang.is-on .wl-lang-note, :root[data-skin="skin-pixel"] .wl-layer .ob-model.is-on .ob-model-note { color: #5c4a14; }
+:root[data-skin="skin-pixel"] .wl-lang.is-on .wl-lang-note { color: #5c4a14; }
 :root[data-skin="skin-pixel"] .wl-check, :root[data-skin="skin-pixel"] .wl-layer .setup-choice-check, :root[data-skin="skin-pixel"] .wl-layer .ob-model-check { display: none; }
 :root[data-skin="skin-pixel"] .wl-tag { padding: calc(2px * var(--space)) calc(6px * var(--space)); background: var(--px-cell-on); color: var(--px-soft); font-size: calc(11.5px * var(--text-scale)); }
 :root[data-skin="skin-pixel"] .wl-lang.is-on .wl-tag { background: rgb(0 0 0 / 0.12); color: var(--px-yel-ink); }

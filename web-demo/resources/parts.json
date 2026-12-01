@@ -2625,12 +2625,6 @@
       ".wl-lan-text"
     ]
   },
-  "ob.model-note": {
-    "zh": "第一次引导：模型说明",
-    "select": [
-      ".ob-model-note"
-    ]
-  },
   "wl.tag": {
     "zh": "第一次引导：标签",
     "select": [

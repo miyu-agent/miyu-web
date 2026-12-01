@@ -371,7 +371,7 @@ export class ProviderFlow {
         state.chosen = got.model ?? list[0] ?? null;
         result.className = 'ob-result is-good';
         replace(result, icon('check'), h('span', t('onboard.test_ok', { count: list.length })));
-        this.drawModels(models, list, got.model ?? null, state);
+        this.drawModels(models, list, state);
         models.hidden = false;
       } else {
         this.host.mascot?.busy(false, false);
@@ -433,10 +433,10 @@ export class ProviderFlow {
   }
 
   /**
-   * 一列模型：搜索框、单选，试的那一个后面写「推荐」。
-   * @param {HTMLElement} box @param {string[]} list @param {string|null} tried @param {{chosen: string|null}} state
+   * 一列模型：搜索框、单选，试的那一个排第一、先选中（2026-12-01 主人：不写「推荐」）。
+   * @param {HTMLElement} box @param {string[]} list @param {{chosen: string|null}} state
    */
-  drawModels(box, list, tried, state) {
+  drawModels(box, list, state) {
     const t = this.t;
     if (this.mode !== 'welcome') return replace(box);
     const find = /** @type {HTMLInputElement} */ (h('input.set-input.ob-search', { type: 'text', placeholder: t('onboard.model_search'), spellcheck: 'false', autocomplete: 'off' }));
@@ -444,7 +444,7 @@ export class ProviderFlow {
     const draw = () => {
       const shown = filterNames(list, find.value);
       replace(rows, shown.length ? shown.slice(0, MAX_MODELS).map((m) => h(`button.ob-model${m === state.chosen ? '.is-on' : ''}`, { type: 'button', onclick: () => { state.chosen = m; draw(); this.host.ready(); } },
-        h('span.ob-model-name', m), m === tried ? h('span.ob-model-note', t('onboard.recommended')) : null, m === state.chosen ? h('span.ob-model-check', icon('check')) : null)) : h('p.ob-note', t('onboard.no_match')),
+        h('span.ob-model-name', m), m === state.chosen ? h('span.ob-model-check', icon('check')) : null)) : h('p.ob-note', t('onboard.no_match')),
       shown.length > MAX_MODELS ? h('p.ob-note', t('onboard.more_models', { shown: MAX_MODELS })) : null);
     };
     find.addEventListener('input', draw);
