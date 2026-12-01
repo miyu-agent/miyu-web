@@ -93,3 +93,51 @@ test('浏览器能滚到的比算的浅一点（Firefox）：流着参数、一�
   assert.ok(s.follow.floor >= floor - 2, `到过的最深处退了 ${(floor - s.follow.floor).toFixed(1)}px`);
   assert.ok(s.spacer.offsetHeight >= pad - 2, `垫的空白从 ${pad} 少到 ${s.spacer.offsetHeight}`);
 });
+
+test('一轮结束、一段收起的时候上面的内容长高了（右栏打开、正文那一列变窄重排）：收完以后照旧到底，不停在半截 (W-1300)', () => {
+  // 跟着最新的到了底：上面的正文、开着的一段（450px）、展示的卡片和这一轮末尾那一行
+  const s = stage({ above: 1500, wrap: 450, tail: 140 }, 600);
+  s.follow.anchor();
+  run(1000);
+  assert.equal(s.el.scrollTop, 1490);
+  // 一轮结束：这一段收起（`timeline.js` 先发 `tl-fold`，`.tl-wrap` 的高在 `fold_ms` 里收到 0），运行状态行跟着收、垫的照规矩慢慢收
+  const wrap = { isConnected: true, get offsetHeight() { return s.parts.wrap; } };
+  const ms = 380;
+  const start = clock;
+  s.follow.folding(/** @type {any} */ (wrap));
+  s.follow.idle = true;
+  s.follow.release();
+  // 收到 150ms 的时候上面的正文长高 600px（比收起垫出来的空白多）
+  run(1500, () => {
+    const k = Math.min(1, (clock - start) / ms);
+    s.parts.wrap = Math.round(450 * (1 - k));
+    if (clock - start >= 150) s.parts.above = 2100;
+    s.resized();
+  });
+  const gap = s.list.offsetHeight - (s.el.scrollTop + s.el.clientHeight);
+  assert.ok(gap <= 1, `收完以后最新的内容还有 ${gap}px 在视口底下`);
+  assert.equal(s.follow.follow, true);
+});
+
+test('一段收起、上面不长：视口照收起刚开始算好的终点缓过去，收完那一下不跳，之后垫的照常慢慢收到底 (W-1300)', () => {
+  const s = stage({ above: 1500, wrap: 450, tail: 140 }, 600);
+  s.follow.anchor();
+  run(1000);
+  const wrap = { isConnected: true, get offsetHeight() { return s.parts.wrap; } };
+  const start = clock;
+  s.follow.folding(/** @type {any} */ (wrap));
+  s.follow.idle = true;
+  s.follow.release();
+  /** @type {number[]} */
+  const tops = [];
+  run(1500, () => {
+    s.parts.wrap = Math.round(450 * (1 - Math.min(1, (clock - start) / 380)));
+    s.resized();
+    if (clock - start <= 400) tops.push(s.el.scrollTop);
+  });
+  // 收完以后正文剩 1640px：最新的底边留在视口四成（240px）的地方，视口停在 1400，一路只往上走、最后一帧不跳
+  assert.ok(Math.abs(/** @type {number} */ (tops.at(-1)) - 1400) <= 1, `收完停在 ${tops.at(-1)}`);
+  for (let i = 1; i < tops.length; i++) assert.ok(tops[i] <= tops[i - 1] + 0.5, `第 ${i} 帧往回跳：${tops[i - 1]} → ${tops[i]}`);
+  // 一轮结束了：垫的慢慢收掉，到底
+  assert.equal(s.el.scrollTop, 1040);
+});

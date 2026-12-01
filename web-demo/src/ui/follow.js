@@ -356,8 +356,12 @@ export class Follow {
     this.place(top, view, natural);
     this.floor = top;
     this.lastView = view;
-    if (now - f.start >= f.ms) this.fold = null;
-    return true;
+    if (now - f.start < f.ms) return true;
+    // 收完了：放到终点以后照现在的样子再照常对一次（交回 `false`，`anchor` 接着算）。终点照收起刚开始量的正文高算，收的时候
+    // 长出来的（右栏打开、正文那一列变窄重排，一轮末尾那一行）比垫出来的多，终点就在最新的内容上面；这以后内容不再变就没人
+    // 再对，收垫的空白（`release`）又只往上收，视口一直停在半截、露着「回到底部」（W-1300，2026-12-01 量出来停在离底 240px）
+    this.fold = null;
+    return false;
   }
 
   /**
