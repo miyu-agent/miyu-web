@@ -26,7 +26,7 @@
 import { res } from '../util/res.js';
 import { cubicBezier, parseBezier, reduced } from '../lib/motion.js';
 import { offsetIn } from './dom.js';
-import { anchorAt, atBottom, followAfter, clampedScroll, pinAt, padFor } from '../model/anchor.js';
+import { anchorAt, atBottom, followAfter, clampedScroll, heldFloor, pinAt, padFor } from '../model/anchor.js';
 
 export class Follow {
   /**
@@ -229,10 +229,11 @@ export class Follow {
     if (this.lastView && view > this.lastView) this.floor = Math.max(this.base, this.floor - (view - this.lastView));
     this.lastView = view;
     // 不往回退照的是视口真到了哪，不是还在缓的那个目标：缓着的时候内容变矮（上一步的命令收起），停在真到的地方，不接着滑进
-    // 垫的空白（同一天量出来：原来照目标算，视口接着往下滑，输入框上面空一截，下一行字来才填上）
+    // 垫的空白（同一天量出来：原来照目标算，视口接着往下滑，输入框上面空一截，下一行字来才填上）；浏览器取整夹浅了不到 2px 的
+    // 不算（`heldFloor`，W-1300：不然每对一次退一点，垫的空白一点点被吃掉）
     const at = Math.max(this.el.scrollTop, this.placed ?? 0);
     // 收得多、最新的要整个退到视口上面去的：跟着往上走，底边留在视口 `follow_keep` 那么深的地方（不越过清空那一行）
-    let { top } = anchorAt(Math.min(this.floor, at), view, natural, view * res.layout.follow_keep, this.base);
+    let { top } = anchorAt(heldFloor(this.floor, at), view, natural, view * res.layout.follow_keep, this.base);
     if (reply?.streaming && !this.pinned.has(reply.key)) {
       const pin = pinAt(top, offsetIn(reply.node, this.list), margin);
       if (pin.pinned) {

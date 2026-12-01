@@ -3,7 +3,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { anchorAt, atBottom, followAfter, clampedScroll, pinAt } from '../src/model/anchor.js';
+import { anchorAt, atBottom, followAfter, clampedScroll, heldFloor, padFor, pinAt } from '../src/model/anchor.js';
 
 test('内容变长：停到内容底边，不垫', () => {
   assert.deepEqual(anchorAt(200, 500, 900), { top: 400, pad: 0 });
@@ -72,4 +72,26 @@ test('内容变矮、浏览器把滚动位置夹回底上的那一下不算人�
   // 往下的、没挪的不算
   assert.equal(clampedScroll(40, { scrollHeight: 3000, scrollTop: 2200, clientHeight: 800 }), false);
   assert.equal(clampedScroll(0, { scrollHeight: 3000, scrollTop: 2200, clientHeight: 800 }), false);
+});
+
+test('从哪算起：真到的比到过的最深处浅 2px 以上的照真到的，浅不到 2px 的（浏览器取整夹浅的）照到过的最深处 (W-1300)', () => {
+  assert.equal(heldFloor(900, 900), 900);
+  assert.equal(heldFloor(900, 960), 900, '比到过的深（还没对）：照到过的');
+  assert.equal(heldFloor(900, 899.05), 900, '夹浅了 0.95px：不算往回退');
+  assert.equal(heldFloor(900, 860), 860, '缓着的时候内容变矮，真到的浅一截：停在真到的');
+});
+
+test('浏览器能滚到的总比算的浅 0.95px（Firefox，内容真高 1380.5、视口真高 600.45）：连着对 90 次，垫的空白不被一点点吃掉 (W-1300)', () => {
+  const view = 600;
+  const natural = 1381;
+  let floor = 900;
+  let at = floor;
+  for (let i = 0; i < 90; i++) {
+    const { top, pad } = anchorAt(heldFloor(floor, at), view, natural);
+    // 浏览器：能滚到的最深处 = 真高加垫的减视口真高
+    at = Math.min(top, natural - 0.5 + pad - (view + 0.45));
+    floor = top;
+  }
+  assert.equal(floor, 900);
+  assert.equal(padFor(floor, view, natural), 119);
 });

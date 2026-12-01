@@ -20,6 +20,16 @@ export function anchorAt(floor, view, natural, keep = -Infinity, base = 0) {
 }
 
 /**
+ * 跟着最新的时这一次从哪算起（`follow.js` 的 `anchor`，交给 `anchorAt` 的 `floor`）：视口真到的地方比到过的最深处浅的，照真到的
+ * （缓着的时候内容变矮，停在真到的地方，不接着滑进垫的空白，2026-10-23）；浅不到 2px 的照旧算到过的最深处：浏览器算滚动范围用的是
+ * 内容、视口带小数的真高，`offsetHeight`、`clientHeight` 取了整，照它们垫的有时差不到 1px 滚不到，滚动位置被夹浅一点。原来把夹浅了的
+ * 当成真到的，每对一次往回退一点、垫的跟着少一点，下一次又夹浅一点：Firefox 里思考的预览在滚、准备中的那一步参数在流时
+ * （一秒对三十来次），垫的空白一点点没了、整段内容慢慢往下沉（W-1300，2026-12-01 量出来一次退 0.5～0.95px）。
+ * @param {number} floor 到过的最深处 @param {number} at 视口真到了哪（`scrollTop`、自己最后放到的地方取大的）
+ */
+export const heldFloor = (floor, at) => (at < floor - 2 ? at : floor);
+
+/**
  * 视口停在 `top`，内容底下要垫多高才滚得到那里。停在顶上的用不着垫：内容不到一屏高时不该多出一截能滚的空白。
  * @param {number} top
  * @param {number} view 视口多高
