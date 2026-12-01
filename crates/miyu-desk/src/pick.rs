@@ -110,25 +110,37 @@ fn no_display(stderr: &[u8]) -> bool {
         .any(|sign| said.contains(sign))
 }
 
-/// macOS 上依次试的：给了开始的目录的先照它开，出错了（目录不在报 `-1700` 这类）再不带它开一次。
+/// macOS 上依次试的。先请最前面的程序（人点按钮时是浏览器）开这个框：框跟着它出来，盖在浏览器前面（2026-12-01 主人在 Mac 上：
+/// 桌面版在后台起的网页软件自己 `activate` 抢不到前台，框开在浏览器后面，看着一直在「正在打开…」）。头一次 macOS 会问让不让
+/// Miyu 控制那个程序，不让的（`-1743`）、别的错接着试原来的：自己先 `activate` 再开。给了开始的目录的每种都先照它开，出错了
+/// （目录不在报 `-1700` 这类）再不带它开一次。标题、开始的目录在 `tell` 外面读（在里面读会去问那个程序的环境变量）。
 fn mac_tools(start: Option<&str>) -> Vec<Tool> {
-    // 先 `activate`：网页软件是后台起的，不提到前面的话框开在浏览器后面，人看着像点了没反应（W-1134，2026-11-10 项目主人在 Mac 上）
-    let tool = |script: &str| Tool {
+    let tool = |lines: &[&str]| Tool {
         program: "osascript",
-        args: vec!["-e".into(), "activate".into(), "-e".into(), script.into()],
+        args: lines
+            .iter()
+            .flat_map(|l| ["-e".to_owned(), (*l).to_owned()])
+            .collect(),
         cancel: Cancel::Says("(-128)"),
     };
-    let plain =
-        tool("POSIX path of (choose folder with prompt (system attribute \"MIYU_PICK_TITLE\"))");
-    match start {
-        Some(_) => vec![
-            tool(
-                "POSIX path of (choose folder with prompt (system attribute \"MIYU_PICK_TITLE\") default location (POSIX file (system attribute \"MIYU_PICK_START\")))",
-            ),
-            plain,
-        ],
-        None => vec![plain],
+    let title = "set t to system attribute \"MIYU_PICK_TITLE\"";
+    let from = "set s to POSIX file (system attribute \"MIYU_PICK_START\")";
+    let ask = "POSIX path of (choose folder with prompt t)";
+    let ask_from = "POSIX path of (choose folder with prompt t default location s)";
+    let front = |choose: &str| {
+        let line = format!("tell application (path to frontmost application as text) to {choose}");
+        line
+    };
+    let mut out = Vec::new();
+    if start.is_some() {
+        out.push(tool(&[title, from, &front(ask_from)]));
     }
+    out.push(tool(&[title, &front(ask)]));
+    if start.is_some() {
+        out.push(tool(&["activate", title, from, ask_from]));
+    }
+    out.push(tool(&["activate", title, ask]));
+    out
 }
 
 /// 这个系统上依次试哪几种。
@@ -313,21 +325,50 @@ mod tests {
         );
     }
 
-    /// macOS 上给了开始的目录的：先照它开，出错了再不带它开一次；没给的只开一次。
+    /// macOS 上：先请最前面的程序开框（2026-12-01），再自己 `activate` 开（W-1134）；给了开始的目录的每种都先照它开，出错了再不带它。
+    /// 标题、开始的目录在 `tell` 外面读。
     #[test]
-    fn mac_retries_without_the_start_folder() {
-        let two = mac_tools(Some("/gone"));
-        assert_eq!(two.len(), 2);
-        assert!(two[0].args[3].contains("MIYU_PICK_START"));
-        assert!(!two[1].args[3].contains("MIYU_PICK_START"));
-        let one = mac_tools(None);
-        assert_eq!(one.len(), 1);
-        assert!(!one[0].args[3].contains("MIYU_PICK_START"));
-        // 先提到前面再开框（W-1134）
+    fn mac_asks_the_frontmost_app_first_then_retries_without_the_start_folder() {
+        let lines =
+            |tool: &Tool| -> Vec<String> { tool.args.chunks(2).map(|p| p[1].clone()).collect() };
+        let four = mac_tools(Some("/gone"));
+        assert_eq!(four.len(), 4);
+        let script: Vec<Vec<String>> = four.iter().map(lines).collect();
         assert!(
-            two.iter()
-                .chain(&one)
-                .all(|tool| tool.args[..2] == ["-e", "activate"])
+            script[0]
+                .last()
+                .unwrap()
+                .starts_with("tell application (path to frontmost application as text) to")
         );
+        assert!(script[0].last().unwrap().contains("default location s"));
+        assert!(
+            script[1]
+                .last()
+                .unwrap()
+                .starts_with("tell application (path to frontmost application")
+        );
+        assert!(!script[1].iter().any(|l| l.contains("MIYU_PICK_START")));
+        assert_eq!(script[2][0], "activate");
+        assert!(script[2].iter().any(|l| l.contains("MIYU_PICK_START")));
+        assert_eq!(script[3][0], "activate");
+        assert!(!script[3].iter().any(|l| l.contains("MIYU_PICK_START")));
+        assert!(four.iter().all(|t| t.args.chunks(2).all(|p| p[0] == "-e")));
+        // 环境变量不在 `tell` 那一行里读
+        assert!(
+            script
+                .iter()
+                .flatten()
+                .filter(|l| l.starts_with("tell "))
+                .all(|l| !l.contains("system attribute"))
+        );
+        let two = mac_tools(None);
+        assert_eq!(two.len(), 2);
+        assert!(
+            lines(&two[0])
+                .last()
+                .unwrap()
+                .starts_with("tell application (path to frontmost")
+        );
+        assert_eq!(lines(&two[1])[0], "activate");
     }
 }

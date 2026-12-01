@@ -278,8 +278,8 @@
         "choose": "选择此文件夹",
         "opening": "正在打开选择文件夹的窗口…没看到的话，可能在别的窗口后面",
         "busy": "选择文件夹的窗口已经开着",
-        "fallback": "打不开系统的选择文件夹窗口，在这里选",
-        "here": "在这里选"
+        "fallback": "打不开系统的选择文件夹窗口，请手动选择",
+        "here": "手动选择"
       },
       "choose_preset": "选择预设",
       "preset_tokens": "约 {n} token",
@@ -502,8 +502,8 @@
         "choose": "Select this folder",
         "opening": "Opening the folder picker… If you don't see it, it may be behind other windows",
         "busy": "The folder picker is already open",
-        "fallback": "Couldn't open the system folder picker; choose here instead",
-        "here": "Choose here"
+        "fallback": "Couldn't open the system folder picker; choose manually instead",
+        "here": "Choose manually"
       },
       "choose_preset": "Select preset",
       "preset_tokens": "~{n} tokens",
@@ -726,8 +726,8 @@
         "choose": "このフォルダにする",
         "opening": "フォルダ選択画面を開いています…見当たらない場合は、ほかのウィンドウの後ろにあるかもしれません",
         "busy": "フォルダ選択画面はすでに開いています",
-        "fallback": "システムのフォルダ選択画面を開けないため、ここで選んでください",
-        "here": "ここで選ぶ"
+        "fallback": "システムのフォルダ選択画面を開けないため、手動で選んでください",
+        "here": "手動で選ぶ"
       },
       "choose_preset": "プリセットを選ぶ",
       "preset_tokens": "約 {n} トークン",
