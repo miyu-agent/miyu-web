@@ -67,11 +67,12 @@ export function found(p, query) {
 }
 
 /**
- * 筛出来的那几项和每一种筛选的个数（第二排只交有的）。
- * @param {any[]} all @param {{query: string, filter: string, kind: string|null}} view @param {Set<string>} upgradable
+ * 筛出来的那几项和每一种筛选的个数（第二排只交有的）。`searched` 是 `all` 已经是核心照搜索词搜出来的（不再照字筛）。
+ * @param {any[]} all @param {{query: string, filter: string, kind: string|null}} view @param {Set<string>} upgradable @param {boolean} [searched]
  */
-export function shownOf(all, view, upgradable) {
-  const hit = all.filter((p) => found(p, view.query));
+export function shownOf(all, view, upgradable, searched = false) {
+  // 核心照搜索词搜出来的（`searched`）不再照当前语言的字筛一遍：核心各种语言、来源仓库都认（2026-12-02 主人：搜 voice 搜不到「朗读」）
+  const hit = searched ? all : all.filter((p) => found(p, view.query));
   const list = hit.filter((p) => matches(p, view.filter, upgradable) && (!view.kind || matches(p, view.kind, upgradable)));
   /** @type {Record<string, number>} */
   const counts = {};

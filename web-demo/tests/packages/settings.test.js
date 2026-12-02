@@ -616,3 +616,10 @@ test('换了一页从顶上开始：上一页滚到的位置不带过来（2026-
   keep.restore(1200);
   assert.equal(keep.wanted(true), 0, '上一页还没回到的那一处也不带过来');
 });
+
+test('已安装列表的筛选也认英文的一句说明（summary_en，核心 PK-10；2026-12-02 主人：搜 voice 搜不到「朗读」）', async () => {
+  const { pkgMatch, pkgWords } = await import('../../packages/settings/model.js');
+  const say = { package: 'say', name: '朗读', summary: '把 AI 的回答读出来', name_en: 'Read aloud', summary_en: 'Reads replies aloud with a text-to-speech voice' };
+  assert.ok(pkgMatch('voice', ...pkgWords(say)));
+  assert.ok(!pkgMatch('voice', ...pkgWords({ ...say, summary_en: undefined })), '没有英文说明的照旧搜不到');
+});

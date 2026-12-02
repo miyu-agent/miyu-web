@@ -614,14 +614,15 @@ export function pkgMatch(query, ...fields) {
 
 /**
  * 一个包拿来搜的字：名字、一句说明、编号，再加它的功能（`package.list` 的 `features`：编号、名字、说明）。功能编号是英文的（联网搜索
- * `base-net` 的 `web-search`），搜 `web` 靠它找得到（W-1206）；连接不是英文时包还带英文名字（`name_en`，核心 NS-1），也算（W-1210）。
+ * `base-net` 的 `web-search`），搜 `web` 靠它找得到（W-1206）；连接不是英文时包还带英文名字（`name_en`，核心 NS-1），也算（W-1210）；
+ * 英文的一句说明（`summary_en`，核心 PK-10）也算：中文名、中文说明里都没有 voice 的「朗读」，搜 voice 照它找得到（2026-12-02 主人）。
  * @param {any} p `package.list` 的一项
  * @returns {Array<string|null>}
  */
 export function pkgWords(p) {
   const features = Array.isArray(p?.features) ? p.features : [];
   const str = (/** @type {any} */ x) => (typeof x === 'string' ? x : null);
-  return [str(p?.name), str(p?.summary), str(p?.package), ...(typeof p?.name_en === 'string' ? [p.name_en] : []), ...features.flatMap((/** @type {any} */ f) => [str(f?.id), str(f?.name), str(f?.summary)])];
+  return [str(p?.name), str(p?.summary), str(p?.package), ...(typeof p?.name_en === 'string' ? [p.name_en] : []), ...(typeof p?.summary_en === 'string' ? [p.summary_en] : []), ...features.flatMap((/** @type {any} */ f) => [str(f?.id), str(f?.name), str(f?.summary)])];
 }
 
 /**

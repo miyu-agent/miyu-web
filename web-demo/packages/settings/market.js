@@ -18,7 +18,8 @@ const TYPE_MS = 120;
 
 /**
  * @typedef {{list: any[], generated: string|null, stale: string|null, up: any|null, error: string|null, loading: boolean,
- *   previews: Map<string, Promise<any>>, refreshing: boolean, seen: Set<string>}} Market
+ *   previews: Map<string, Promise<any>>, refreshing: boolean, seen: Set<string>, searched?: {query: string, list: any[]}|null}} Market
+ *   `searched`：核心照搜索词搜出来的（`package.search {query}`，搜索框有字时）
  */
 
 /** @param {any} dialog @returns {Market} */
@@ -61,6 +62,8 @@ export async function loadMarket(dialog, force = false, draw = true) {
     m.error = null;
     m.up = await dialog.ctx.core.request('package.upgrades', {}).catch(() => null);
     m.previews.clear();
+    // 列表重读了（装了、卸了、刷新）：搜出来的那一份也作废，画的时候照搜索词重搜
+    m.searched = null;
   } catch (err) {
     m.error = /** @type {any} */ (err)?.data?.why ?? /** @type {any} */ (err)?.message ?? String(err);
     if (!m.list.length) m.list = [];
@@ -140,7 +143,11 @@ export function drawMarket(dialog) {
     type: 'button', role: 'tab', 'aria-selected': String(on), onclick: go,
   }, t(`market.filter.${f}`), h('span', String(n)));
   const update = () => {
-    const got = shownOf(m.list, view, upgradable);
+    // 有搜索词的照核心搜出来的那一份（核心各种语言的名字、说明、来源仓库都认，照它给的先后排），回来以前先照当前语言的字筛着
+    // （2026-12-02 主人：搜 voice 搜不到「朗读」——中文名、中文说明里都没有 voice）
+    const q = view.query.trim();
+    const fromCore = q && m.searched?.query === q ? m.searched.list : null;
+    const got = shownOf(fromCore ?? m.list, view, upgradable, !!fromCore);
     const quick = /** @type {readonly string[]} */ (QUICK_KINDS);
     // 快速筛选的那几种一个都没有时照样留着（灰着），别的种类没了的回到不筛
     if (view.kind && !quick.includes(view.kind) && !got.kinds.includes(/** @type {any} */ (view.kind))) view.kind = null;
@@ -155,7 +162,9 @@ export function drawMarket(dialog) {
     ]);
     filterBtn.classList.toggle('is-on', !!view.kind || view.sort !== 'default');
     kindsNow = got;
-    replace(grid, sortedBy(got.list, view.sort).map((p) => card(dialog, p, upgradable)));
+    // 照默认排的、是核心搜出来的：照核心给的先后（名字对得上的在前）；另选了排法的照旧本地排
+    const ordered = fromCore && view.sort === 'default' ? got.list : sortedBy(got.list, view.sort);
+    replace(grid, ordered.map((p) => card(dialog, p, upgradable)));
     empty.hidden = got.list.length > 0;
     replace(extra, view.filter === 'upgradable' ? upgradeExtras(dialog) : []);
     dialog.body.scrollTop = 0;
@@ -169,8 +178,18 @@ export function drawMarket(dialog) {
   input.addEventListener('input', () => {
     if (composing) return;
     clearTimeout(timer);
-    timer = setTimeout(() => { view.query = input.value; update(); }, TYPE_MS);
+    timer = setTimeout(() => { view.query = input.value; update(); search(); }, TYPE_MS);
   });
+  /** 请核心照搜索词搜（停打一会儿再问）；回来时搜索词变了的不要 */
+  const search = () => {
+    const asked = view.query.trim();
+    if (!asked || m.searched?.query === asked) return;
+    dialog.ctx.core.request('package.search', { query: asked }).then((got) => {
+      if (view.query.trim() !== asked || !Array.isArray(got?.packages)) return;
+      m.searched = { query: asked, list: got.packages };
+      if (input.isConnected) update();
+    }, () => {});
+  };
   /** 现在的个数（筛选菜单照它写） @type {any} */
   let kindsNow = null;
   // 排序（核心设计 54）和按种类筛（2026-10-21 项目主人：给一个筛选的图标，照包的种类筛；种类照核心给的动态出，以后加了种类不用改网页）
@@ -201,6 +220,7 @@ export function drawMarket(dialog) {
   const meta = m.stale ? h('p.mk-meta', t('market.stale', { at: whenOf(m.generated) }))
     : upgradable.size ? h('p.mk-meta', t('market.meta', { at: whenOf(m.generated), n: m.list.length })) : null;
   update();
+  search();
   // 搜索框、排序、筛选那一排和下面一排筛选钉在上面，往下滚只滚卡片（发版前 check 55，2026-11-12 项目主人：「向下滚动不应该把搜索框、
   // 筛选之类的东西也滚上去」）；照已安装页的 `.set-pkg-pin`
   return [h('div.set-pkg-pin.mk-pin', h('div.set-pkg-tools.mk-tools', h('label.set-pkg-find', icon('search'), input), filterBtn, ups, refresh, downloadsEntry(dialog.ctx, dlOf(dialog))), meta, statusChips),

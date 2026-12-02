@@ -215,3 +215,13 @@ test('装包撞了名字（package_conflict）：data.conflicts 读成一条一�
   ]);
   assert.deepEqual(conflictsOf(undefined), []);
 });
+
+test('核心照搜索词搜出来的不再照当前语言的字筛一遍（2026-12-02 主人：搜 voice 搜不到「朗读」）', () => {
+  const say = { package: 'say', name: '朗读', summary: '把 AI 的回答读出来', kind: 'process', official: true };
+  const view = { query: 'voice', filter: 'all', kind: null };
+  assert.equal(shownOf([say], view, new Set()).list.length, 0, '只照中文名、中文说明筛：搜不到');
+  const got = shownOf([say], view, new Set(), true);
+  assert.deepEqual(got.list.map((p) => p.package), ['say'], '核心搜出来的照收');
+  assert.equal(got.counts.all, 1);
+  assert.equal(shownOf([say], { ...view, filter: 'installed' }, new Set(), true).list.length, 0, '状态筛选照旧');
+});
