@@ -11,7 +11,7 @@ import { hostedByDriver, infoHosted } from '../../src/lib/packages.js';
 import { STATUS_FILTERS, QUICK_KINDS, SORTS, shownOf, sortedBy, sortsAvailable, actionOf, faceOf, needsLook, hasProgram, providesLine, percentOf, capabilityRows, newCapabilities, conflictsOf, toolRows, approveOf, accessTags, marksOf } from './market-model.js';
 import { confirmIn } from './confirm.js';
 import { Downloads } from './downloads.js';
-import { barLabel } from './downloads-view.js';
+import { barLabel, downloadsEntry } from './downloads-view.js';
 
 /** 搜索框停多久再筛（边打边筛；输入法选字时不筛） */
 const TYPE_MS = 120;
@@ -203,7 +203,7 @@ export function drawMarket(dialog) {
   update();
   // 搜索框、排序、筛选那一排和下面一排筛选钉在上面，往下滚只滚卡片（发版前 check 55，2026-11-12 项目主人：「向下滚动不应该把搜索框、
   // 筛选之类的东西也滚上去」）；照已安装页的 `.set-pkg-pin`
-  return [h('div.set-pkg-pin.mk-pin', h('div.set-pkg-tools.mk-tools', h('label.set-pkg-find', icon('search'), input), filterBtn, ups, refresh), meta, statusChips),
+  return [h('div.set-pkg-pin.mk-pin', h('div.set-pkg-tools.mk-tools', h('label.set-pkg-find', icon('search'), input), filterBtn, ups, refresh, downloadsEntry(dialog.ctx, dlOf(dialog))), meta, statusChips),
     extra, empty, grid];
 }
 

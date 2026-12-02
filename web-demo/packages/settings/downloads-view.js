@@ -46,6 +46,31 @@ export function downloadsButton(ctx, dl) {
   return button;
 }
 
+/**
+ * 「下载软件」页工具栏最右边的下载按钮（2026-12-02 主人：在「下载软件」里点了安装、卡片上写着「排队中」，却找不到下载的按钮——
+ * 右上角那一个被设置框后面的遮罩盖着）：一直在，有在办、排着的写几件，点了开同一个窗（盖在设置框上面）。
+ * @param {any} ctx @param {Downloads} dl
+ */
+export function downloadsEntry(ctx, dl) {
+  const t = (/** @type {string} */ k, /** @type {any} */ f) => ctx.text(k, f);
+  const badge = h('span.dl-badge');
+  const button = /** @type {HTMLButtonElement} */ (h('button.icon-button.dl-entry', { type: 'button', onclick: () => openDownloads(ctx, dl) }, icon('download'), badge));
+  const sync = () => {
+    badge.hidden = !dl.count;
+    badge.textContent = String(dl.count);
+    const label = dl.count ? t('downloads.button_n', { n: dl.count }) : t('downloads.title');
+    button.title = label;
+    button.setAttribute('aria-label', label);
+    button.classList.toggle('is-busy', dl.active);
+  };
+  const stop = dl.listen((what) => {
+    if (!button.isConnected && what === 'change') return stop();
+    if (what === 'change') sync();
+  });
+  sync();
+  return button;
+}
+
 /** 开着的那一张：同时只开一张 @type {{close: () => void}|null} */
 let opened = null;
 
@@ -96,7 +121,7 @@ export function openDownloads(ctx, dl) {
     if (!opened) return;
     opened = null;
     stop();
-    document.removeEventListener('keydown', onKey, true);
+    window.removeEventListener('keydown', onKey, true);
     layer.remove();
     // 看过了：办完的不再让右上角的按钮留着
     dl.seen();
@@ -113,7 +138,8 @@ export function openDownloads(ctx, dl) {
     list,
     h('div.dl-foot', clear, h('span.dl-grow'), closeBtn));
   const layer = h('div.dl-layer', { onclick: (/** @type {Event} */ e) => { if (e.target === e.currentTarget) close(); } }, card);
-  document.addEventListener('keydown', onKey, true);
+  // `Esc` 在 window 的捕获阶段先接：从设置框里开的，只关这个窗，不连设置框一起关（设置框在 document 上接）
+  window.addEventListener('keydown', onKey, true);
   document.body.append(layer);
   opened = { close };
   draw();
