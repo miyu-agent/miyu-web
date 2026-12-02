@@ -291,7 +291,9 @@ export function embedScreen(g, state) {
 export function doneScreen(g) {
   const t = g.t;
   const r = g.result;
-  const model = r.model ? r.model.model || r.model.name : '';
+  // 真选了模型才写这一行：接模型那一步点了「跳过」的交回的 `model` 是空的、`name` 是供应商的名字，不写（2026-12-02 主人：没设模型，完成页
+  // 还是写着「模型」，后面是空的）
+  const model = typeof r.model?.model === 'string' && r.model.model.trim() ? r.model.model : '';
   const parts = [model ? t('done.model', { name: model }) : null, r.persona ? t('done.persona', { name: r.persona }) : null, r.preset ? t('done.preset', { name: r.preset }) : null].filter(Boolean);
   // 走完的几样一样一行（跳过了的不写），隔 0.3 秒一行弹上来，每弹一行吉祥物跳一下（同 style.css 的时刻；2026-10-19 项目主人：原来的礼花不适合）
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -319,12 +321,18 @@ export function doneScreen(g) {
 }
 
 /**
- * 完成那一屏局域网那一块：没开的不画；开了的画别的设备打开的地址和二维码（设置「访问」一组用的同一张），问不到地址的写一句。
+ * 完成那一屏局域网那一块：没开的不画；在开的先写「正在向局域网开放…」，开好了换成别的设备打开的地址和二维码（设置「访问」一组用的
+ * 同一张），问不到地址的写一句，没开成的写原因（红字）。
  * @param {import('./guide.js').Guide} g
  */
 function lanPart(g) {
-  const url = g.result.lan;
-  if (url == null) return null;
-  const card = url ? g.ctx.settings?.lan?.card(url) : null;
-  return h('div.wl-done-lan', card ?? h('p.wl-note', g.t('lan.no_address')));
+  const pending = g.result.lan;
+  if (pending == null) return null;
+  const box = h('div.wl-done-lan', h('p.wl-note', g.t('lan.opening')));
+  pending.then((got) => {
+    if (typeof got === 'object') return replace(box, h('p.wl-error', got.error));
+    const card = got ? g.ctx.settings?.lan?.card(got) : null;
+    replace(box, card ?? h('p.wl-note', g.t('lan.no_address')));
+  });
+  return box;
 }

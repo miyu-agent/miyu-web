@@ -65,7 +65,7 @@
         "profile": "关于你",
         "preset": "预设",
         "embed": "语义模型",
-        "lan": "别的设备"
+        "lan": "其他设备"
       },
       "hello": {
         "title": "Miyu",
@@ -113,17 +113,18 @@
         "continue": "继续"
       },
       "lan": {
-        "title": "在别的设备上用",
-        "sub": "向局域网开放后，可以用手机、平板这些设备打开网页界面",
+        "title": "在其他设备上使用",
+        "sub": "向局域网开放以后，你可以用手机、平板等其他设备打开网页界面。",
         "open": "开放",
-        "open_note": "同一个局域网里的设备凭访问密码就能打开；连接不加密，只在信任的网络里开放",
+        "open_note": "同一个局域网里的设备输入访问密码就可以打开。因为连接没有加密，所以请只在你信任的网络里开放。",
         "closed": "不开放",
-        "closed_note": "只有这台电脑能打开；以后可以在托盘或设置里开放",
+        "closed_note": "只有这台电脑可以打开网页界面。以后你可以在托盘或者设置里开放。",
         "password": "访问密码",
-        "password_hint": "设一个访问密码",
-        "password_note": "别的设备打开网页时要输入它；以后可以在设置的「访问」里修改",
-        "failed": "没能开放：{error}",
-        "no_address": "已经向局域网开放；别的设备打开的地址可以在设置「通用」的「访问」里看到"
+        "password_hint": "设置一个访问密码",
+        "password_note": "其他设备打开网页界面时需要输入这个密码。以后你可以在设置的「访问」里修改它。",
+        "failed": "无法向局域网开放：{error}",
+        "no_address": "已经向局域网开放。你可以在设置「通用」的「访问」里看到其他设备打开的地址。",
+        "opening": "正在向局域网开放…"
       },
       "skip": "跳过",
       "where": "STAGE {at}/{total}",
@@ -189,7 +190,7 @@
       },
       "lan": {
         "title": "Use on other devices",
-        "sub": "Open it to your local network to use the web interface from a phone, tablet or other device",
+        "sub": "After you open Miyu to your local network, you can open the web interface on a phone, tablet or other device.",
         "open": "Open",
         "open_note": "Devices on the same local network can sign in with the access password. The connection is not encrypted, so only do this on a network you trust",
         "closed": "Don't open",
@@ -198,7 +199,8 @@
         "password_hint": "Choose an access password",
         "password_note": "Other devices ask for it when they open the web interface. You can change it later under Access in Settings",
         "failed": "Could not open it to the network: {error}",
-        "no_address": "It is now open to your local network. The address for other devices is under General → Access in Settings"
+        "no_address": "It is now open to your local network. You can find the address for other devices under General → Access in Settings.",
+        "opening": "Opening to your local network…"
       },
       "skip": "Skip",
       "where": "STAGE {at}/{total}",
@@ -273,7 +275,8 @@
         "password_hint": "アクセスパスワードを決める",
         "password_note": "ほかの機器でウェブ画面を開くときに入力します。あとで設定の「アクセス」で変更できます",
         "failed": "公開できませんでした：{error}",
-        "no_address": "ローカルネットワークに公開しました。ほかの機器で開くアドレスは設定の「一般」→「アクセス」で確認できます"
+        "no_address": "ローカルネットワークに公開しました。ほかの機器で開くアドレスは設定の「一般」→「アクセス」で確認できます。",
+        "opening": "ローカルネットワークに公開しています…"
       },
       "skip": "スキップ",
       "where": "STAGE {at}/{total}",

@@ -92,14 +92,21 @@ export function lanScreen(g) {
     g.sync();
     queueMicrotask(() => password.focus());
   };
-  /** 写配置、请网页软件换过去，记下别的设备打开的地址（完成那一屏画）；交回出错的那一句 */
+  /**
+   * 写配置、请网页软件换过去：交回别的设备打开的地址（问不到的是空字），没开成的交 `{error}`。不等它就到完成那一屏，地址在那一屏
+   * 等着画（2026-12-02 主人：点「完成」要卡一下才到下一步——网页软件换地址、重新听要一会儿）。
+   * @returns {Promise<string|{error: string}>}
+   */
   const open = async () => {
-    await core.request('config.set', { layer: 'system', changes: [{ key: LISTEN_KEY, value: ANY }] });
-    opened = true;
-    const got = await host.listen.relisten().catch(() => null) ?? await host.listen.get?.().catch(() => null);
-    if (typeof got?.error === 'string') return t('lan.failed', { error: got.error });
-    g.result.lan = typeof got?.lan === 'string' ? got.lan : '';
-    return null;
+    try {
+      await core.request('config.set', { layer: 'system', changes: [{ key: LISTEN_KEY, value: ANY }] });
+      opened = true;
+      const got = await host.listen.relisten().catch(() => null) ?? await host.listen.get?.().catch(() => null);
+      if (typeof got?.error === 'string') return { error: t('lan.failed', { error: got.error }) };
+      return typeof got?.lan === 'string' ? got.lan : '';
+    } catch (err) {
+      return { error: t('lan.failed', { error: /** @type {any} */ (err)?.message ?? String(err) }) };
+    }
   };
   /** 关上（选了「不开放」、这时却开着） */
   const close = async () => {
@@ -127,10 +134,7 @@ export function lanScreen(g) {
           const why = host.access.problem(password.value, password.value) ?? await host.access.change(password.value, null);
           if (why) return why;
         }
-        if (act === 'set' || act === 'open') {
-          const why = await open();
-          if (why) return why;
-        }
+        if (act === 'set' || act === 'open') g.result.lan = open();
         if (act === 'close') {
           await close();
           g.result.lan = null;

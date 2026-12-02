@@ -45,7 +45,7 @@ const HOME_RIGHT = 40;
  * @typedef {{title: string, sub?: string|null, body: HTMLElement, back?: (() => void)|null, center?: boolean, kind?: string,
  *   next?: {label?: string|(() => string), ready: () => boolean, run: () => Promise<string|null>}|null, focus?: HTMLElement|null,
  *   perch?: HTMLElement|null}} Screen `perch` 是吉祥物站在哪一块的上沿（不写的照内容里第一块看得见的）
- * @typedef {{model: {id: string, model: string|null, name: string}|null, persona: string, preset: string, lan: string|null}} Result 走完写的（`lan`：开了局域网时别的设备打开的地址）
+ * @typedef {{model: {id: string, model: string|null, name: string}|null, persona: string, preset: string, lan: Promise<string|{error: string}>|null}} Result 走完写的（`lan`：开了局域网时在开的那一下，交回别的设备打开的地址、没开成的原因）
  */
 
 /**
