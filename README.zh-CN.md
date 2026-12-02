@@ -81,7 +81,7 @@ cargo xtask licenses
 
 上表里的资源，以及编进网页软件的第三方 Rust 包，它们的版权声明和许可证原文合并在 `webui/THIRD-PARTY-LICENSES.txt` 里。这个文件由 `cargo xtask notices` 生成，随网页界面的软件包一起发布。添加或者升级依赖、资源以后要重新生成这个文件，CI 会检查它是不是最新的。
 
-吉祥物、默认头像和标志由项目自己制作，和代码一样使用 AGPL-3.0-or-later。它们都在 `web-demo/resources/assets/` 下：`mascot.png`、`miyu-avatar.png`、`logo.png`、`logo-16.png`、`logo-32.png`、`logo-192.png`、`logo-512.png`、`mark.svg`、`mark-figure.svg`，以及 `logo-old-silhouette.svg`（旧的剪影稿，只留作素材，页面不会加载它）。
+吉祥物、默认头像和标志由项目自己制作，和代码一样使用 AGPL-3.0-or-later。它们都在 `web-demo/resources/assets/` 下：`mascot.png`、`miyu-avatar.png`、`logo.png`、`logo-192.png`、`logo-512.png`、`mark.svg`、`mark-figure.svg`、`favicon.svg`、`favicon.ico`，以及 `logo-old-silhouette.svg`（旧的剪影稿，只留作素材，页面不会加载它）。
 
 模型供应商的名称和图标是各自所有者的商标。网页界面里显示的供应商图标不随软件包发布，由核心在运行时从 models.dev、lobe-icons 获取并缓存，详细的见核心仓库的 `internal/blueprint/licenses.md`。
 
