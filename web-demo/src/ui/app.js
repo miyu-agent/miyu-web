@@ -10,6 +10,7 @@
 //! 待办、运行状态行是软件包（`todo`、`pulse`），挂进 `composer.above`，照事件 `session.opened`、`view.changed` 画。
 //! 框里的附件是软件包（`attachments`），挂进 `composer.bar`、`composer.head`、`composer.payload`（蓝图「附件」）。
 
+import { echoFor, withEcho } from '../model/echo.js';
 import { h, icon } from './dom.js';
 import { show } from '../lib/motion.js';
 import { mountList, mountSingle } from '../lib/mount.js';
@@ -96,6 +97,12 @@ export class App {
     this.desks = new Desks();
     /** 还没开的新会话上点过的权限级别；`null` 是没点过（核心开出来是什么就是什么）。 */
     this.pendingLevel = /** @type {string|null} */ (null);
+    /**
+     * 刚按了发送、核心还没把这一句交回来的（`model/echo.js`）：先画在正文末尾，核心交回来了换成真的那一条（2026-12-02 主人：回车以后先空等
+     * 一会儿、自己那句才出现）。`session` 是 `null` 的是还没开出来的新会话。
+     * @type {import('../model/echo.js').Echo|null}
+     */
+    this.echo = null;
     /** 还没开的新会话里选的模型（换模型的菜单、`/model`）：开会话时带上 */
     this.pendingModel = /** @type {string|null} */ (null);
     /** 新会话的上下文预览：照哪组人格、预设问的，问到的 */
@@ -1042,14 +1049,29 @@ export class App {
       this.composer.say(t('gallery.no_send'));
       return false;
     }
+    const current = this.current ? this.store.sessions.get(this.current) : null;
+    const running = !!this.current && this.store.summary(this.current).running;
+    const echo = echoFor(text, this.current, running, current ? itemsOf(current.view.list ?? [], current.view.status ?? null, {}).items : []);
+    if (echo) {
+      this.echo = echo;
+      this.schedule();
+    }
+    const drop = () => {
+      if (this.echo !== echo || !echo) return;
+      this.echo = null;
+      this.schedule();
+    };
     try {
       await this.ensureSession();
+      if (echo && this.echo === echo) echo.session = this.current;
       // 工作区是会话的属性（核心 9-7）：说话不再带 `cwd`
       await this.store.send(/** @type {string} */ (this.current), text, extra);
       // 说了一句（软件包照它办：整理记忆时人一说话就把她叫醒，整理转到后台）
       this.ctx.emit('message.sent', { session: this.current });
       return true;
     } catch (err) {
+      // 没发成：先画出来的那一句拿掉（字照旧放回框里）
+      drop();
       // 前缀要变、问了以后取消的（核心 OV-1 下）：不发，话留在框里（同被拒），不另说
       if (/** @type {any} */ (err)?.reason === 'prefix_cancelled') return false;
       // 一行超过 1 MiB、连接没发的（施工 YC-11）：照人的语言说，字照旧放回框里
@@ -1468,9 +1490,12 @@ export class App {
     this.chat.setReadonly(archived || watching || !!broken);
     this.chat.setCompacting(s ? compactingOf(s.view.list, s.view.status) : null, this.current);
     // 先照空不空摆好输入框（居中时对话区没有高度），再画对话：不然第一句话照 0 高算停在哪，被顶到视口上面
-    this.centerIfEmpty(!this.current);
+    // 刚按了发送、核心还没交回来的那一句（`model/echo.js`）：先接在正文末尾；交回来了（你说的这句多了一条）就不再接
+    const { items: shown, done } = withEcho(view.items, this.echo, this.current);
+    if (done) this.echo = null;
+    this.centerIfEmpty(!this.current && shown.length === 0);
     // 全部会话、项目那一页盖着时不画底下的正文（关的时候 `page` 叫一次 `schedule` 补画）
-    if (!this.root.classList.contains('is-paged')) this.chat.render(view.items);
+    if (!this.root.classList.contains('is-paged')) this.chat.render(shown);
     // 更早的一页刚接在前面：正在看的那一句不跳（照离底边的距离放回去）；最上面那一行照读到哪写
     if (this.keepFromBottom != null && !s?.older) {
       this.chat.el.scrollTop = this.chat.el.scrollHeight - this.keepFromBottom;
