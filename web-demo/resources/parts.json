@@ -823,6 +823,12 @@
       ".goal-tail"
     ]
   },
+  "goal.sep": {
+    "zh": "长期目标：中间的点",
+    "select": [
+      ".goal-sep"
+    ]
+  },
   "goal.panel-state": {
     "zh": "长期目标：浮层状态",
     "select": [
@@ -833,6 +839,12 @@
     "zh": "长期目标：浮层出错",
     "select": [
       ".goal-panel-error"
+    ]
+  },
+  "goal.panel-reason": {
+    "zh": "长期目标：浮层里受阻的原因",
+    "select": [
+      ".goal-panel-reason"
     ]
   },
   "jobs.pill": {

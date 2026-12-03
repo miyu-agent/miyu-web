@@ -16,9 +16,11 @@ export class GoalPanel {
   constructor(t, on) {
     this.t = t;
     this.on = on;
-    /** @type {{text: string, state: string, tail: string, head: string}|null} 现在的目标 */
+    /** @type {{text: string, state: string, tail: string, head: string, reason?: string}|null} 现在的目标 */
     this.goal = null;
     this.state = h('span.goal-panel-state');
+    /** 受阻的原因：头一行下面单独一段 */
+    this.reason = h('p.goal-panel-reason', { hidden: true });
     this.field = /** @type {HTMLTextAreaElement} */ (h('textarea.goal-panel-field', { rows: 3, spellcheck: 'false' }));
     this.error = h('p.goal-panel-error', { hidden: true });
     this.clear = /** @type {HTMLButtonElement} */ (h('button.goal-panel-btn.is-danger', { type: 'button', onclick: () => this.clearClicked() }));
@@ -26,11 +28,14 @@ export class GoalPanel {
     this.save = /** @type {HTMLButtonElement} */ (h('button.goal-panel-btn.is-primary', { type: 'button', onclick: () => this.saveClicked() }, t('panel.save')));
     this.el = h('div.goal-panel.dock-float', { hidden: true, role: 'dialog', 'aria-label': t('panel.title') },
       h('div.goal-panel-head', h('strong', t('panel.title')), this.state),
-      this.field, this.error,
+      this.reason, this.field, this.error,
       h('div.goal-panel-bar', this.clear, this.pause, h('span.goal-panel-gap'), this.save));
     /** 「清除」点过一下、等确认 */
     this.confirming = false;
-    this.field.addEventListener('input', () => this.sync());
+    this.field.addEventListener('input', () => {
+      this.sync();
+      this.fit();
+    });
     this.field.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
         e.preventDefault();
@@ -66,8 +71,15 @@ export class GoalPanel {
     show(this.el);
     document.addEventListener('keydown', this.onKey, true);
     document.addEventListener('pointerdown', this.onDown, true);
-    this.field.focus();
-    this.field.setSelectionRange(this.field.value.length, this.field.value.length);
+    // 不自动把光标放进框里（2026-12-03 主人选的）：一打开就亮着聚焦的影，看着像描了边；要改的点进框里
+    this.fit();
+  }
+
+  /** 框跟着字长高，到样式的 `max-height`（40vh）为止、再多的在框里滚：原来写死 3 行，长目标第 4 行被裁掉半截。 */
+  fit() {
+    this.field.style.height = 'auto';
+    // 外观包可能给框加边（`--field-border`）：border-box 下高度要连边算
+    this.field.style.height = `${this.field.scrollHeight + this.field.offsetHeight - this.field.clientHeight}px`;
   }
 
   close() {
@@ -76,7 +88,7 @@ export class GoalPanel {
     if (this.isOpen()) hide(this.el);
   }
 
-  /** 会话状态推来的目标变了（没有了的关上）；框里的字人在改，不冲掉。 @param {{text: string, state: string, tail: string, head: string}|null} goal */
+  /** 会话状态推来的目标变了（没有了的关上）；框里的字人在改，不冲掉。 @param {{text: string, state: string, tail: string, head: string, reason?: string}|null} goal */
   update(goal) {
     this.goal = goal;
     if (!goal) {
@@ -91,6 +103,8 @@ export class GoalPanel {
     const goal = this.goal;
     if (!goal) return;
     this.state.textContent = goal.head;
+    this.reason.textContent = goal.reason ?? '';
+    this.reason.hidden = !goal.reason;
     this.pause.textContent = this.t(goal.state === 'paused' ? 'panel.resume' : 'panel.pause');
     this.clear.textContent = this.t(this.confirming ? 'panel.confirm_clear' : 'panel.clear');
     const text = this.field.value.trim();
