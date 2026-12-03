@@ -183,10 +183,9 @@ p.has-link-card { margin: calc(10px * var(--space)) 0; }
 }
 .markdown-body a.link-chip:hover, .markdown-body a.link-chip:focus-visible { background: var(--surface-3); color: var(--text); }
 .link-chip-icon { width: 14px; height: 14px; flex: none; padding: 1px; border-radius: var(--r-round); background: #fff; object-fit: contain; }
-.link-chip-icon.is-letter {
-  display: grid; padding: 0; border-radius: var(--radius); place-items: center; background: color-mix(in srgb, var(--accent) 20%, transparent);
-  color: var(--accent); font-size: calc(9px * var(--text-scale)); font-weight: 700;
-}
+/* 认不出网站的：链接符号的线条图，没有白底圆、照字的颜色（悬停跟着变深） */
+.link-chip-icon.is-generic { display: grid; padding: 0; border-radius: 0; place-items: center; background: none; color: inherit; }
+.link-chip-icon.is-generic .icon { width: 100%; height: 100%; }
 .link-chip-label { overflow: hidden; text-overflow: ellipsis; }
 .link-chip-pop {
   position: fixed; z-index: 90; display: grid; width: min(300px, calc(100vw - 16px)); padding: calc(11px * var(--space)) calc(13px * var(--space)) calc(10px * var(--space));

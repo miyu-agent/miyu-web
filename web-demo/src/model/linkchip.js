@@ -74,13 +74,3 @@ export function chipLabel(href, preview) {
   const pick = (/** @type {unknown} */ s) => (typeof s === 'string' && s.trim() ? s.trim() : null);
   return githubName(href) ?? pick(preview?.title) ?? pick(preview?.site) ?? (hostOf(href) || href);
 }
-
-/**
- * 没有图标时画的那个字：网站名、主机名的第一个字，大写。
- * @param {string} href
- * @param {{site?: string|null}|null|undefined} preview
- */
-export function chipLetter(href, preview) {
-  const from = (typeof preview?.site === 'string' && preview.site.trim()) || hostOf(href) || '?';
-  return from.trim().charAt(0).toUpperCase();
-}

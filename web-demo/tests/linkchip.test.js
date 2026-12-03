@@ -3,7 +3,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { chipLabel, chipLetter, githubName, hostOf, trailingLinks } from '../src/model/linkchip.js';
+import { chipLabel, githubName, hostOf, trailingLinks } from '../src/model/linkchip.js';
 
 const text = (/** @type {string} */ t) => ({ kind: /** @type {const} */ ('text'), text: t });
 const a = (/** @type {string} */ href) => ({ kind: /** @type {const} */ ('a'), href });
@@ -54,9 +54,7 @@ test('标签上写什么：GitHub 写仓库名，别的写标题，没有标题�
   assert.equal(chipLabel('https://deepwiki.com/x', { title: null, site: null }), 'deepwiki.com');
 });
 
-test('没有图标时画的字：网站名的第一个字，没有网站名照主机名', () => {
-  assert.equal(chipLetter('https://deepwiki.com/x', null), 'D');
-  assert.equal(chipLetter('https://www.bilibili.com/x', { site: '哔哩哔哩' }), '哔');
+test('主机名去掉 www.，认不出的是空串', () => {
   assert.equal(hostOf('https://www.example.com/a'), 'example.com');
   assert.equal(hostOf('坏的'), '');
 });

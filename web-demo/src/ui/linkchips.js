@@ -1,15 +1,15 @@
 // @ts-check
 //! 段尾链接的小标签（蓝图 `web.md`「链接卡片」第 6 条，2026-12-03 项目主人定，照 ChatGPT）：一段话、一个列表项、表格一格末尾的链接换成
 //! 「网站图标 + 短名字」的小标签，悬停弹一张小卡片（标题、摘要、网站），点了照旧在新标签页打开。哪几个算段尾、写什么在
-//! `model/linkchip.js`；资料和链接卡片同一份（`link.preview`，`linkcards.js` 记着），取不到的照主机名写、画首字母。
+//! `model/linkchip.js`；资料和链接卡片同一份（`link.preview`，`linkcards.js` 记着），取不到的照主机名写、图标画成链接符号（Lucide `link` 的线条图，不用字符：Windows 会把 🔗 这类画成彩色 emoji）。
 //!
 //! 她还在写的那一条，最后一块先照普通链接画：字还会接上来，现在的段尾一会儿就成了句子中间（蓝图同一条）。
 
-import { h, setUrl } from './dom.js';
+import { h, icon, setUrl } from './dom.js';
 import { res } from '../util/res.js';
 import { blobUrl } from '../core/host.js';
 import { knownPreview, previewFor } from './linkcards.js';
-import { chipLabel, chipLetter, hostOf, trailingLinks } from '../model/linkchip.js';
+import { chipLabel, hostOf, trailingLinks } from '../model/linkchip.js';
 
 /**
  * 一个子节点照 `trailingLinks` 要的样子描述。
@@ -24,18 +24,22 @@ function bit(node) {
   return { kind: 'other' };
 }
 
-/** 图标：核心存成 blob 的照 blob 取，取不到的换成首字母。 @param {string} href @param {any} preview */
-function mark(href, preview) {
-  const letter = () => h('span.link-chip-icon.is-letter', chipLetter(href, preview));
-  if (!preview?.icon) return letter();
-  const img = h('img.link-chip-icon', { alt: '', decoding: 'async', onerror: () => img.replaceWith(letter()) });
+/**
+ * 图标：核心存成 blob 的照 blob 取；认不出网站的（没有图标、图标坏了）画一个链接符号（2026-12-03 主人：原来画首字母，
+ * 认得出图标的照旧）。
+ * @param {any} preview
+ */
+function mark(preview) {
+  const generic = () => h('span.link-chip-icon.is-generic', icon('link'));
+  if (!preview?.icon) return generic();
+  const img = h('img.link-chip-icon', { alt: '', decoding: 'async', onerror: () => img.replaceWith(generic()) });
   setUrl(img, 'src', blobUrl(preview.icon.blob, preview.icon.media_type));
   return img;
 }
 
 /** 小标签的里面：图标、名字。 @param {string} href @param {any} preview */
 function inside(href, preview) {
-  return [mark(href, preview), h('span.link-chip-label', chipLabel(href, preview))];
+  return [mark(preview), h('span.link-chip-label', chipLabel(href, preview))];
 }
 
 /** 一个小标签（`<a>`，整个能点）。 @param {string} href */
