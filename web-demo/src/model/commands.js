@@ -9,6 +9,8 @@
 //!   交核心认（`command.catalog` 第 2 条：菜单里没有的头照样交 `command.run`，照拒绝的 `data.why` 说），核心不认的、带着字的
 //!   照普通的话发；空会话里带字的是一句话，不带的弹「命令不存在」。
 
+import { seqOf } from './entries.js';
+
 /**
  * @typedef {{form: string, summary: string}} Usage 一种写法（核心 O-6 四补的 `usage`）：`/goal pause`，和它的一句说明
  * @typedef {{name: string, aliases?: string[], summary: string, run: string, args?: boolean, argument?: string, usage?: Usage[], later?: boolean}} Spec
@@ -228,6 +230,26 @@ export function keptAttachments(said, history) {
       ...(a.path ? { path: a.path } : {}),
     };
   });
+}
+
+/**
+ * 撤掉、要放回框里的那几句（条目 `user`，不是别处来的）。只撤一句的（核心 UN-2：回应里 `turn.reverted` 带 `messages`）照那几个序号找；
+ * 撤整轮的照最后一条撤销的旁白里最早的那一轮，这一轮里第一条你说的话。没有的是空的。
+ * @param {any[]} entries
+ * @param {any[]|undefined} events 回应的 `events`
+ */
+export function revertedEntries(entries, events) {
+  const reverted = events?.findLast?.((e) => e?.kind === 'turn.reverted');
+  const seqs = reverted?.body?.messages;
+  if (Array.isArray(seqs) && seqs.length) {
+    const wanted = new Set(seqs);
+    return entries.filter((e) => e.kind === 'user' && !e.from && wanted.has(seqOf(e.id)));
+  }
+  const note = entries.findLast((e) => e.kind === 'notice' && e.what === 'reverted');
+  if (!note?.turns?.length) return [];
+  const turn = Math.min(...note.turns);
+  const first = entries.find((e) => e.kind === 'user' && e.turn === turn && !e.from);
+  return first ? [first] : [];
 }
 
 /**

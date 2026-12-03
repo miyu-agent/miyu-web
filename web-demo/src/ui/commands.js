@@ -12,7 +12,7 @@ import { h, replace } from './dom.js';
 import { show, hide } from '../lib/motion.js';
 import { res, t } from '../util/res.js';
 import { fitAbove } from './fit.js';
-import { Menu, keptAttachments, talkAfterRefusal, quietReceipt, refusalText, contextMin, nothingToTitle, renameArg, compactLineArg, lineOutOfRange, pinnedLine } from '../model/commands.js';
+import { Menu, keptAttachments, revertedEntries, talkAfterRefusal, quietReceipt, refusalText, contextMin, nothingToTitle, renameArg, compactLineArg, lineOutOfRange, pinnedLine } from '../model/commands.js';
 import { short } from '../model/format.js';
 import { itemsOf, seqOf } from '../model/entries.js';
 import { copy } from '../markdown/build.js';
@@ -525,11 +525,11 @@ export async function withdrawQueued(app, session, seq) {
 export async function revertLatest(app, session) {
   const reply = await app.store.conn.request('session.revert', { session });
   const s = app.store.sessions.get(session);
-  // 撤掉的第一轮开头那一句照条目找（核心 9-8；回应排在推送后面，这时已经藏起了），找不到的照回应的 `said`（只有第一行）
-  const message = s ? revertedEntry(s.view.list) : null;
-  const said = message ? message.text ?? '' : reply?.said ?? null;
-  // 那句话带的附件一起放回去（2026-10-07 项目主人要的，终端同一条）
-  const kept = message ? keptAttachments(message, app.composer.recall.items) : [];
+  // 放回框里的字照回应的 `said`（核心 UN-2 起是撤掉的那一句全文，几句一句一行，斜杠命令发的写人敲的那一行）
+  const messages = s ? revertedEntries(s.view.list, reply?.events) : [];
+  const said = reply?.said ?? null;
+  // 那几句带的附件一起放回去（2026-10-07 项目主人要的，终端同一条）
+  const kept = messages.flatMap((m) => keptAttachments(m, app.composer.recall.items));
   if ((said || kept.length) && app.current === session) app.composer.putBack(said ?? '', kept.length ? { session, parts: { attachments: kept } } : null);
   // 撤掉的那几轮派出去、还在跑的任务一起停了（施工 7-8，回应的 `jobs`）：说一句
   const stopped = reply?.jobs?.length ?? 0;
@@ -565,17 +565,6 @@ export async function redo(app, text) {
     if (err instanceof Refusal && err.reason === 'prefix_cancelled') return;
     app.composer.say(refusalText(err));
   }
-}
-
-/**
- * 撤掉的第一轮开头那一句（条目 `user`）：最后一条撤销的旁白里最早的那一轮，这一轮里第一条你说的话（不是别处来的）。没有的是 `null`。
- * @param {any[]} entries
- */
-function revertedEntry(entries) {
-  const note = entries.findLast((e) => e.kind === 'notice' && e.what === 'reverted');
-  if (!note?.turns?.length) return null;
-  const turn = Math.min(...note.turns);
-  return entries.find((e) => e.kind === 'user' && e.turn === turn && !e.from) ?? null;
 }
 
 /** 正文的条目：照条目和会话状态算。 @param {any} s */

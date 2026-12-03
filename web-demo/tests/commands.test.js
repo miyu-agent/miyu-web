@@ -5,7 +5,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { loadRes } from './support.js';
-import { typed, menuTyped, filter, find, read, Menu, keptAttachments, talkAfterRefusal, quietReceipt, refusalText, contextMin, baseName, dirName, compactLineArg, lineOutOfRange, pinnedLine } from '../src/model/commands.js';
+import { typed, menuTyped, filter, find, read, Menu, keptAttachments, revertedEntries, talkAfterRefusal, quietReceipt, refusalText, contextMin, baseName, dirName, compactLineArg, lineOutOfRange, pinnedLine } from '../src/model/commands.js';
 
 const res = loadRes();
 const list = res.commands.commands;
@@ -122,6 +122,22 @@ test('撤掉的那一句带的附件回到框里：照条目的附件换成附�
   ]);
   assert.deepEqual(keptAttachments({ attachments: [{ kind: 'image', blob: 'b3', media_type: 'image/svg+xml' }] }, []), [{ blob: 'b3', name: 'image.svg', media_type: 'image/svg+xml', size: null }]);
   assert.deepEqual(keptAttachments({}, []), [], '不带附件的');
+});
+
+test('撤掉、要放回框里的那几句（核心 UN-2）：只撤一句的照 turn.reverted 的 messages 找，撤整轮的照旁白里最早那一轮的第一句', () => {
+  const list = [
+    { id: 'm10', kind: 'user', text: '开头那句', turn: 10 },
+    { id: 'b11', kind: 'reply', turn: 10 },
+    { id: 'm14', kind: 'user', text: '中途说的', turn: 10 },
+    { id: 'm15', kind: 'user', text: '一起带上的', turn: 10 },
+    { id: 'm16', kind: 'user', text: '别处来的', turn: 10, from: { name: 'x' } },
+    { id: 'n20', kind: 'notice', what: 'reverted', turns: [10] },
+  ];
+  const point = [{ seq: 20, kind: 'turn.reverted', body: { turns: [10], from: 14, messages: [14, 15, 16] } }];
+  assert.deepEqual(revertedEntries(list, point).map((e) => e.text), ['中途说的', '一起带上的'], '别处来的不放回');
+  assert.deepEqual(revertedEntries(list, [{ seq: 20, kind: 'turn.reverted', body: { turns: [10] } }]).map((e) => e.text), ['开头那句'], '撤整轮的');
+  assert.deepEqual(revertedEntries(list, undefined).map((e) => e.text), ['开头那句'], '回应里没有事件的照旁白');
+  assert.deepEqual(revertedEntries([], []), []);
 });
 
 test('核心认的命令（command.catalog）：写成交给核心的命令，带参数的照提示；和网页自己的撞名、撞别名的不要，接在后面', async () => {
