@@ -1,5 +1,5 @@
 // @ts-check
-//! 段尾链接的小标签（蓝图 `web.md`「链接卡片」第 8 条，2026-12-03 项目主人定）：一段话末尾的链接画成「网站图标 + 短名字」的小标签。
+//! 段尾链接的小标签（蓝图 `web.md`「链接卡片」第 6 条，2026-12-03 项目主人定）：一段话末尾的链接画成「网站图标 + 短名字」的小标签。
 //! 这里定哪几个链接算段尾、标签上写什么；画在 `ui/linkchips.js`。纯函数。
 
 /** GitHub 上不是用户、组织名的第一截（站点自己的页面）：这些地址不当仓库写。 */
@@ -12,12 +12,14 @@ const GITHUB_PAGES = new Set(['about', 'collections', 'enterprise', 'explore', '
  */
 
 /**
- * 段尾的链接：从后往前，链接和空白、换行都算，碰到别的停。前面没有别的字的不算（整段只有链接的是链接卡片，或者就是一串链接）。
- * 只认 `http(s)` 的。交回这几个链接在 `bits` 里的位置，从前往后。
+ * 段尾的链接：从后往前，链接和空白、换行都算，碰到别的停。前面没有别的字的不算（整段只有链接的是链接卡片，或者就是一串链接），
+ * `alone` 的（表格的格子：放不下卡片，「来源」一列常常整格只有链接）也算。只认 `http(s)` 的。交回这几个链接在 `bits` 里的位置，
+ * 从前往后。
  * @param {Bit[]} bits
+ * @param {{alone?: boolean}} [opts]
  * @returns {number[]}
  */
-export function trailingLinks(bits) {
+export function trailingLinks(bits, { alone = false } = {}) {
   const found = [];
   let i = bits.length - 1;
   for (; i >= 0; i -= 1) {
@@ -30,7 +32,7 @@ export function trailingLinks(bits) {
     break;
   }
   const before = bits.slice(0, i + 1).some((b) => b.kind === 'other' || b.kind === 'a' || (b.kind === 'text' && b.text?.trim()));
-  return before ? found : [];
+  return before || alone ? found : [];
 }
 
 /**

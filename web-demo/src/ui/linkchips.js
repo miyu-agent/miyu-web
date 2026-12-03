@@ -1,5 +1,5 @@
 // @ts-check
-//! 段尾链接的小标签（蓝图 `web.md`「链接卡片」第 8 条，2026-12-03 项目主人定，照 ChatGPT）：一段话、一个列表项末尾的链接换成
+//! 段尾链接的小标签（蓝图 `web.md`「链接卡片」第 6 条，2026-12-03 项目主人定，照 ChatGPT）：一段话、一个列表项、表格一格末尾的链接换成
 //! 「网站图标 + 短名字」的小标签，悬停弹一张小卡片（标题、摘要、网站），点了照旧在新标签页打开。哪几个算段尾、写什么在
 //! `model/linkchip.js`；资料和链接卡片同一份（`link.preview`，`linkcards.js` 记着），取不到的照主机名写、画首字母。
 //!
@@ -82,11 +82,12 @@ function hidePop() {
  */
 export function scanChips(container, streaming) {
   let asked = 0;
-  for (const block of container.querySelectorAll('p, li')) {
+  for (const block of container.querySelectorAll('p, li, td, th')) {
     if (block.tagName === 'LI' && block.querySelector(':scope > p')) continue;
     if (streaming && isLast(block, container)) continue;
     const kids = [...block.childNodes];
-    for (const i of trailingLinks(kids.map(bit))) {
+    const alone = block.tagName === 'TD' || block.tagName === 'TH';
+    for (const i of trailingLinks(kids.map(bit), { alone })) {
       const link = /** @type {HTMLElement} */ (kids[i]);
       const href = link.getAttribute('href') ?? '';
       const node = chip(href);

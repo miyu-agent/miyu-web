@@ -1,5 +1,5 @@
 // @ts-check
-//! 段尾链接的小标签（蓝图 `web.md`「链接卡片」第 8 条）：哪几个链接算段尾、标签上写什么。
+//! 段尾链接的小标签（蓝图 `web.md`「链接卡片」第 6 条）：哪几个链接算段尾、标签上写什么。
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -25,6 +25,13 @@ test('不算段尾：句子中间的、整段只有链接的、不是网页的',
   assert.deepEqual(trailingLinks([text('本机的 '), a('file:///tmp/a.md')]), []);
   assert.deepEqual(trailingLinks([text('只有字')]), []);
   assert.deepEqual(trailingLinks([]), []);
+});
+
+test('表格的格子：整格只有链接的也算（放不下卡片）；格子中间的照旧不算', () => {
+  assert.deepEqual(trailingLinks([a('https://github.com/tokio-rs/tokio')], { alone: true }), [0]);
+  assert.deepEqual(trailingLinks([a('https://a.com'), text(' '), a('https://b.com')], { alone: true }), [0, 2]);
+  assert.deepEqual(trailingLinks([text('见 '), a('https://smol.rs'), text(' 的说明')], { alone: true }), []);
+  assert.deepEqual(trailingLinks([text('—')], { alone: true }), []);
 });
 
 test('GitHub：仓库写 owner/repo，issue、PR 带编号；站点自己的页面不算', () => {
