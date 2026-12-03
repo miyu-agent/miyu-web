@@ -172,6 +172,37 @@ p.has-link-card { margin: calc(10px * var(--space)) 0; }
 .link-card-site { overflow: hidden; color: var(--text-faint); font-size: calc(11.5px * var(--text-scale)); text-overflow: ellipsis; white-space: nowrap; }
 .link-card-arrow { width: 12px; height: 12px; flex: none; color: var(--text-faint); }
 
+/* 段尾链接的小标签（蓝图「链接卡片」第 8 条）：灰底胶囊，网站图标加名字，名字太长省略；不画描边。图标垫白色小圆底：网站图标照
+   浅色底做，深色主题下黑色的图标（GitHub）不垫看不见。悬停弹的卡片照链接卡片的字那一半。 */
+.markdown-body a.link-chip {
+  display: inline-flex; max-width: min(18em, 100%); height: 1.6em; align-items: center; gap: calc(5px * var(--space));
+  margin-left: calc(4px * var(--space)); padding: 0 calc(8px * var(--space)) 0 calc(6px * var(--space)); border-radius: var(--r-pill);
+  background: var(--surface-2); color: var(--text-soft); font-size: calc(12px * var(--text-scale)); font-weight: 500; line-height: 1;
+  text-decoration: none; vertical-align: middle; white-space: nowrap;
+  transition: background-color calc(150ms * var(--motion-scale)) ease, color calc(150ms * var(--motion-scale)) ease;
+}
+.markdown-body a.link-chip:hover, .markdown-body a.link-chip:focus-visible { background: var(--surface-3); color: var(--text); }
+.link-chip-icon { width: 14px; height: 14px; flex: none; padding: 1px; border-radius: var(--r-round); background: #fff; object-fit: contain; }
+.link-chip-icon.is-letter {
+  display: grid; padding: 0; border-radius: var(--radius); place-items: center; background: color-mix(in srgb, var(--accent) 20%, transparent);
+  color: var(--accent); font-size: calc(9px * var(--text-scale)); font-weight: 700;
+}
+.link-chip-label { overflow: hidden; text-overflow: ellipsis; }
+.link-chip-pop {
+  position: fixed; z-index: 90; display: grid; width: min(300px, calc(100vw - 16px)); padding: calc(11px * var(--space)) calc(13px * var(--space)) calc(10px * var(--space));
+  border-radius: var(--card-radius, var(--r-12)); background: var(--card-bg, var(--surface-1)); box-shadow: var(--float-shadow);
+  gap: calc(5px * var(--space)); pointer-events: none;
+}
+.link-chip-pop-title {
+  display: -webkit-box; overflow: hidden; color: var(--text); font-size: calc(13.5px * var(--text-scale)); font-weight: 650; line-height: 1.4;
+  -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+}
+.link-chip-pop-desc {
+  display: -webkit-box; margin: 0; overflow: hidden; color: var(--text-soft); font-size: calc(12px * var(--text-scale)); line-height: 1.55;
+  -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+}
+.link-chip-pop-site { color: var(--text-faint); font-size: calc(11.5px * var(--text-scale)); }
+
 @media (max-width: 836px) {
   .conversation-media, .conversation-media-visual, .conversation-media img { max-width: min(100%, 190px); }
   .conversation-media img { max-height: 190px; }

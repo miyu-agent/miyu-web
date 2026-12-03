@@ -27,6 +27,9 @@ const pending = new WeakMap();
 /** 核心回过 `not_permitted`（成员调不了链接预览，核心 Y-2下下上）：这个页面里不再问，一律照普通链接 */
 let refused = false;
 
+/** 已经取回来的元数据（取不到的是 `null`）；还没取回、没问过的是 `undefined`（段尾的小标签用，`linkchips.js`）。 @param {string} url */
+export const knownPreview = (url) => known.get(url);
+
 /** 入口连上核心以后交进来。 */
 export function useConnection(c) {
   conn = c;

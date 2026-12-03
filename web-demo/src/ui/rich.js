@@ -11,6 +11,7 @@
 
 import { imageCard, videoCard, audioCard } from './media.js';
 import { scanLinks } from './linkcards.js';
+import { scanChips } from './linkchips.js';
 import { mediaLine, embedKind } from '../model/cards.js';
 import { pathLink } from '../markdown/build.js';
 import { h } from './dom.js';
@@ -110,8 +111,9 @@ function hooksFor(scope, where, say, made, ext) {
         return imageCard({ url: got, name, lightbox: ext?.lightbox, tried: localPath(src, where) ?? undefined, vector: isSvg(src) });
       });
     },
-    after: (container) => {
+    after: (container, state) => {
       counts = new Map();
+      scanChips(container, !!state?.streaming);
       scanLinks(container);
     },
   };
