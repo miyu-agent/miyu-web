@@ -206,6 +206,13 @@ test('扩展「运行」那一行：关着的只写关着（不管上一次为�
   const { failed } = await import('../../packages/settings/extensions.js');
   assert.equal(failed({ on: true, state: 'stopped', reason: 'failed_repeatedly' }), true);
   assert.equal(failed({ on: false, state: 'stopped' }), false);
+  // 人用「停止」停掉的（核心 EX-9，`reason: requested`）不算出错，不用报错的红（rc.11 实测）
+  assert.equal(failed({ on: true, state: 'stopped', reason: 'requested' }), false);
+  const { runAction } = await import('../../packages/settings/extensions.js');
+  assert.deepEqual(runAction({ on: true, state: 'running' }), ['extension.stop', 'ext.stop']);
+  assert.deepEqual(runAction({ on: true, state: 'waiting' }), ['extension.stop', 'ext.stop'], '在等重试的也能停');
+  assert.deepEqual(runAction({ on: true, state: 'stopped', reason: 'requested' }), ['extension.start', 'ext.start']);
+  assert.equal(runAction({ on: false, state: 'off' }), null, '关着的没有');
   assert.equal(stateText(t, { package: 'x', name: 'x', on: true, state: 'waiting', retry_in: 2500, failures: 2 }), '<ext.state.waiting{"seconds":3,"failures":2}>');
 });
 

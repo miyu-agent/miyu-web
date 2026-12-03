@@ -175,7 +175,18 @@ export class Extensions {
 }
 
 /** 停了、算故障的（开着、`stopped`） @param {any} e */
-export const failed = (e) => !!e?.on && e.state === 'stopped';
+/**
+ * 停止、启动那个按钮（核心 EX-9）：开着、停下的是「启动」，开着在跑、在起、在等重试的是「停止」，关着的没有。交回方法和字的键。
+ * @param {any} e `extension.status` 的一项
+ * @returns {[string, string]|null}
+ */
+export function runAction(e) {
+  if (!e?.on) return null;
+  return e.state === 'stopped' ? ['extension.start', 'ext.start'] : ['extension.stop', 'ext.stop'];
+}
+
+// 人用「停止」停掉的（核心 EX-9，`reason` 是 `requested`）不算出错：照普通的状态色，不用报错的红（rc.11 实测）
+export const failed = (e) => !!e?.on && e.state === 'stopped' && e.reason !== 'requested';
 
 /** 「运行」那一行的说明：现在怎样。关着的只写「关着」（核心关了以后还留着上一次停下的原因，人关的不用再说为什么）。 @param {(key: string, fields?: any) => string} t @param {Entry} e */
 export function stateText(t, e) {

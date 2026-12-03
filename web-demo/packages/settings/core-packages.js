@@ -16,7 +16,7 @@ import { cardsOf, sectionsOf, valueLookup } from './package-sections.js';
 import { splitKey, itemFor, pkgSwitch, pkgGroupsOf, mcpStopped, mcpNeedsLogin, packageNames, PKG_FILTERS, pkgKinds, pkgTag, pkgMatch, pkgWords, ownerOf, carriedBy, asksOwnerNumber } from './model.js';
 import { openPage, probeSites } from './backstage.js';
 import { serverRow } from './mcp-servers.js';
-import { stateText, failed } from './extensions.js';
+import { stateText, failed, runAction } from './extensions.js';
 import { pkgFace } from './logos.js';
 import { drawPackages } from './packages.js';
 import { accessTags, ACCESS_MAX } from './market-model.js';
@@ -289,7 +289,7 @@ function switchFor(dialog, p) {
  * 一个包的信息页（2026-10-19 项目主人选的「极简：只有信息和动作」）：顶上一块——图标、名字、一句说明，下面一行暗字「版本 · 来源 · 作者 · 状态」（核心 F-12：
  * 来源照 `from`：出厂、官方软件源、社区软件源、本地，不照 `source`（那是装时的本机路径）；作者照 `author`；状态只写要留意的，红字是程序不在、依赖缺了），
  * 再一行上游仓库的地址（`upstream`，https 的才画成链接，新标签页开；2026-10-19 项目主人：每个软件包的页面都要有上游仓库地址），右边开关（必需的写「必需」）；
- * 再一行动作：打开页面（有后台页的；有自己网页的点了在新标签页开它）、重启（在跑的扩展、带 MCP 服务的包）、查看输出（停下的扩展）、卸载（点两下）。功能、权限不再列。
+ * 再一行动作：打开页面（有后台页的；有自己网页的点了在新标签页开它）、重启（在跑的扩展、带 MCP 服务的包）、停止 / 启动（开着的扩展：只停、只起进程，核心 EX-9）、查看输出（停下的扩展）、卸载（点两下）。功能、权限不再列。
  * 下面：要批准权限的那一块（开的那一下还有没批的）、停下的扩展的输出、带的 MCP 服务；没有自己网页的再接它的设置项（有自己网页的，设置在它自己的网页里）。
  * @param {any} dialog @param {string} id
  */
@@ -388,6 +388,8 @@ function infoCard(dialog, p, e) {
   const actions = [
     p.page && !bad && dialog.ctx.backstage ? openButton(dialog, id) : null,
     e && e.state === 'running' ? h('button.set-btn', { type: 'button', onclick: () => dialog.extensions.act('extension.restart', { package: id }) }, t('ext.restart')) : null,
+    // 只停、只起进程，不动开关（核心 EX-9，同 systemctl stop/start）：开着在跑、在起、在等重试的能停，开着停下的能起
+    ...extensionRun(dialog, id, e),
     e && e.on && e.state === 'stopped' && stderr
       ? h('button.set-btn', { type: 'button', onclick: () => { dialog.extensions.toggleSet(dialog.extensions.showing, id); dialog.extensions.redraw(id); } }, t(showing ? 'ext.hide_output' : 'ext.show_output')) : null,
     removeButton(dialog, p),
@@ -409,6 +411,17 @@ function infoCard(dialog, p, e) {
       control ? h('div.set-control', control) : null),
     showing && stderr ? h('pre.set-ext-output', stderr) : null,
     ask);
+}
+
+/**
+ * 停止、启动扩展的进程（核心 EX-9 的 `extension.stop`、`extension.start`，不改开关）：关着的没有这两个。
+ * @param {any} dialog @param {string} id @param {any} e `extension.status` 的一项（不是扩展的是 `null`）
+ */
+function extensionRun(dialog, id, e) {
+  const run = runAction(e);
+  if (!run) return [];
+  const [method, key] = run;
+  return [h('button.set-btn', { type: 'button', onclick: () => dialog.extensions.act(method, { package: id }) }, dialog.ctx.text(key))];
 }
 
 /**
