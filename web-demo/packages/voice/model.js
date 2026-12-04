@@ -248,9 +248,9 @@ export function errorReason(err) {
 }
 
 /**
- * 浏览器拿麦克风时抛的（`getUserMedia`）换成哪一句：没给权限、没有麦克风、被别的程序占着；别的交 `null`。
+ * 浏览器拿麦克风时抛的（`getUserMedia`）换成哪一句：没给权限、没有麦克风、被别的程序占着、不是 HTTPS 的地址（`recorder.js` 抛的）；别的交 `null`。
  * @param {any} err
- * @returns {'mic_denied'|'no_microphone'|'mic_busy'|null}
+ * @returns {'mic_denied'|'no_microphone'|'mic_busy'|'mic_insecure'|null}
  */
 export function micErrorKey(err) {
   switch (err?.name) {
@@ -263,6 +263,8 @@ export function micErrorKey(err) {
     case 'NotReadableError':
     case 'AbortError':
       return 'mic_busy';
+    case 'InsecureContextError':
+      return 'mic_insecure';
     default:
       return null;
   }

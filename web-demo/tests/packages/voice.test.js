@@ -80,6 +80,7 @@ test('出错码：提供方的在 data.code，总线的在 reason；不认得的
   assert.equal(errorKey(new Error('x')), null);
   assert.equal(micErrorKey({ name: 'NotAllowedError' }), 'mic_denied');
   assert.equal(micErrorKey({ name: 'NotFoundError' }), 'no_microphone');
+  assert.equal(micErrorKey({ name: 'InsecureContextError' }), 'mic_insecure', '不是 HTTPS 的地址（手机上用局域网 http 打开）');
   assert.equal(micErrorKey({ name: 'NotReadableError' }), 'mic_busy');
   assert.equal(micErrorKey({ name: 'TypeError' }), null);
 });

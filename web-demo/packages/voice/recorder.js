@@ -32,6 +32,9 @@ export class Recorder {
 
   /** 开麦：拿不到麦克风的照浏览器的错抛（`micErrorKey` 认）。 */
   async start() {
+    // 不是安全的地址（局域网 http 打开的，2026-12-04 主人报：手机上报「can't access property getUserMedia」）：浏览器不给 `mediaDevices`，
+    // 抛一个认得出的错，换成一句提示（`model.js` 的 `micErrorKey`）
+    if (!navigator.mediaDevices?.getUserMedia) throw Object.assign(new Error('insecure context'), { name: 'InsecureContextError' });
     this.stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } });
     // 录的是哪个麦克风（给人看的名字）：没听到说话时提示里写它（W-1208）
     this.device = this.stream.getAudioTracks?.()[0]?.label ?? '';
