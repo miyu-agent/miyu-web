@@ -46,6 +46,7 @@ import { emptyDesk } from '../model/desk.js';
 import { tipsFor, pickTip } from '../model/tips.js';
 import { sendTooLong } from '../core/connection.js';
 import { levelNodes } from './level-glyph.js';
+import { placeModel } from './model-place.js';
 
 /** 空会话里打了、带着字就先开会话的核心命令（`commands.json` 的 `opens_session`） */
 const opensSession = () => new Set((res.commands.opens_session ?? []).map((/** @type {string} */ n) => n.toLowerCase()));
@@ -211,6 +212,8 @@ export class Composer {
     this.watchLine = h('p.composer-watch', { hidden: true });
     this.box.append(this.watchLine);
     this.el = h('div.composer-dock', this.box, this.footer);
+    // 手机上模型挪进框里附件后面（`model-place.js`）
+    placeModel({ model: this.model, left: this.left, bar: this.bar });
     this.parts = /** @type {{key: string, text: string}[]} */ ([]);
     /** 撤销时放回框里的那句：恢复时还没动过的收回去（`tui.md`「输入框」第 7 条）。 */
     this.putBackText = /** @type {string|null} */ (null);

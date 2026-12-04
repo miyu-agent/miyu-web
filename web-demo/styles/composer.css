@@ -199,6 +199,9 @@
 .footer-model-name { min-width: 0; overflow: hidden; color: var(--text); font-weight: 400; text-overflow: ellipsis; white-space: nowrap; }
 /* 还没有模型时那一格的「选择模型」：暗字（点了开换模型的菜单） */
 .footer-model-none { color: var(--text-faint); white-space: nowrap; }
+/* 手机上模型挪进框里附件后面（`ui/model-place.js`）：占附件和麦克风中间那一段，名字太长的截掉；框下面那一行权限后面的「 · 」不要 */
+.composer-left > .footer-model { flex: 0 1 auto; min-width: 0; max-width: 100%; }
+.footer-left.is-model-up > .sep { display: none; }
 .footer-model-prov { flex: none; margin-left: 0.4em; white-space: nowrap; color: var(--t-dim); font-size: calc(11px * var(--text-scale)); }
 /* 思考强度用工作区那个蓝（蓝图「换模型的菜单」第 1 条）；前面的点照框下面那一行的暗色 */
 .footer-model-sep { flex: none; white-space: pre; }
