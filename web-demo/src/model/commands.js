@@ -12,7 +12,7 @@
 import { seqOf } from './entries.js';
 
 /**
- * @typedef {{form: string, summary: string}} Usage 一种写法（核心 O-6 四补的 `usage`）：`/goal pause`，和它的一句说明
+ * @typedef {{form: string, summary: string}} Usage 一种写法（核心 O-6 四补的 `usage`）：`/loop stop`，和它的一句说明
  * @typedef {{name: string, aliases?: string[], summary: string, run: string, args?: boolean, argument?: string, usage?: Usage[], later?: boolean}} Spec
  *   一条命令：名字（不带 `/`）、别名、列表里的说明、做什么（`ui/commands.js` 照它找处理）、名字后面能不能接参数、参数的提示（核心的命令带）；
  *   有几种写法的（核心给的 `usage`）帮助里一行一种（菜单照 shell 的语法提要一条一行，`argument` 写几种）；`later` 是空会话里列着的核心的命令（要造好的会话才能执行）
@@ -33,7 +33,7 @@ export function coreSpecs(catalog) {
 
 /**
  * 网页自己的（出厂的、软件包登记的）在前，核心的接在后面；核心的名字、别名和网页的撞了的不要（网页的那条做得更多：空会话里怎么说、
- * 回执怎么画），核心新加的命令网页不用改就有。网页自己的、核心清单也列了同名的（`/stop`、`/clear`、`/goal`……）：做法照网页的，说明、
+ * 回执怎么画），核心新加的命令网页不用改就有。网页自己的、核心清单也列了同名的（`/stop`、`/clear`……）：做法照网页的，说明、
  * 参数提示、几种写法照核心那条（2026-11-13 主人验收 1113：`/stop` 写的还是头自己那句旧说明，核心 11-09 早改了）。
  * @param {Spec[]} local @param {Spec[]} core @returns {Spec[]}
  */
@@ -50,7 +50,7 @@ export function mergeSpecs(local, core) {
 /**
  * @typedef {{kind: 'command', spec: Spec, words: string|null}|{kind: 'unlisted', name: string, words: string|null, opens?: boolean}|{kind: 'unknown'}|{kind: 'later', name: string, words: string|null}|{kind: 'needs_words', spec: Spec}|{kind: 'empty_fixed', spec: Spec}|{kind: 'talk'}} Line
  *   回车时框里那一行是什么（`later`：空会话里打了核心的命令；`unlisted`：列表里没有的名字，`words` 是后面的字，没写的是 `null`；
- *   `needs_words`：空会话里打了开会话的命令（`/goal`）没写字；`empty_fixed`：空会话里打了它的一种固定写法（`/goal pause`））
+ *   `needs_words`：空会话里打了开会话的命令（`/loop`）没写字；`empty_fixed`：空会话里打了它的一种固定写法（`/loop off`））
  */
 
 /**
@@ -90,8 +90,8 @@ export function find(list, name) {
 
 /**
  * 回车时这一行是什么：`later` 是核心认、要造好的会话才能用的命令名和别名（小写；空会话里不列，打了也不当话发，提示开了会话才能用）；
- * 其中 `opens` 里的（`commands.json` 的 `opens_session`：`/goal`）后面带着字的交外面先开会话（`unlisted`）；`nones` 里的（`commands.json`
- * 的 `empty_none`：`/goal`、`/todo`）不带字的、固定写法照核心「没有」的那一句（`empty_fixed`）。
+ * 其中 `opens` 里的（`commands.json` 的 `opens_session`：`/loop`）后面带着字的交外面先开会话（`unlisted`）；`nones` 里的（`commands.json`
+ * 的 `empty_none`：`/todo`、`/loop`）不带字的、固定写法照核心「没有」的那一句（`empty_fixed`）。
  * @param {Spec[]} list
  * @param {string} value 框里的字
  * @param {Set<string>} [later]
@@ -105,9 +105,9 @@ export function read(list, value, later = new Set(), opens = new Set(), nones = 
   if (name == null) return { kind: 'talk' };
   const words = value.slice(1 + name.length).trim();
   const spec = find(list, name);
-  // 空会话里列着的核心的命令（2026-10-17 项目主人：新会话里打 / 要弹出来）：带着字、开会话的（`/goal <目标>`）先开会话再交核心；
-  // 正好是一种固定写法的（`/goal pause`，核心的 `usage` 里有、不带占位）和别的一样提示开了会话才能用，不为它白开一个会话
-  // 开会话的（`/goal`）没写字的提示写上内容（2026-10-17 项目主人：原来提示需要先开始会话），它的固定写法照核心「没有」的那一句，
+  // 空会话里列着的核心的命令（2026-10-17 项目主人：新会话里打 / 要弹出来）：带着字、开会话的（`/loop <话>`）先开会话再交核心；
+  // 正好是一种固定写法的（`/loop off`，核心的 `usage` 里有、不带占位）和别的一样提示开了会话才能用，不为它白开一个会话
+  // 开会话的（`/loop`）没写字的提示写上内容（2026-10-17 项目主人：原来提示需要先开始会话），它的固定写法照核心「没有」的那一句，
   // 都不开会话；`/todo`、`/todo clear`（核心 D-3 再补）还没有会话就还没有待办，一样照核心「无待办。」
   if (spec?.later) {
     const opening = opens.has(spec.name.toLowerCase());
@@ -127,7 +127,7 @@ export function read(list, value, later = new Set(), opens = new Set(), nones = 
 }
 
 /**
- * 核心拒绝的写核心给的那一句（2026-10-10 起网页不再照原因码另写一份）：带了 `data.why` 的（`/goal`、`/remember` 这类用不了的，核心
+ * 核心拒绝的写核心给的那一句（2026-10-10 起网页不再照原因码另写一份）：带了 `data.why` 的（`/remember` 这类用不了的，核心
  * 照连接的语言说为什么，`command.catalog` 第 2 条）写它，不然写拒绝本身的话；别的错写它自己的话。扩展的命令答了错的（`command_failed`，
  * 核心 X-14 下）`why` 是扩展的原话，两行：拒绝的话、原话。
  */
@@ -144,17 +144,6 @@ export function refusalText(err) {
  */
 export function talkAfterRefusal(reason, words) {
   return !!words && reason === 'unknown_command';
-}
-
-/**
- * 回执不写进提示的：设长期目标（`/goal <目标>`，右上方那一截出来了就是回执，2026-10-12 项目主人）。照核心的认法（`command.run`
- * 第 10 条）：后面没别的字的 `pause`、`resume`、`clear` 和 `edit …` 是子命令，别的带字的整句是设目标。看、改、停、清的照旧写。
- * @param {string} name 正名 @param {string|null} words
- */
-export function quietReceipt(name, words) {
-  const w = (words ?? '').trim();
-  if (name !== 'goal' || !w) return false;
-  return !['pause', 'resume', 'clear', 'edit'].includes(w) && !/^edit\s/.test(w);
 }
 
 /** 命令列表的状态：开没开、选中哪一条（照 TUI 演示的 `menu.rs`）。 */

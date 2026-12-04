@@ -17,7 +17,7 @@ import { short, hitRate, seconds, hhmm } from './format.js';
 import { shownOf } from './artifacts.js';
 import { nestedTail } from '../lib/nested.js';
 import { voiceItem } from './voice.js';
-import { speakerOf, moduleNote, pokeNote, peerNote, changeNote, modelNote, compactedNote, failureText, recapNote, compactFailedNote, workspaceNote } from './notes.js';
+import { speakerOf, pokeNote, peerNote, changeNote, modelNote, compactedNote, failureText, recapNote, compactFailedNote, workspaceNote } from './notes.js';
 
 /**
  * 记下的级别读成现在的两样（LV-3，2026-11-09 项目主人定：级别只剩「只读」「开放权限」）：`full` 是 `full`，别的都按只读
@@ -70,13 +70,8 @@ export function itemsOf(entries, status, opts = {}) {
           items.push({ type: 'note', key: e.id, seq: seqOf(e.id), turn: e.turn ?? null, slot: 'dream.batch', batch, text: e.text ?? '' });
           break;
         }
-        // 人敲 `/loop`、`/goal <目标>` 当场开的第一轮（视图带 `command`，核心 FX-15）：照人敲的那一行画成你的话（2026-11-22 项目主人）
-        const typed = e.command != null && (e.from?.kind === 'module' || e.from?.kind === 'schedule');
-        // 模块替她开的一轮（长期目标的续轮）：一行小字，不当你的话（2026-10-12 项目主人定）
-        if (e.from?.kind === 'module' && !typed) {
-          items.push({ ...moduleNote(e), seq: seqOf(e.id) });
-          break;
-        }
+        // 人敲 `/loop` 当场开的第一轮（视图带 `command`，核心 FX-15）：照人敲的那一行画成你的话（2026-11-22 项目主人）
+        const typed = e.command != null && e.from?.kind === 'schedule';
         // 循环、定时任务到点交进来的那句（W-1206；2026-11-22 主人：画成用户消息的样子）：别人说的话那样的气泡，上面一行小字
         // 「◷ 循环」，字淡一档（`said.js`）；光打 `/loop` 交的出厂英文（`from.builtin`，核心 FX-15）写「由 AI 自己决定」。排着的等她听到
         // 再画（退不回去，不进排着的话）

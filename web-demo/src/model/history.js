@@ -25,7 +25,7 @@ export function remember(items, text, at, max, extra = null) {
 }
 
 /**
- * 框里只有一个命令名（`/goal`、`/goal `，没有参数）：交回翻历史时要找的开头（`/goal `）；别的是 `null`。
+ * 框里只有一个命令名（`/loop`、`/loop `，没有参数）：交回翻历史时要找的开头（`/loop `）；别的是 `null`。
  * @param {string} value
  */
 export function commandPrefix(value) {
@@ -40,8 +40,8 @@ export function commandPrefix(value) {
  * - 翻着（框里还是翻出来的那一条，没改过）：光标前面没有换行按 `↑` 往更早的走，到头就停；后面没有换行按 `↓` 往更新的走，
  *   走过最新的一条还给那句没发的。
  * - 翻出来的改了就不算在翻，改过的那句当成没发的。
- * - 框里只有一个命令名（`/goal`）时按 `↑`（光标在哪都行）：只在这个命令带了参数的那几条里翻（2026-10-17 项目主人：打 `/goal` 按 `↑`
- *   调出以前那句改了再发），从最新的翻起；`↓` 走过最新的一条还给 `/goal`。历史里没有这个命令的照上面的规矩。
+ * - 框里只有一个命令名（`/loop`）时按 `↑`（光标在哪都行）：只在这个命令带了参数的那几条里翻（2026-10-17 项目主人：打命令名按 `↑`
+ *   调出以前那句改了再发），从最新的翻起；`↓` 走过最新的一条还给 `/loop`。历史里没有这个命令的照上面的规矩。
  */
 export class Recall {
   /** @param {Item[]} items 从新到旧 */
@@ -55,7 +55,7 @@ export class Recall {
     this.draft = '';
     /** 两下 `Esc` 清掉的那句（单独一份，不进历史） */
     this.cleared = /** @type {string|null} */ (null);
-    /** 只翻这个开头的（框里只有一个命令名时开始翻的，`/goal `）；`null` 是都翻 */
+    /** 只翻这个开头的（框里只有一个命令名时开始翻的，`/loop `）；`null` 是都翻 */
     this.prefix = /** @type {string|null} */ (null);
   }
 

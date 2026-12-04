@@ -517,13 +517,13 @@ export class Composer {
       this.say(t('commands.needs_session'));
       return;
     }
-    // 空会话里只打了开会话的命令（`/goal`）：提示写上内容，框里留着 `/goal `、光标在后面（2026-10-17 项目主人）
+    // 空会话里只打了开会话的命令（`/loop`）：提示写上内容，框里留着 `/loop `、光标在后面（2026-10-17 项目主人）
     if (line.kind === 'needs_words') {
       this.say(t(`commands.needs_words.${line.spec.name}`) === `commands.needs_words.${line.spec.name}` ? t('commands.needs_session') : t(`commands.needs_words.${line.spec.name}`));
       this.set(`/${line.spec.name} `);
       return;
     }
-    // 它的固定写法（`/goal pause`）、`/todo`：还没有会话就还没有那样东西，照核心「没有」的那一句（核心资源的 `commands/goal-none`、
+    // 它的固定写法（`/loop off`）、`/todo`：还没有会话就还没有那样东西，照核心「没有」的那一句（核心资源的 `commands/loop-none`、
     // `commands/todo-none`，`human.get` 不给，网页照抄一份，测试对着核心的资源查），不开会话
     if (line.kind === 'empty_fixed') {
       const key = `commands.empty_fixed.${line.spec.name}`;
@@ -721,7 +721,7 @@ export class Composer {
     }
     if (this.mention.key(ev)) return;
     if (this.skillList.key(ev)) return;
-    // 框里只有一个命令名（`/goal`）、历史里有它带参数的：↑ 翻那几条，不归命令列表（2026-10-17 项目主人）
+    // 框里只有一个命令名（`/loop`）、历史里有它带参数的：↑ 翻那几条，不归命令列表（2026-10-17 项目主人）
     const recall = ev.key === 'ArrowUp' && !ev.shiftKey && !ev.ctrlKey && !ev.metaKey && !ev.altKey && this.recall.prefixed(this.input.value);
     if (!recall && this.menu.key(ev)) return;
     // ↑ ↓：翻输入历史；不接的归浏览器挪光标

@@ -80,21 +80,6 @@ export function pokeNote(e) {
 }
 
 /**
- * 核心里的模块替她开的一轮（`from` 是 `{kind: 'module', id}`，长期目标闲着时的续轮，`goal.md` 第 7 条）：不当你的话画，画一行
- * 「◇ 目标 · 第 2 轮」，不能点开（核心写给她的那段是给模型看的，人不要；2026-10-12 项目主人定）。轮次照条目的 `round`，没有的只写
- * 名字；认不得的模块写它的编号。
- * @param {any} e 日志里的 `user` 条目
- */
-export function moduleNote(e) {
-  const id = String(e.from?.id ?? '');
-  const names = res.text.notes.module.names;
-  const name = typeof names[id] === 'string' ? names[id] : id;
-  const mark = res.layout.note_marks.module ?? '';
-  const text = Number.isInteger(e.round) && e.round > 0 ? t('notes.module.round', { name, round: e.round }) : name;
-  return { type: 'note', key: e.id, seq: null, turn: null, tone: 'module', mark, text, detail: null };
-}
-
-/**
  * 别的会话空下来了、等不到了（`peer.idle`，跨会话施工 C-6）：不属于哪一轮。`idle` 写「会话 短编号 回复：status」（没有 status 的写「回复了」），绿点；
  * `expired`、`gone` 暗点（只记下、不叫醒她）；点开看完整的编号和 `status`。
  * @param {any} e

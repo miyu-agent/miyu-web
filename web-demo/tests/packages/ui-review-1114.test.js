@@ -77,7 +77,7 @@ test('第 10 条：有悬停时卡片头的「放大看」没露不占地方', (
 test('第 11 条：手指点的，小控件点得到的地方往外扩（看着的大小不变）', () => {
   const css = read('styles/base.css');
   const coarse = css.slice(css.lastIndexOf('@media (pointer: coarse)'));
-  for (const sel of ['.set-switch', '.set-back', '.set-seg-item', '.use-seg button', '.dash-icon-btn', '.dash-remove', '.loop-pill', '.goal-pill', '.session-group-button', '.footer-usage']) {
+  for (const sel of ['.set-switch', '.set-back', '.set-seg-item', '.use-seg button', '.dash-icon-btn', '.dash-remove', '.loop-pill', '.session-group-button', '.footer-usage']) {
     assert.ok(coarse.includes(sel), sel);
   }
   assert.match(coarse, /::after \{ content: ""; position: absolute; inset: -6px; \}/);

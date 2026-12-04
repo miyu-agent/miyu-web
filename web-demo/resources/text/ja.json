@@ -332,11 +332,9 @@
     "context_min": "コンテキスト上限は {n} 以上にしてください",
     "running": "{name} を実行中…",
     "needs_words": {
-      "goal": "目標を入力してください",
       "loop": "繰り返し送る内容を入力してください"
     },
     "empty_fixed": {
-      "goal": "長期目標はありません。",
       "todo": "ToDo はありません。",
       "loop": "このセッションにループはありません。"
     }
@@ -496,13 +494,7 @@
     "changed": "{to} に切り替えました：元のモデルでエラー",
     "model_replaced": "{from} がなくなったため {to} に戻しました",
     "workspace": "ワークスペース切り替え：{path}",
-    "default_workspace": "既定のワークスペース",
-    "module": {
-      "round": "{name} · {round} ラウンド目",
-      "names": {
-        "goal": "目標"
-      }
-    }
+    "default_workspace": "既定のワークスペース"
   },
   "ago": {
     "now": "たった今",

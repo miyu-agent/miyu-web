@@ -332,11 +332,9 @@
     "context_min": "The context cap must be at least {n}",
     "running": "Running {name}…",
     "needs_words": {
-      "goal": "Enter a goal",
       "loop": "Type what to say on each loop"
     },
     "empty_fixed": {
-      "goal": "No goal.",
       "todo": "No todos.",
       "loop": "This session has no loop."
     }
@@ -496,13 +494,7 @@
     "changed": "Switched to {to} (previous model failed)",
     "model_replaced": "{from} unavailable, switched to {to}",
     "workspace": "Workspace switched: {path}",
-    "default_workspace": "Default workspace",
-    "module": {
-      "round": "{name} · Round {round}",
-      "names": {
-        "goal": "Goal"
-      }
-    }
+    "default_workspace": "Default workspace"
   },
   "ago": {
     "now": "Just now",

@@ -332,11 +332,9 @@
     "context_min": "上下文上限至少要 {n}",
     "running": "正在执行 {name}…",
     "needs_words": {
-      "goal": "请输入目标内容",
       "loop": "请输入要循环说的话"
     },
     "empty_fixed": {
-      "goal": "无长期目标。",
       "todo": "无待办。",
       "loop": "这个会话没有循环。"
     }
@@ -496,13 +494,7 @@
     "changed": "已切换到 {to}（原模型出错）",
     "model_replaced": "{from} 不可用，已切换到 {to}",
     "workspace": "工作区切换：{path}",
-    "default_workspace": "默认工作区",
-    "module": {
-      "round": "{name} · 第 {round} 轮",
-      "names": {
-        "goal": "目标"
-      }
-    }
+    "default_workspace": "默认工作区"
   },
   "ago": {
     "now": "刚才",

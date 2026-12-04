@@ -15,8 +15,7 @@
       ".setup-add",
       ".setup-new",
       ".wg-button",
-      ".sessions-button",
-      ".goal-panel-btn"
+      ".sessions-button"
     ]
   },
   "button.ghost": {
@@ -33,7 +32,6 @@
     "select": [
       ".set-btn.is-primary",
       ".setup-menu-btn.is-primary",
-      ".goal-panel-btn.is-primary",
       ".asking-submit",
       ".asking-next",
       ".wg-primary",
@@ -45,7 +43,6 @@
     "zh": "主按钮用不了时",
     "select": [
       ".set-btn.is-primary:disabled",
-      ".goal-panel-btn.is-primary:disabled",
       ".si-btn:disabled"
     ]
   },
@@ -228,7 +225,6 @@
       ".set-search-box",
       ".set-pkg-find",
       ".setup-area",
-      ".goal-panel-field",
       ".model-menu-search",
       ".history-search",
       ".slist-search",
@@ -305,7 +301,6 @@
       ".dock-history",
       ".dock-mention",
       ".dock-slist",
-      ".goal-panel",
       ".jobs-panel",
       ".lightbox-bar",
       ".rail-pop",
@@ -486,7 +481,6 @@
       ".asking-pager-arrow"
     ]
   },
-
   "asking.question": {
     "zh": "确认和提问：问题",
     "select": [
@@ -803,48 +797,6 @@
     "zh": "顶栏右边「在新标签页打开」",
     "select": [
       ".bs-site"
-    ]
-  },
-  "goal.pill": {
-    "zh": "长期目标：小块",
-    "select": [
-      ".goal-pill"
-    ]
-  },
-  "goal.text": {
-    "zh": "长期目标：字",
-    "select": [
-      ".goal-text"
-    ]
-  },
-  "goal.tail": {
-    "zh": "长期目标：末尾",
-    "select": [
-      ".goal-tail"
-    ]
-  },
-  "goal.sep": {
-    "zh": "长期目标：中间的点",
-    "select": [
-      ".goal-sep"
-    ]
-  },
-  "goal.panel-state": {
-    "zh": "长期目标：浮层状态",
-    "select": [
-      ".goal-panel-state"
-    ]
-  },
-  "goal.panel-error": {
-    "zh": "长期目标：浮层出错",
-    "select": [
-      ".goal-panel-error"
-    ]
-  },
-  "goal.panel-reason": {
-    "zh": "长期目标：浮层里受阻的原因",
-    "select": [
-      ".goal-panel-reason"
     ]
   },
   "jobs.pill": {
@@ -1286,7 +1238,6 @@
       ".mk-access"
     ]
   },
-
   "set.subgroup-name": {
     "zh": "设置页：小组名字",
     "select": [
@@ -5187,12 +5138,6 @@
     "zh": "asking-review-row里的字",
     "select": [
       ".asking-review-row span"
-    ]
-  },
-  "goal.panel-head-strong": {
-    "zh": "goal-panel-head里的粗体",
-    "select": [
-      ".goal-panel-head strong"
     ]
   },
   "mem.text-mark": {

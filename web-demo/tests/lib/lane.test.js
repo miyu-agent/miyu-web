@@ -51,7 +51,7 @@ test('窄屏不再藏吉祥物：两个包的样式里没有窄屏 display: none
 test('框上面那一行照 --character-lane 让出右边一列（宽屏也让）', () => {
   const dock = read('styles/dock.css');
   assert.match(dock, /--lane-col: max\(0px, calc\(var\(--character-lane, 0px\)/);
-  assert.match(dock, /grid-template-columns: minmax\(0, 1fr\) minmax\(0, max-content\) auto var\(--lane-col\)/);
+  assert.match(dock, /grid-template-columns: minmax\(0, 1fr\) minmax\(0, max-content\) var\(--lane-col\)/);
   assert.doesNotMatch(dock, /@media[^{]*\{[^}]*--lane-col/, '不只在窄屏');
   assert.match(read('packages/setup/style.css'), /\.setup-row \{ padding-right: var\(--character-lane, 0px\); \}/, '空会话里框上面那排按钮也让');
 });

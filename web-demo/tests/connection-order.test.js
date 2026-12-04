@@ -32,7 +32,7 @@ test('回应晚于这一轮的推送和 turn.ended 到：推送照推送交，�
 test('两个请求的回应倒着到：各照各的 id 交；对不上 id 的回应不交给别人', async () => {
   const { conn, sent, frame } = wired();
   const a = conn.request('session.send', { session: 's1', text: 'a' });
-  const b = conn.request('command.run', { session: 's1', command: 'goal' });
+  const b = conn.request('command.run', { session: 's1', command: 'loop' });
   const [ia, ib] = sent.map((l) => JSON.parse(l).id);
   frame({ jsonrpc: '2.0', id: 'web-somebody-else-1', result: { said: '别人的' } });
   frame({ jsonrpc: '2.0', id: ib, result: { said: '无长期目标。' } });

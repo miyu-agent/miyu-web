@@ -12,7 +12,7 @@ import { h, replace } from './dom.js';
 import { show, hide } from '../lib/motion.js';
 import { res, t } from '../util/res.js';
 import { fitAbove } from './fit.js';
-import { Menu, keptAttachments, revertedEntries, talkAfterRefusal, quietReceipt, refusalText, contextMin, nothingToTitle, renameArg, compactLineArg, lineOutOfRange, pinnedLine } from '../model/commands.js';
+import { Menu, keptAttachments, revertedEntries, talkAfterRefusal, refusalText, contextMin, nothingToTitle, renameArg, compactLineArg, lineOutOfRange, pinnedLine } from '../model/commands.js';
 import { short } from '../model/format.js';
 import { itemsOf, seqOf } from '../model/entries.js';
 import { copy } from '../markdown/build.js';
@@ -121,8 +121,8 @@ export class CommandList {
   }
 
   /**
-   * 选了一条：有几种写法、其中一种要写字的（核心 `usage` 里带占位的，`/goal <目标>`）把 `/名字 ` 填进框里接着写（2026-10-17 项目主人：
-   * 菜单照 shell 的语法提要一条一行，选中 `/goal` 就填 `/goal `；直接回车就是不带字的那一种）；别的照旧执行。
+   * 选了一条：有几种写法、其中一种要写字的（核心 `usage` 里带占位的，`/loop <那句话>`）把 `/名字 ` 填进框里接着写（2026-10-17 项目主人：
+   * 菜单照 shell 的语法提要一条一行，选中 `/loop` 就填 `/loop `；直接回车就是不带字的那一种）；别的照旧执行。
    * @param {Spec} spec
    */
   choose(spec) {
@@ -207,12 +207,12 @@ export async function runCommand(app, spec, words) {
  * 列表里没有的命令（`read` 的 `unlisted`）：开着的会话里交核心认（`command.catalog` 第 2 条：菜单里没有的头照样交 `command.run`，
  * 照拒绝的 `data.why` 说为什么）。核心也不认（`unknown_command`）、后面带着字的交回 `'talk'`，照普通的话发（`/etc 目录是干什么的`）；
  * 不带字的写「命令不存在」、交回 `'keep'`（字留在框里，蓝图「斜杠命令」第 4 条）；别的写回执或拒绝的那一句，交回 `'done'`。
- * 空会话里不问：带字的是一句话，不带的「命令不存在」；只有 `opens_session` 里的（`/goal <目标>`）先开会话再问。
+ * 空会话里不问：带字的是一句话，不带的「命令不存在」；只有 `opens_session` 里的（`/loop <话>`）先开会话再问。
  * @param {App} app @param {string} name @param {string|null} words @param {boolean} [opens] 核心目录里列着、开会话的（`read` 交的 `opens`） @returns {Promise<'talk'|'done'|'keep'>}
  */
 export async function runUnlisted(app, name, words, opens = false) {
   if (!app.current) {
-    // 空会话里打 `/goal <目标>`（`commands.json` 的 `opens_session`，核心目录里列着的才算：BS-1 下下起包没装就没有它带的命令）：
+    // 空会话里打 `/loop <话>`（`commands.json` 的 `opens_session`，核心目录里列着的才算：BS-1 下下起包没装就没有它带的命令）：
     // 照说第一句话一样先开会话，再交核心
     if (opens && words) {
       try {
@@ -230,7 +230,7 @@ export async function runUnlisted(app, name, words, opens = false) {
   try {
     const got = await app.store.conn.request('command.run', { session: app.current, text: `/${name}${words ? ` ${words}` : ''}` });
     openPage(app, got);
-    if (got?.said && !quietReceipt(got.command ?? name.toLowerCase(), words)) receipt(app, got.said, true);
+    if (got?.said) receipt(app, got.said, true);
   } catch (err) {
     // 前缀要变、问了以后取消的：字留在框里
     if (err instanceof Refusal && err.reason === 'prefix_cancelled') return 'keep';
@@ -275,7 +275,7 @@ const RUNS = {
     try {
       const got = await app.store.conn.request('command.run', { session: app.current, text: `/${spec.name}${words ? ` ${words}` : ''}` });
       openPage(app, got);
-      if (got?.said && !quietReceipt(spec.name, words)) receipt(app, got.said, true);
+      if (got?.said) receipt(app, got.said, true);
       else if (waiting) app.composer.quiet();
     } finally {
       clearTimeout(timer);

@@ -5,7 +5,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { loadRes } from './support.js';
-import { typed, menuTyped, filter, find, read, Menu, keptAttachments, revertedEntries, talkAfterRefusal, quietReceipt, refusalText, contextMin, baseName, dirName, compactLineArg, lineOutOfRange, pinnedLine } from '../src/model/commands.js';
+import { typed, menuTyped, filter, find, read, Menu, keptAttachments, revertedEntries, talkAfterRefusal, refusalText, contextMin, baseName, dirName, compactLineArg, lineOutOfRange, pinnedLine } from '../src/model/commands.js';
 
 const res = loadRes();
 const list = res.commands.commands;
@@ -168,13 +168,13 @@ test('空会话里打了核心认的命令（要造好的会话才能用）：�
   assert.equal(read(list, '/compact 重点', later).kind, 'command', '网页自己的照旧执行');
 });
 
-test('空会话里打 /goal <目标>（opens_session）：交外面先开会话；不带字的、别的核心命令照旧要等会话（2026-10-12）', () => {
-  const later = new Set(['goal', 'remember']);
+test('空会话里打 /loop <话>（opens_session）：交外面先开会话；不带字的、别的核心命令照旧要等会话（2026-10-27）', () => {
+  const later = new Set(['loop', 'remember']);
   const opens = new Set(res.commands.opens_session);
-  assert.deepEqual([...opens], ['goal', 'loop']);
-  assert.deepEqual(read(list, '/goal 把测试修绿', later, opens), { kind: 'unlisted', name: 'goal', words: '把测试修绿', opens: true });
-  assert.equal(read(list, '/Goal 把测试修绿', later, opens).kind, 'unlisted', '不分大小写');
-  assert.equal(read(list, '/goal', later, opens).kind, 'later', '不带字的看不了，照旧');
+  assert.deepEqual([...opens], ['loop']);
+  assert.deepEqual(read(list, '/loop 5m 看看 CI', later, opens), { kind: 'unlisted', name: 'loop', words: '5m 看看 CI', opens: true });
+  assert.equal(read(list, '/Loop 5m 看看 CI', later, opens).kind, 'unlisted', '不分大小写');
+  assert.equal(read(list, '/loop', later, opens).kind, 'later', '不带字的看不了，照旧');
   assert.equal(read(list, '/remember 喜欢猫', later, opens).kind, 'later');
 });
 
@@ -183,15 +183,6 @@ test('列表里没有的命令被核心拒了：只有认不出、带着字的�
   assert.equal(talkAfterRefusal('unknown_command', null), false, '不带字的写拒绝那一句');
   assert.equal(talkAfterRefusal('memory_unavailable', '喜欢猫'), false, '没开记忆的会话里的 /remember 内容不发给她');
   assert.equal(talkAfterRefusal(null, '喜欢猫'), false);
-});
-
-test('设长期目标不写回执；看、改、停、继续、清掉照旧写（2026-10-12）', () => {
-  assert.equal(quietReceipt('goal', '把测试修绿'), true);
-  assert.equal(quietReceipt('goal', '--rounds 3 把测试修绿'), true);
-  assert.equal(quietReceipt('goal', 'pause the build'), true, '带字的整句当目标');
-  assert.equal(quietReceipt('goal', null), false, '看');
-  for (const sub of ['pause', 'resume', 'clear', 'edit 新的目标']) assert.equal(quietReceipt('goal', sub), false, sub);
-  assert.equal(quietReceipt('remember', '喜欢猫'), false);
 });
 
 test('拒绝写什么：有 why 的写 why；扩展的命令答了错（command_failed，核心 X-14 下）两行：拒绝的话、扩展的原话', () => {
@@ -203,29 +194,29 @@ test('拒绝写什么：有 why 的写 why；扩展的命令答了错（command_
 
 test('有几种写法的命令（核心 O-6 四补的 usage）：只收它自己的写法，帮助里一行一种；没有 usage 的照旧', async () => {
   const { coreSpecs } = await import('../src/model/commands.js');
-  const [goal, dream] = coreSpecs([
-    { name: 'goal', summary: '长期目标', argument: '[<目标> | pause | resume | clear]', usage: [
-      { form: '/goal', summary: '查看进度' }, { form: '/goal <目标>', summary: '设定长期目标；已有目标时修改当前目标' },
-      { form: '/goal pause', summary: '暂停' }, { form: '/other', summary: '不是它的不要' }, { summary: '没写法的不要' },
+  const [looped, dream] = coreSpecs([
+    { name: 'loop', summary: '循环执行', argument: '[<间隔>] <内容> | off', usage: [
+      { form: '/loop <间隔> <内容>', summary: '每隔一段时间' }, { form: '/loop <内容>', summary: '由 AI 定' },
+      { form: '/loop off', summary: '停' }, { form: '/other', summary: '不是它的不要' }, { summary: '没写法的不要' },
     ] },
     { name: 'dream', summary: '整理记忆' },
   ]);
-  assert.deepEqual(goal.usage?.map((u) => u.form), ['/goal', '/goal <目标>', '/goal pause']);
-  assert.equal(goal.argument, '[<目标> | pause | resume | clear]');
+  assert.deepEqual(looped.usage?.map((u) => u.form), ['/loop <间隔> <内容>', '/loop <内容>', '/loop off']);
+  assert.equal(looped.argument, '[<间隔>] <内容> | off');
   assert.equal(dream.usage, undefined, '没有 usage 的照旧');
 });
 
 test('空会话里列着的核心的命令（later）：带着字、开会话的先开会话再交核心；只打名字的提示写上内容，固定写法照核心「没有」的那一句；别的提示开了会话才能用', async () => {
   const { coreSpecs, read } = await import('../src/model/commands.js');
   const list = coreSpecs([
-    { name: 'goal', summary: '长期目标', argument: '<目标>', usage: [{ form: '/goal', summary: '查看进度' }, { form: '/goal <目标>', summary: '设定' }, { form: '/goal pause', summary: '暂停' }] },
+    { name: 'loop', summary: '循环执行', argument: '[<间隔>] <内容> | off', usage: [{ form: '/loop <间隔> <内容>', summary: '每隔一段时间' }, { form: '/loop <内容>', summary: '由 AI 定' }, { form: '/loop off', summary: '停' }] },
     { name: 'dream', summary: '整理记忆' },
   ]).map((s) => ({ ...s, later: true }));
-  const opens = new Set(['goal']);
-  assert.deepEqual(read(list, '/goal 写完文档', new Set(), opens), { kind: 'unlisted', name: 'goal', words: '写完文档', opens: true });
-  assert.equal(read(list, '/goal', new Set(), opens).kind, 'needs_words', '只打 /goal：提示写上内容，不开会话');
-  assert.equal(read(list, '/goal pause', new Set(), opens, new Set(['goal'])).kind, 'empty_fixed', '固定写法照核心「没有」的那一句，不为它白开一个会话');
-  assert.deepEqual(read(list, '/goal 暂停一下这个思路', new Set(), opens).kind, 'unlisted', '目标里有「暂停」两个字的照目标');
+  const opens = new Set(['loop']);
+  assert.deepEqual(read(list, '/loop 写完文档', new Set(), opens), { kind: 'unlisted', name: 'loop', words: '写完文档', opens: true });
+  assert.equal(read(list, '/loop', new Set(), opens).kind, 'needs_words', '只打 /loop：提示写上内容，不开会话');
+  assert.equal(read(list, '/loop off', new Set(), opens, new Set(['loop'])).kind, 'empty_fixed', '固定写法照核心「没有」的那一句，不为它白开一个会话');
+  assert.deepEqual(read(list, '/loop off 以后再说', new Set(), opens).kind, 'unlisted', '话里带着固定写法的字的照话');
   assert.deepEqual(read(list, '/dream', new Set(), opens), { kind: 'later', name: 'dream', words: null });
   assert.deepEqual(read(list, '/dream 现在', new Set(), opens), { kind: 'later', name: 'dream', words: '现在' });
 });
@@ -233,7 +224,7 @@ test('空会话里列着的核心的命令（later）：带着字、开会话的
 test('空会话里打 /todo、/todo clear（核心 D-3 再补，empty_none）：还没有待办，照核心「无待办。」，不开会话；别的字照旧要等会话', async () => {
   const { coreSpecs } = await import('../src/model/commands.js');
   const list = coreSpecs([
-    { name: 'goal', summary: '长期目标', argument: '<目标>', usage: [{ form: '/goal', summary: '查看进度' }, { form: '/goal <目标>', summary: '设定' }, { form: '/goal pause', summary: '暂停' }] },
+    { name: 'loop', summary: '循环执行', argument: '[<间隔>] <内容> | off', usage: [{ form: '/loop <间隔> <内容>', summary: '每隔一段时间' }, { form: '/loop <内容>', summary: '由 AI 定' }, { form: '/loop off', summary: '停' }] },
     { name: 'todo', summary: '待办', argument: '[clear]', usage: [{ form: '/todo', summary: '查看待办' }, { form: '/todo clear', summary: '清空' }] },
   ]).map((s) => ({ ...s, later: true }));
   const opens = new Set(res.commands.opens_session);
@@ -241,12 +232,9 @@ test('空会话里打 /todo、/todo clear（核心 D-3 再补，empty_none）：
   assert.equal(read(list, '/todo', new Set(), opens, nones).kind, 'empty_fixed');
   assert.equal(read(list, '/todo clear', new Set(), opens, nones).kind, 'empty_fixed');
   assert.equal(read(list, '/todo 别的', new Set(), opens, nones).kind, 'later', '核心不认的写法照旧');
-  assert.equal(read(list, '/goal pause', new Set(), opens, nones).kind, 'empty_fixed');
-  assert.equal(read(list, '/goal', new Set(), opens, nones).kind, 'needs_words', '开会话的不带字的照旧提示写上内容');
-  assert.equal(read(list, '/goal 写完文档', new Set(), opens, nones).kind, 'unlisted');
 });
 
-test('空会话里打 /loop（核心 J-2）：带着话的和 /goal 一样先开会话；只打 /loop 提示写上要说的话；/loop off 照核心「这个会话没有循环。」，不开会话（2026-10-27 项目主人）', async () => {
+test('空会话里打 /loop（核心 J-2）：带着话的先开会话；只打 /loop 提示写上要说的话；/loop off 照核心「这个会话没有循环。」，不开会话（2026-10-27 项目主人）', async () => {
   const { coreSpecs } = await import('../src/model/commands.js');
   const list = coreSpecs([
     { name: 'loop', summary: '循环执行', argument: '[<间隔>] <内容> | off', usage: [{ form: '/loop <间隔> <内容>', summary: '每隔一段时间' }, { form: '/loop <内容>', summary: '由 AI 定' }, { form: '/loop off', summary: '停' }] },
@@ -259,15 +247,14 @@ test('空会话里打 /loop（核心 J-2）：带着话的和 /goal 一样先开
   assert.equal(read(list, '/loop off', new Set(), opens, nones).kind, 'empty_fixed');
 });
 
-test('包没装、核心目录里没有的（BS-1 下下：没装长期目标就没有 /goal）：照列表里没有的名字交外面，不带 opens，空会话里不为它先开会话', () => {
+test('核心目录里没有的（BS-1 下下：包没装就没有它带的命令）：照列表里没有的名字交外面，不带 opens，空会话里不为它先开会话', () => {
   const opens = new Set(res.commands.opens_session);
   const nones = new Set(res.commands.empty_none);
-  const got = read([], '/goal 把测试修绿', new Set(), opens, nones);
-  assert.deepEqual(got, { kind: 'unlisted', name: 'goal', words: '把测试修绿' });
-  assert.equal(read([], '/loop 5m 看邮件', new Set(), opens, nones).opens, undefined);
+  const got = read([], '/loop 5m 看邮件', new Set(), opens, nones);
+  assert.deepEqual(got, { kind: 'unlisted', name: 'loop', words: '5m 看邮件' });
 });
 
-test('空会话里照「没有」说的（/goal 的固定写法、/todo）：网页照抄的那一份和核心资源的一字不差', async () => {
+test('空会话里照「没有」说的（/todo、/loop 的固定写法）：网页照抄的那一份和核心资源的一字不差', async () => {
   const { readFileSync } = await import('node:fs');
   const { join } = await import('node:path');
   const dir = process.env.MIYU_RESOURCES;
@@ -275,7 +262,6 @@ test('空会话里照「没有」说的（/goal 的固定写法、/todo）：网
   for (const lang of ['zh', 'en', 'ja']) {
     const core = JSON.parse(readFileSync(join(/** @type {string} */ (dir), 'core', 'human', `${lang}.json`), 'utf8')).said;
     const web = JSON.parse(readFileSync(new URL(`../resources/text/${lang}.json`, import.meta.url), 'utf8')).commands.empty_fixed;
-    assert.equal(web.goal, core['commands/goal-none'], lang);
     assert.equal(web.todo, core['commands/todo-none'], lang);
     // /loop（核心 J-2）比 CI 钉的核心新：钉的那份核心还没有这一句的不比
     if (core['commands/loop-none'] !== undefined) assert.equal(web.loop, core['commands/loop-none'], lang);
