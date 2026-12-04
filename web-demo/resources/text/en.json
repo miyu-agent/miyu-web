@@ -494,7 +494,8 @@
     "changed": "Switched to {to} (previous model failed)",
     "model_replaced": "{from} unavailable, switched to {to}",
     "workspace": "Workspace switched: {path}",
-    "default_workspace": "Default workspace"
+    "default_workspace": "Default workspace",
+    "continued": "Continued automatically"
   },
   "ago": {
     "now": "Just now",

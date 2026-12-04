@@ -70,8 +70,14 @@ export function itemsOf(entries, status, opts = {}) {
           items.push({ type: 'note', key: e.id, seq: seqOf(e.id), turn: e.turn ?? null, slot: 'dream.batch', batch, text: e.text ?? '' });
           break;
         }
-        // 人敲 `/loop` 当场开的第一轮（视图带 `command`，核心 FX-15）：照人敲的那一行画成你的话（2026-11-22 项目主人）
-        const typed = e.command != null && e.from?.kind === 'schedule';
+        // 人敲 `/loop`（旧日志里还有 `/goal <目标>`）当场开的第一轮（视图带 `command`，核心 FX-15）：照人敲的那一行画成你的话（2026-11-22 项目主人）
+        const typed = e.command != null && (e.from?.kind === 'module' || e.from?.kind === 'schedule');
+        // 旧日志里长期目标自己开的一轮（模块 `goal`，长期目标 12-04 撤了，核心 GOAL-RM）：一行小字，英文续轮提示不露、不能点开
+        // （2026-10-12 项目主人定，12-04 core1 照它要的）
+        if (e.from?.kind === 'module' && e.from.id === 'goal' && !typed) {
+          items.push({ type: 'note', key: e.id, seq: seqOf(e.id), turn: null, tone: 'module', mark: res.layout.note_marks.module ?? '', text: res.text.notes.continued, detail: null });
+          break;
+        }
         // 循环、定时任务到点交进来的那句（W-1206；2026-11-22 主人：画成用户消息的样子）：别人说的话那样的气泡，上面一行小字
         // 「◷ 循环」，字淡一档（`said.js`）；光打 `/loop` 交的出厂英文（`from.builtin`，核心 FX-15）写「由 AI 自己决定」。排着的等她听到
         // 再画（退不回去，不进排着的话）

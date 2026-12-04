@@ -143,16 +143,25 @@ test('别处来的话写是谁：子代理照任务的标题，父会话写「�
   assert.deepEqual(got.items.map((it) => it.speaker.name), ['子代理 · 查文档', '父会话']);
 });
 
-test('模块发的话照别处来的画（长期目标撤了，核心 GOAL-RM）：旧日志里它的续轮消息、人敲 `/goal` 开的第一轮都是气泡，不另画一行', () => {
+test('旧日志里长期目标自己开的一轮（模块 goal，核心 GOAL-RM）：一行「◇ 自动继续的一轮」，英文提示不露、不能点开；人敲 `/goal` 开的第一轮照那一行画成你的话；别的模块照别处来的画', async () => {
+  const { group } = await import('../src/model/group.js');
   const prompt = '<goal_round>\nYour standing objective, set by the user with `/goal`.\n</goal_round>';
   const entries = [
+    { id: 'm3', kind: 'user', text: '/goal 把测试修绿', command: 'goal', turn: 4, from: { kind: 'module', id: 'goal' }, at: AT },
     { id: 'm4', kind: 'user', text: prompt, turn: 5, from: { kind: 'module', id: 'goal' }, at: AT },
     { id: 'b9.0', kind: 'reply', turn: 5, text: '修好了一个。', at: AT },
-    { id: 'm5', kind: 'user', text: '/goal 把测试修绿', command: 'goal', turn: 6, from: { kind: 'module', id: 'goal' }, at: AT },
+    { id: 'm6', kind: 'user', text: '别的', turn: 7, from: { kind: 'module', id: 'later' }, at: AT },
   ];
   const got = itemsOf(entries, { state: 'idle' });
-  assert.deepEqual(brief(got.items), [`user: ${prompt}`, 'reply: 修好了一个。', 'user: /goal 把测试修绿']);
-  assert.deepEqual(got.items.filter((it) => it.type === 'user').map((it) => it.speaker.kind), ['module', 'module'], '不当你说的话');
+  assert.deepEqual(brief(got.items), ['user: /goal 把测试修绿', 'note: 自动继续的一轮', 'reply: 修好了一个。', 'user: 别的']);
+  const line = got.items[1];
+  assert.equal(line.tone, 'module');
+  assert.equal(line.mark, '◇');
+  assert.equal(line.detail, null, '给模型看的原文不给人');
+  assert.ok(!JSON.stringify(got.items).includes('goal_round'), '英文提示不露');
+  assert.equal(got.items[0].speaker.kind, 'person', '人敲的那一行是你发的');
+  assert.equal(got.items[3].speaker.kind, 'module');
+  assert.ok(group(got.items).some((b) => b.kind === 'note'), '那一行单独一块，不并进她的回答');
 });
 
 test('到点交进来的话（`from` 是 schedule）画成别人说的话那样的气泡，小字写「循环」「定时触发」「定时任务 编号」（2026-11-22 主人：画成用户消息的样子）；出厂的英文（`from.builtin`，核心 FX-15）写「由 AI 自己决定」；排着的不画', () => {

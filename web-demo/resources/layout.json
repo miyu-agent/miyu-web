@@ -80,6 +80,7 @@
     "error": "●",
     "stopped": "●",
     "failed": "●",
+    "module": "◇",
     "round": "◷",
     "lines": "○"
   },

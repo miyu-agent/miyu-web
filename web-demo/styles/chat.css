@@ -118,7 +118,7 @@
 /* 停掉的（人停的、她停的、随撤销、因重启、中断）：同一个实心圆点，text_soft（2026-09-30 项目主人定） */
 .note-line.tone-stopped .note-mark { color: var(--text-soft); }
 .note-line.tone-error .note-mark { color: var(--t-error); }
-/* 模块交来的那一行（整理会话里记忆模块交的一批，`packages/memory/dream.js`）：主色 */
+/* 模块交来的那一行（旧日志里长期目标自己开的一轮、整理会话里记忆模块交的一批 `packages/memory/dream.js`）：空心菱形，主色 */
 .note-line.tone-module .note-mark { color: var(--accent); }
 /* 监视着的命令出了一批（核心 MN-1，W-1093）：空心的点，还在跑 */
 .note-line.tone-lines .note-mark { color: var(--accent); }

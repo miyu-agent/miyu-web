@@ -494,7 +494,8 @@
     "changed": "{to} に切り替えました：元のモデルでエラー",
     "model_replaced": "{from} がなくなったため {to} に戻しました",
     "workspace": "ワークスペース切り替え：{path}",
-    "default_workspace": "既定のワークスペース"
+    "default_workspace": "既定のワークスペース",
+    "continued": "自動で続けたターン"
   },
   "ago": {
     "now": "たった今",
