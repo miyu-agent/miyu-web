@@ -327,3 +327,33 @@ export function dependsOf(p) {
 export function requiredByOf(list, id) {
   return (Array.isArray(list) ? list : []).filter((p) => p?.package !== id && dependsOf(p).some((d) => d.id === id)).map((p) => p.package);
 }
+
+/**
+ * 两个版本号谁小：照数字一段段比（`0.1.10` 比 `0.1.9` 大），后面带字的（`-rc.1`）只比前面的数字。`a` 比 `b` 小交回 true。
+ * @param {string} a @param {string} b
+ */
+export function versionBelow(a, b) {
+  const parts = (/** @type {string} */ v) => String(v).split(/[^0-9]+/).filter(Boolean).map(Number);
+  const x = parts(a);
+  const y = parts(b);
+  for (let i = 0; i < Math.max(x.length, y.length); i++) {
+    const d = (x[i] ?? 0) - (y[i] ?? 0);
+    if (d) return d < 0;
+  }
+  return false;
+}
+
+/**
+ * 一个依赖在这台机器上怎样（2026-12-04 主人选的：详情里每个依赖标上本机的情况）。照软件源列表里那一项的 `installed`（装着的版本，没装是 `null`）：
+ * 这个软件还没装时，没装的依赖 `install`（会一起装）、装了但版本不够的 `upgrade`（会一起升，`to` 是软件源里的版本）；这个软件已经装着时，
+ * 那两种是 `missing`、`old`（装了却缺，软件包页写「缺少依赖」的那种）；够的都是 `ok`。
+ * @param {{id: string, min: string|null}} dep @param {any[]} list `package.search` 的 `packages` @param {boolean} mine 这个软件自己装着
+ * @returns {{state: 'ok'|'install'|'upgrade'|'missing'|'old', have?: string, to?: string}}
+ */
+export function dependState(dep, list, mine) {
+  const q = (Array.isArray(list) ? list : []).find((p) => p?.package === dep.id);
+  const have = typeof q?.installed === 'string' ? q.installed : null;
+  if (have == null) return { state: mine ? 'missing' : 'install' };
+  if (dep.min && have && versionBelow(have, dep.min)) return mine ? { state: 'old', have } : { state: 'upgrade', have, to: q?.version ?? dep.min };
+  return { state: 'ok' };
+}

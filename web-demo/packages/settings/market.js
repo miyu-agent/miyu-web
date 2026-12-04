@@ -8,10 +8,11 @@ import { leave } from '../../src/lib/motion.js';
 import { bytes, short } from '../../src/lib/format.js';
 import { pkgFace } from './logos.js';
 import { hostedByDriver, infoHosted } from '../../src/lib/packages.js';
-import { STATUS_FILTERS, QUICK_KINDS, SORTS, shownOf, sortedBy, sortsAvailable, actionOf, faceOf, needsLook, hasProgram, providesLine, percentOf, capabilityRows, newCapabilities, conflictsOf, toolRows, approveOf, accessTags, marksOf, upgradeIds, dependsOf, requiredByOf } from './market-model.js';
+import { STATUS_FILTERS, QUICK_KINDS, SORTS, shownOf, sortedBy, sortsAvailable, actionOf, faceOf, needsLook, hasProgram, providesLine, percentOf, capabilityRows, newCapabilities, conflictsOf, toolRows, approveOf, accessTags, marksOf, upgradeIds, dependsOf, requiredByOf, dependState } from './market-model.js';
 import { confirmIn } from './confirm.js';
 import { Downloads } from './downloads.js';
 import { barLabel, downloadsEntry } from './downloads-view.js';
+import { packageNames } from './model.js';
 
 /** 搜索框停多久再筛（边打边筛；输入法选字时不筛） */
 const TYPE_MS = 120;
@@ -393,7 +394,8 @@ function problemText(dialog, err) {
   const t = (/** @type {string} */ k, /** @type {any} */ f) => dialog.ctx.text(k, f);
   switch (err?.reason) {
     case 'unknown_package': return t('market.bad.unknown');
-    case 'depends_missing': return t('market.bad.depends', { names: (err.data?.missing ?? []).join('、') });
+    // 缺的写名字和要的版本（「语音输入 >=0.2.0」），不写清单原样的编号（2026-12-04 主人选的）
+    case 'depends_missing': return t('market.bad.depends', { names: packageNames(stateOf(dialog).list, err.data?.missing ?? []).join('、') });
     case 'wrong_target': return t('market.bad.target');
     case 'download_failed': return `${t('market.bad.download')}：${err.data?.why ?? ''}`;
     case 'package_conflict': return conflictText(dialog, err);
@@ -502,16 +504,21 @@ function upgradeEach(dialog, preview) {
 
 /**
  * 「依赖」「被依赖」那一行右边：一个软件一个名字，带版本下限的接「≥ 版本」；软件源里有的能点、点进它的详情，没有的只写编号。
- * @param {any} dialog @param {{id: string, min: string|null}[]} list
+ * 依赖那一行（`of` 是这个软件）名字后面接本机的情况（`dependState`）：够的「已安装」，会一起装、一起升的照实写，装着却缺的警示色。
+ * @param {any} dialog @param {{id: string, min: string|null}[]} list @param {any} [of]
  */
-function dependsValue(dialog, list) {
+function dependsValue(dialog, list, of = null) {
   const m = stateOf(dialog);
   const t = (/** @type {string} */ k, /** @type {any} */ f) => dialog.ctx.text(k, f);
   const one = (/** @type {{id: string, min: string|null}} */ d) => {
     const text = d.min ? t('market.depends_min', { name: nameOf(m, d.id), version: d.min }) : nameOf(m, d.id);
-    return m.list.some((p) => p.package === d.id)
+    const name = m.list.some((p) => p.package === d.id)
       ? h('button.mk-link.mk-dep', { type: 'button', onclick: () => openDetail(dialog, d.id) }, text)
       : h('code', text);
+    if (!of) return name;
+    const st = dependState(d, m.list, typeof of.installed === 'string');
+    const warn = st.state === 'missing' || st.state === 'old';
+    return h('span.mk-dep-row', name, h(`span.mk-dep-state${warn ? '.is-warn' : ''}`, t(`market.dep.${st.state}`, { have: st.have ?? '', to: st.to ?? '', min: d.min ?? '' })));
   };
   return h('div.mk-with', list.map(one));
 }
@@ -567,8 +574,8 @@ function detailPage(dialog, id) {
       got?.origin ? line(t('market.origin'), h('a.mk-link', { href: /^https?:\/\//.test(got.origin) ? got.origin : `https://${got.origin}`, target: '_blank', rel: 'noopener noreferrer' }, h('code', got.origin), icon('external-link'))) : null,
       line(t('market.includes'), providesLine(got?.provides ?? p.provides, names) || t('market.nothing')),
       // 依赖、被依赖（2026-12-04 主人：语音助手依赖朗读、语音输入，详情里看不出来）：名字能点，点进那个软件的详情
-      ...[[t('market.depends'), dependsOf(p)], [t('market.required_by'), requiredByOf(m.list, id).map((x) => ({ id: x, min: null }))]]
-        .map(([label, list]) => (list.length ? line(/** @type {string} */ (label), dependsValue(dialog, /** @type {any} */ (list))) : null)),
+      ...[[t('market.depends'), dependsOf(p), true], [t('market.required_by'), requiredByOf(m.list, id).map((x) => ({ id: x, min: null })), false]]
+        .map(([label, list, states]) => (/** @type {any[]} */ (list).length ? line(/** @type {string} */ (label), dependsValue(dialog, /** @type {any} */ (list), states ? p : null)) : null)),
       ...hostedSlot(),
       // 许可证（核心 PV-3，W-1172：清单可选的 SPDX 短串，没写的不出这一行）
       typeof (got?.license ?? p.license) === 'string' && (got?.license ?? p.license) ? line(t('market.license'), h('code', got?.license ?? p.license)) : null,

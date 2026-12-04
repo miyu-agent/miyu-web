@@ -243,3 +243,18 @@ test('依赖、被依赖（2026-12-04 主人：语音助手依赖朗读、语音
   assert.deepEqual(requiredByOf(list, 'read-aloud'), ['voice', 'other']);
   assert.deepEqual(requiredByOf(list, 'voice'), []);
 });
+
+test('依赖在本机的情况（2026-12-04 主人选的）：没装、版本不够、够的，照这个软件装没装分开说', async () => {
+  const { dependState, versionBelow } = await import('../../packages/settings/market-model.js');
+  assert.equal(versionBelow('0.1.9', '0.1.10'), true, '照数字一段段比');
+  assert.equal(versionBelow('0.2.0', '0.2.0'), false);
+  assert.equal(versionBelow('1.0', '0.9.9'), false);
+  const list = [{ package: 'say', installed: '0.1.4', version: '0.1.4' }, { package: 'input', installed: '0.1.0', version: '0.2.1' }, { package: 'gone', installed: null, version: '1.0.0' }];
+  assert.deepEqual(dependState({ id: 'say', min: null }, list, false), { state: 'ok' });
+  assert.deepEqual(dependState({ id: 'gone', min: null }, list, false), { state: 'install' });
+  assert.deepEqual(dependState({ id: 'input', min: '0.2.0' }, list, false), { state: 'upgrade', have: '0.1.0', to: '0.2.1' });
+  assert.deepEqual(dependState({ id: 'input', min: '0.1.0' }, list, false), { state: 'ok' }, '够下限的不升');
+  assert.deepEqual(dependState({ id: 'gone', min: null }, list, true), { state: 'missing' }, '自己装着、依赖没装：缺');
+  assert.deepEqual(dependState({ id: 'input', min: '0.2.0' }, list, true), { state: 'old', have: '0.1.0' });
+  assert.deepEqual(dependState({ id: 'nowhere', min: null }, list, false), { state: 'install' }, '软件源里没有的当没装');
+});

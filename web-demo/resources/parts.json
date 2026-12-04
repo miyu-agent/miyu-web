@@ -6599,6 +6599,18 @@
       ".mk-dep"
     ]
   },
+  "mk.dep-row": {
+    "zh": "软件详情：依赖的一项（名字和本机的情况）",
+    "select": [
+      ".mk-dep-row"
+    ]
+  },
+  "mk.dep-state": {
+    "zh": "软件详情：依赖在本机的情况",
+    "select": [
+      ".mk-dep-state"
+    ]
+  },
   "setup.feature-by": {
     "zh": "人格、预设、工作区：feature by",
     "select": [
