@@ -102,6 +102,8 @@ export class SessionsPage {
     this.view = view === 'projects' && this.on.projects().supported ? 'projects' : 'sessions';
     this.projectId = null;
     show(this.el);
+    // 左上角那一条照它藏（`styles/chat.css`）：不用 `.stage:has(> .sessions-page…)`，每插一个节点都要重算（内存审计 W-2）
+    this.el.parentElement?.classList.add('is-sessions');
     document.addEventListener('keydown', this.onKey);
     this.draw();
     this.el.scrollTop = 0;
@@ -127,6 +129,7 @@ export class SessionsPage {
   close() {
     document.removeEventListener('keydown', this.onKey);
     if (this.isOpen()) hide(this.el);
+    this.el.parentElement?.classList.remove('is-sessions');
     this.on.page?.(null);
   }
 

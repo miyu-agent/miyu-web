@@ -7,6 +7,7 @@
 
 import { Guide } from './guide.js';
 import { STEP_KEY, DONE_KEY } from './screens.js';
+import { markWelcome } from './mark.js';
 
 /** @param {any} ctx */
 export function apply(ctx) {
@@ -18,6 +19,7 @@ export function apply(ctx) {
     className: 'wl-cover',
     style: 'position: fixed; z-index: 37; inset: 0; background: var(--surface, #faf9f7); transition: opacity 0.2s ease',
   }));
+  markWelcome();
   // 吉祥物先藏着：盖着底色、还没定站哪时不在输入框上露一下（引导给了它舞台、或者揭掉底色时放开）
   document.body.dataset.mascot = 'hold';
   const release = () => {
@@ -27,9 +29,16 @@ export function apply(ctx) {
   const uncover = (fade = !done) => {
     release();
     if (!cover.isConnected) return;
-    if (!fade) return cover.remove();
+    if (!fade) {
+      cover.remove();
+      markWelcome();
+      return;
+    }
     cover.style.opacity = '0';
-    setTimeout(() => cover.remove(), 220);
+    setTimeout(() => {
+      cover.remove();
+      markWelcome();
+    }, 220);
   };
   const start = async () => {
     let got;

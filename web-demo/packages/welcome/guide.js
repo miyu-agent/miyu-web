@@ -8,6 +8,7 @@ import { reduced } from '../../src/lib/motion.js';
 import { helloScreen, languageScreen, profileScreen, embedScreen, embedState, doneScreen, STEP_KEY, DONE_KEY, pixel } from './screens.js';
 import { twinkle } from './twinkle.js';
 import { lanScreen, lanState } from './lan.js';
+import { markWelcome } from './mark.js';
 
 /** 步子的先后；`back` 是上一步回到哪 */
 const BACK = /** @type {Record<string, string|null>} */ ({ hello: null, language: 'hello', model: 'language', persona: 'model', theme: 'persona', profile: 'theme', preset: 'profile', embed: 'preset', lan: 'embed', done: 'lan' });
@@ -159,6 +160,7 @@ export class Guide {
   /** 盖上，从 `step` 开始。 @param {string} step */
   open(step) {
     document.body.append(this.layer);
+    markWelcome();
     // 一闪一闪的计时器只给像素关卡：黑白剪影不闪（第 2a 条）
     if (pixel()) this.stopTwinkle = twinkle(this.layer, this.stars, { reduced: reduced() });
     this.layer.addEventListener('keydown', this.onKey);
@@ -199,7 +201,10 @@ export class Guide {
     this.unmountRows = null;
     this.layer.classList.add('is-leaving');
     this.uncover();
-    const gone = () => this.layer.remove();
+    const gone = () => {
+      this.layer.remove();
+      markWelcome();
+    };
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) gone();
     else this.layer.addEventListener('animationend', gone, { once: true });
   }

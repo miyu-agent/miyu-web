@@ -50,7 +50,8 @@ export class PromptRail {
     this.waitTimer = 0;
     /** @type {Listed[]} */
     this.prompts = [];
-    this.drawn = '';
+    /** @type {string[]} 画着的句子（序号和字）：变了的那一截才重画 */
+    this.drawnKeys = [];
     this.shownSig = '';
     this.current = -1;
     this.closeTimer = 0;
@@ -160,16 +161,20 @@ export class PromptRail {
     const hide = (session != null && this.waiting === session) || this.prompts.length < this.config.min_prompts;
     // 没变的不写（回答时每来一段字都叫到这里）
     if (this.el.hidden !== hide) this.el.hidden = hide;
-    const sig = JSON.stringify(this.prompts.map((p) => [p.seq, p.text]));
-    if (sig !== this.drawn) {
-      this.drawn = sig;
+    const keys = this.prompts.map((p) => `${p.seq}\u0000${p.text}`);
+    const same = sharedHead(this.drawnKeys, keys);
+    if (same !== keys.length || same !== this.drawnKeys.length) {
+      // 只换变了的那一截：前面一样的按钮留着，后面的拿掉、照新的补上（一轮里句子变三次，原来每次整条重建，几百句的会话一轮要插几千个
+      // 按钮、每插一个都让整份文档重算样式，内存审计 W-2）
+      this.drawnKeys = keys;
       // 亮哪一条先算好、插进去以前就标上：插进去以后再量正文的位置会先照没亮的样子排一次，再标就从短变长地动一下
       // （2026-11-06 项目主人：切换之后亮的那条先短后变长）
       const now = this.el.hidden ? -1 : this.viewing();
-      const lines = this.prompts.map((p, i) => h(`button.rail-line${i === now ? '.is-current' : ''}`, { type: 'button', 'aria-label': p.text, 'aria-haspopup': 'menu', onclick: () => this.pin() }));
-      const items = this.prompts.map((p, i) => h(`button.rail-item${i === now ? '.is-current' : ''}`, { type: 'button', role: 'menuitem', title: p.text, onclick: () => this.jump(p.seq) }, oneLine(p.text)));
-      this.lines.replaceChildren(...lines);
-      this.list.replaceChildren(...items);
+      while (this.lines.children.length > same) this.lines.lastChild?.remove();
+      while (this.list.children.length > same) this.list.lastChild?.remove();
+      const fresh = this.prompts.slice(same);
+      this.lines.append(...fresh.map((p, k) => h(`button.rail-line${same + k === now ? '.is-current' : ''}`, { type: 'button', 'aria-label': p.text, 'aria-haspopup': 'menu', onclick: () => this.pin() })));
+      this.list.append(...fresh.map((p, k) => h(`button.rail-item${same + k === now ? '.is-current' : ''}`, { type: 'button', role: 'menuitem', title: p.text, onclick: () => this.jump(p.seq) }, oneLine(p.text))));
       this.current = -1;
       if (now >= 0) this.light(now);
     }
@@ -290,6 +295,16 @@ export class PromptRail {
 }
 
 /** 浮层里一行：换行压成空格，放不下的由 CSS 截掉加 `…`。 */
+/**
+ * 两份句子开头一样的有几句：跳转栏只重画后面那一截。
+ * @param {string[]} a @param {string[]} b
+ */
+export function sharedHead(a, b) {
+  let n = 0;
+  while (n < a.length && n < b.length && a[n] === b[n]) n++;
+  return n;
+}
+
 function oneLine(text) {
   return text.replace(/\s+/g, ' ').trim();
 }

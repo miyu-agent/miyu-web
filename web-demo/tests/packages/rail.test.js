@@ -95,3 +95,11 @@ test('横线的点击交给 pin，不交给 jump', () => {
   const line = src.split('\n').find((l) => l.includes("button.rail-line"));
   assert.ok(line?.includes('onclick: () => this.pin()'), line);
 });
+
+test('跳转栏只重画变了的尾巴（内存审计 W-2）：开头一样的句子数', async () => {
+  const { sharedHead } = await import('../../packages/rail/rail.js');
+  assert.equal(sharedHead(['a', 'b'], ['a', 'b', 'c']), 2, '新来一句只补一句');
+  assert.equal(sharedHead(['a', 'b'], ['a', 'x']), 1, '最后一句改了只换它');
+  assert.equal(sharedHead([], ['a']), 0);
+  assert.equal(sharedHead(['a', 'b'], ['a', 'b']), 2, '没变的不动');
+});
