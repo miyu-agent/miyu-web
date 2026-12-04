@@ -1,6 +1,6 @@
 // @ts-check
 //! 输入框右上方的循环标记（挂载位 `composer.above`，蓝图 `web.md`「定时任务」第 2b 条；2026-11-14 主人：照终端 `loop_tag.rs` 补上）：
-//! 看着的会话挂着循环时，和运行状态行、长期目标共用紧挨着框的那一行，靠右、有长期目标时排在它左边（`.dock-beside`，`styles/dock.css`），
+//! 看着的会话挂着循环时，和运行状态行共用紧挨着框的那一行，靠右（`.dock-beside`，`styles/dock.css`），
 //! 写「(时钟) 13:07」、「已暂停」，还没定下一次的只画图标。点它开这个循环的详情（`detail.js`）。放不下时先只画图标，再放不下不画。
 
 import { h, icon } from '../../src/lib/dom.js';
@@ -10,7 +10,7 @@ import { openDetail } from './detail.js';
 
 /**
  * @param {any} ctx `schedules` 包的 ctx @param {import('./store.js').ScheduleStore} store
- * @param {() => string|null} session 看着的会话；看着子会话的是 `null`（同终端、同长期目标，不写）
+ * @param {() => string|null} session 看着的会话；看着子会话的是 `null`（同终端，不写）
  * @param {(fn: () => void) => () => void} onSessionChange 看着的会话换了叫
  * @returns {{el: HTMLElement, dispose: () => void}}
  */

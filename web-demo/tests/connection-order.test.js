@@ -35,8 +35,8 @@ test('两个请求的回应倒着到：各照各的 id 交；对不上 id 的回
   const b = conn.request('command.run', { session: 's1', command: 'loop' });
   const [ia, ib] = sent.map((l) => JSON.parse(l).id);
   frame({ jsonrpc: '2.0', id: 'web-somebody-else-1', result: { said: '别人的' } });
-  frame({ jsonrpc: '2.0', id: ib, result: { said: '无长期目标。' } });
+  frame({ jsonrpc: '2.0', id: ib, result: { said: '这个会话没有循环。' } });
   frame({ jsonrpc: '2.0', id: ia, result: { cwd: '/w' } });
-  assert.deepEqual(await b, { said: '无长期目标。' });
+  assert.deepEqual(await b, { said: '这个会话没有循环。' });
   assert.deepEqual(await a, { cwd: '/w' });
 });

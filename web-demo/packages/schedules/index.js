@@ -18,7 +18,7 @@ export function apply(ctx) {
   /** 主区正在看的会话；卡片列的是它这一串最上面那个（同右侧边栏别的卡） @type {string|null} */
   let current = ctx.chat?.current?.() ?? null;
   const top = () => (current ? ctx.chat?.topOf?.(current) ?? current : null);
-  /** 输入框上面那一截看的会话：看着子会话时不写（同终端、同长期目标） */
+  /** 输入框上面那一截看的会话：看着子会话时不写（同终端） */
   const own = () => (current && top() === current ? current : null);
   /** @type {Set<() => void>} */
   const watchers = new Set();

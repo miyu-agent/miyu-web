@@ -14,7 +14,7 @@
   --list-gap: 6px;
 }
 
-/* 紧挨着框的那一行（挂进 composer.above、带 .dock-lane 的）：运行状态行靠左、长期目标靠右，叠在同一格里共用一行，高照高的那个；
+/* 紧挨着框的那一行（挂进 composer.above、带 .dock-lane 的）：运行状态行靠左、循环的下次靠右，共用一行，高照高的那个；
    别的（待办）照先后排在它上面。99 只是「排在最后一行」：中间没东西的行高是 0 */
 .dock-above { display: grid; grid-template-columns: minmax(0, 1fr); }
 .dock-above > * { grid-column: 1 / -1; }
