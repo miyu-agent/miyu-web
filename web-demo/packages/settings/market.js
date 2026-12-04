@@ -8,7 +8,7 @@ import { leave } from '../../src/lib/motion.js';
 import { bytes, short } from '../../src/lib/format.js';
 import { pkgFace } from './logos.js';
 import { hostedByDriver, infoHosted } from '../../src/lib/packages.js';
-import { STATUS_FILTERS, QUICK_KINDS, SORTS, shownOf, sortedBy, sortsAvailable, actionOf, faceOf, needsLook, hasProgram, providesLine, percentOf, capabilityRows, newCapabilities, conflictsOf, toolRows, approveOf, accessTags, marksOf } from './market-model.js';
+import { STATUS_FILTERS, QUICK_KINDS, SORTS, shownOf, sortedBy, sortsAvailable, actionOf, faceOf, needsLook, hasProgram, providesLine, percentOf, capabilityRows, newCapabilities, conflictsOf, toolRows, approveOf, accessTags, marksOf, upgradeIds } from './market-model.js';
 import { confirmIn } from './confirm.js';
 import { Downloads } from './downloads.js';
 import { barLabel, downloadsEntry } from './downloads-view.js';
@@ -349,14 +349,13 @@ async function install(dialog, p, fromDetail) {
 }
 
 /**
- * 升级：几个编号（全部的是 `null`）；`approve` 是一起批的能力（人看过了的才有，W-1109）。
- * @param {any} dialog @param {string[]|null} ids @param {Record<string, string[]>|null} [approve]
+ * 升级一个软件（全部升级也是一个个排，`upgradeEach`）；`approve` 是一起批的能力（人看过了的才有，W-1109）。
+ * @param {any} dialog @param {string[]} ids @param {Record<string, string[]>|null} [approve]
  */
 async function upgrade(dialog, ids, approve = null) {
-  const busy = ids?.[0] ?? '*';
-  const name = ids?.length === 1 ? nameOf(stateOf(dialog), ids[0]) : dialog.ctx.text('downloads.all_upgrades');
-  const params = { ...(ids ? { packages: ids } : {}), ...(approve ? { approve } : {}) };
-  run(dialog, busy, 'upgrade', name, () => dialog.ctx.core.request('package.upgrade', params), (got) => {
+  const name = nameOf(stateOf(dialog), ids[0]);
+  const params = { packages: ids, ...(approve ? { approve } : {}) };
+  run(dialog, ids[0], 'upgrade', name, () => dialog.ctx.core.request('package.upgrade', params), (got) => {
     const n = (got?.upgraded ?? []).length;
     dialog.toast(dialog.ctx.text('market.upgraded', { n }));
   });
@@ -434,7 +433,7 @@ function upgradeExtras(dialog) {
   const m = stateOf(dialog);
   const up = m.up ?? {};
   const all = (up.upgrades ?? []).length
-    ? h('div.mk-upall', h('button.set-btn.is-primary', { type: 'button', disabled: !!dlOf(dialog).status('*'), onclick: () => confirmAll(dialog) }, t('market.upgrade_all')))
+    ? h('div.mk-upall', h('button.set-btn.is-primary', { type: 'button', disabled: (up.upgrades ?? []).every((/** @type {any} */ u) => !!dlOf(dialog).status(u.package)), onclick: () => confirmAll(dialog) }, t('market.upgrade_all')))
     : null;
   const why = [
     ...(up.moved ?? []).map((/** @type {any} */ x) => t('market.skip.moved', { name: nameOf(m, x.package) })),
@@ -486,9 +485,19 @@ async function confirmAll(dialog) {
       h('p.mk-ask-size', t('market.download', { size: bytes(got?.download ?? 0) })),
       h('div.mk-ask-foot',
         h('button.set-btn', { type: 'button', onclick: close }, t('market.cancel')),
-        h('button.set-btn.is-primary', { type: 'button', onclick: () => { close(); upgrade(dialog, null, approveOf(got)); } }, t('market.upgrade_all')))));
+        h('button.set-btn.is-primary', { type: 'button', onclick: () => { close(); upgradeEach(dialog, got); } }, t('market.upgrade_all')))));
   layer.addEventListener('set-dismiss', close);
   dialog.panel.append(layer);
+}
+
+/**
+ * 确认了全部升级：一个软件排一件进下载队列，下载窗里一行一个（名字、进度、成没成；2026-12-04 主人：原来只有一行「全部升级」，看不出升了哪些）。
+ * 每件都带整份预览拼的批准：不是这一件的编号核心不管（`package.upgrade` 的 `approve`）；一起升的依赖由带它的那一件顺带升。
+ * 已经在队里的不再排。 @param {any} dialog @param {any} preview `package.upgrade {preview: true}` 的回应
+ */
+function upgradeEach(dialog, preview) {
+  const approve = approveOf(preview);
+  for (const id of upgradeIds(preview, (/** @type {string} */ x) => !!dlOf(dialog).status(x))) upgrade(dialog, [id], approve);
 }
 
 /** 点进详情（同软件包的信息页，滑进来） @param {any} dialog @param {string} id */

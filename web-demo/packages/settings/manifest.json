@@ -642,8 +642,7 @@
         "failed": "没有成功：{why}",
         "clear": "清除已完成",
         "close": "关闭",
-        "empty": "没有正在下载的软件",
-        "all_upgrades": "全部升级"
+        "empty": "没有正在下载的软件"
       },
       "market": {
         "access": {"connection": "接入平台", "program": "带程序", "mcp": "MCP", "skills": "技能", "scripts": "脚本", "theme": "外观", "mascot": "吉祥物", "ui": "界面", "personas": "人格"},
@@ -1298,8 +1297,7 @@
         "failed": "Failed: {why}",
         "clear": "Clear finished",
         "close": "Close",
-        "empty": "Nothing is downloading",
-        "all_upgrades": "All upgrades"
+        "empty": "Nothing is downloading"
       },
       "market": {
         "access": {"connection": "Platform", "program": "Program", "mcp": "MCP", "skills": "Skills", "scripts": "Scripts", "theme": "Look", "mascot": "Mascot", "ui": "Interface", "personas": "Personas"},
@@ -1954,8 +1952,7 @@
         "failed": "失敗しました：{why}",
         "clear": "完了したものを消す",
         "close": "閉じる",
-        "empty": "ダウンロード中のソフトウェアはありません",
-        "all_upgrades": "すべてのアップグレード"
+        "empty": "ダウンロード中のソフトウェアはありません"
       },
       "market": {
         "access": {"connection": "接続", "program": "プログラム", "mcp": "MCP", "skills": "スキル", "scripts": "スクリプト", "theme": "外観", "mascot": "マスコット", "ui": "画面", "personas": "人格"},

@@ -290,3 +290,18 @@ export function conflictsOf(conflicts) {
     return [];
   });
 }
+
+/**
+ * 全部升级要排进下载队列的几件：预览里列的每个软件一件，照预览的先后；同一个编号只排一次，已经在队里（`busy`）的不排。
+ * @param {any} preview `package.upgrade {preview: true}` 的回应 @param {(id: string) => boolean} busy
+ * @returns {string[]}
+ */
+export function upgradeIds(preview, busy) {
+  /** @type {string[]} */
+  const out = [];
+  for (const u of Array.isArray(preview?.upgrades) ? preview.upgrades : []) {
+    const id = u?.package;
+    if (typeof id === 'string' && id && !busy(id) && !out.includes(id)) out.push(id);
+  }
+  return out;
+}

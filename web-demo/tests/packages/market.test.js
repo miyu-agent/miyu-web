@@ -225,3 +225,11 @@ test('核心照搜索词搜出来的不再照当前语言的字筛一遍（2026-
   assert.equal(got.counts.all, 1);
   assert.equal(shownOf([say], { ...view, filter: 'installed' }, new Set(), true).list.length, 0, '状态筛选照旧');
 });
+
+test('全部升级一个软件排一件（2026-12-04 主人：下载窗里原来只有一行「全部升级」）：照预览的先后，同一个只排一次，在队里的不排', async () => {
+  const { upgradeIds } = await import('../../packages/settings/market-model.js');
+  const preview = { upgrades: [{ package: 'weather' }, { package: 'memes' }, { package: 'weather' }, { package: 'voice' }], with: [{ package: 'dep' }] };
+  assert.deepEqual(upgradeIds(preview, () => false), ['weather', 'memes', 'voice'], '依赖不另排，由带它的那一件顺带升');
+  assert.deepEqual(upgradeIds(preview, (id) => id === 'memes'), ['weather', 'voice']);
+  assert.deepEqual(upgradeIds(null, () => false), []);
+});
