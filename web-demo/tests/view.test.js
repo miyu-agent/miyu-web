@@ -73,3 +73,19 @@ test('往前翻：拼在前面，照 id 去重，记下新的 first', () => {
   assert.equal(log.more, false);
   assert.equal(log.first, 1);
 });
+
+test('放掉最老的几轮（内存审计 W-1）：多过 keep + slack 才放，只留最新的 keep 轮；first 换成留下的最小序号、more 记成还有', () => {
+  const log = new ViewLog();
+  /** 第 n 轮：你说的话（序号 10n）、她的回答（10n+2），轮号是 turn.started 的序号（10n+1） */
+  const turn = (/** @type {number} */ n) => [{ id: `m${10 * n}`, kind: 'user', turn: 10 * n + 1 }, { id: `b${10 * n + 2}.0`, kind: 'reply', turn: 10 * n + 1 }];
+  log.reset({ entries: [{ id: 'n5', kind: 'notice' }, ...[1, 2, 3, 4, 5].flatMap(turn)], more: false, first: 5 });
+  assert.equal(log.trim(2, 3), false, '5 轮不多过 2 + 3，不放');
+  assert.equal(log.list.length, 11);
+  log.reset({ entries: [{ id: 'n5', kind: 'notice' }, ...[1, 2, 3, 4, 5, 6].flatMap(turn)], more: false, first: 5 });
+  assert.equal(log.trim(2, 3), true);
+  assert.deepEqual(log.list.map((e) => e.id), ['m50', 'b52.0', 'm60', 'b62.0'], '只留最新两轮，前面没有轮号的提示也放掉');
+  assert.equal(log.first, 50, '往前翻从留下的最小序号往前');
+  assert.equal(log.more, true);
+  assert.equal(log.trim(2, 3), false, '放过以后不再放');
+  assert.equal(log.trim(0, 0), false, 'keep 不到 1 不放');
+});

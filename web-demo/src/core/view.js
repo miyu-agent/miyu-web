@@ -4,6 +4,8 @@
 //! （`reply`、`thought` 接 `text`，`tool` 接 `args`）、`view.hidden` 藏起或显示回来、`view.remove` 拿掉、`view.status` 整份换。
 //! 往前翻的一页拼在前面，照 `id` 去重。纯的：不碰连接，交回改没改。条目换了就是一个新对象（画的时候照对象比）。
 
+import { seqOf } from '../lib/seq.js';
+
 /** 视图流的几种推送 */
 export const VIEW_PUSHES = new Set(['view.add', 'view.update', 'view.append', 'view.hidden', 'view.remove', 'view.status']);
 
@@ -32,6 +34,29 @@ export class ViewLog {
     this.list = [...(page?.entries ?? []).filter((/** @type {any} */ e) => !have.has(e.id)), ...this.list];
     this.more = !!page?.more;
     this.first = page?.first ?? this.first;
+  }
+
+  /**
+   * 放掉最老的几轮（内存审计 W-1：长会话一直开着，每一轮都留在条目和页面里，400 轮约 650 MB）：手里的轮数多过 `keep + slack` 时只留最新
+   * 的 `keep` 轮，前面的条目都放掉；`first` 换成留下的条目里最小的序号、`more` 记成还有，往上翻时照分页（`view.page` 的 `before`）读回来，
+   * 不重也不漏。一次多放 `slack` 轮，不至于每来一轮就重排一次。交回放没放。
+   * @param {number} keep @param {number} slack
+   */
+  trim(keep, slack) {
+    /** @type {number[]} */
+    const turns = [];
+    for (const e of this.list) if (typeof e.turn === 'number' && turns.at(-1) !== e.turn && !turns.includes(e.turn)) turns.push(e.turn);
+    if (keep < 1 || turns.length <= keep + slack) return false;
+    const cut = new Set(turns.slice(-keep));
+    const from = this.list.findIndex((e) => cut.has(e.turn));
+    if (from <= 0) return false;
+    const kept = this.list.slice(from);
+    const seqs = kept.map((e) => seqOf(e.id)).filter((n) => n > 0);
+    if (!seqs.length) return false;
+    this.list = kept;
+    this.first = Math.min(...seqs);
+    this.more = true;
+    return true;
   }
 
   /** @param {string} id */

@@ -11,6 +11,7 @@
 //! - `voice` 是她说出来的一段语音（核心 SD-1）：一个播放条，同她发的图（`media`）跟着她这一轮。
 //! - `hidden` 的不画；一轮在跑、这一轮还没有她的条目的，画三个球。
 
+import { seqOf } from '../lib/seq.js';
 import { res, t } from '../util/res.js';
 import { short, hitRate, seconds, hhmm } from './format.js';
 import { shownOf } from './artifacts.js';
@@ -30,8 +31,8 @@ export const levelName = (level) => (level == null ? null : level === 'full' ? '
  */
 export const levelOf = (p) => (p == null ? 'full' : p.read_only || p.level !== 'full' ? 'read_only' : 'full');
 
-/** 条目编号里的序号（`m12`、`e30` → 12、30；`b6.1` → 6）：排排着的话、回报的编号用。 @param {string} id */
-export const seqOf = (id) => Number.parseInt(String(id).replace(/^[a-z]+/, ''), 10) || 0;
+// 条目编号里的序号（`lib/seq.js`）：排排着的话、回报的编号用
+export { seqOf };
 
 /** `tool` 的状态：在写参数、在跑，别的都算做完了（`status` 是哪一种） */
 const RUNNING = new Set(['preparing', 'running']);

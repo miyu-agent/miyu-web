@@ -1471,6 +1471,12 @@ export class App {
     // 子会话的父会话照会话表（按页读时 `session.created` 可能还在没读的页里）
     const parent = this.current ? this.store.index.get(this.current)?.parent ?? null : null;
     const again = this.recapsAgain.get(this.current ?? '') ?? [];
+    // 跟着最新看、手里的轮数多过上限：最老的一批放掉，往上翻时照分页读回来（内存审计 W-1：长会话一直开着，每一轮都留在页面里，
+    // 400 轮约 650 MB、每轮出字越来越慢）。往上翻着看、正在读更早一页的不放
+    if (s && !s.older && this.chat.scroll.follow && s.view.trim(res.layout.keep_turns, res.layout.keep_slack)) {
+      s.first = s.view.first;
+      s.more = s.view.more;
+    }
     // 条目、会话状态换成正文（核心 9-8，蓝图「照条目画」）
     const view = withLocalRecaps(itemsOf(s?.view.list ?? [], s?.view.status ?? null, { parent, dream: !!this.dreamOf(this.current) }), again);
     // 导进来的只读存档（核心 SE-1 下，设计 58 第三节第 3 条，W-1094）：输入框换成一行「这是存档」，编辑、重做不出；换到别的会话就解开。
