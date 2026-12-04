@@ -233,3 +233,13 @@ test('全部升级一个软件排一件（2026-12-04 主人：下载窗里原来
   assert.deepEqual(upgradeIds(preview, (id) => id === 'memes'), ['weather', 'voice']);
   assert.deepEqual(upgradeIds(null, () => false), []);
 });
+
+test('依赖、被依赖（2026-12-04 主人：语音助手依赖朗读、语音输入，详情里看不出来）：拆开编号和版本下限，反查谁依赖它', async () => {
+  const { dependsOf, requiredByOf } = await import('../../packages/settings/market-model.js');
+  const voice = { package: 'voice', depends: ['read-aloud', 'voice-input>=0.2.0', 'read-aloud', ' 坏 的 '] };
+  assert.deepEqual(dependsOf(voice), [{ id: 'read-aloud', min: null }, { id: 'voice-input', min: '0.2.0' }], '重复的、写错的不要');
+  assert.deepEqual(dependsOf({}), []);
+  const list = [voice, { package: 'read-aloud', depends: [] }, { package: 'other', depends: ['read-aloud>=1.0'] }];
+  assert.deepEqual(requiredByOf(list, 'read-aloud'), ['voice', 'other']);
+  assert.deepEqual(requiredByOf(list, 'voice'), []);
+});

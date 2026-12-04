@@ -6593,6 +6593,12 @@
       ".mk-link"
     ]
   },
+  "mk.dep": {
+    "zh": "软件详情：依赖、被依赖里能点的名字",
+    "select": [
+      ".mk-dep"
+    ]
+  },
   "setup.feature-by": {
     "zh": "人格、预设、工作区：feature by",
     "select": [

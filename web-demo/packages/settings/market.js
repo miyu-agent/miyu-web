@@ -8,7 +8,7 @@ import { leave } from '../../src/lib/motion.js';
 import { bytes, short } from '../../src/lib/format.js';
 import { pkgFace } from './logos.js';
 import { hostedByDriver, infoHosted } from '../../src/lib/packages.js';
-import { STATUS_FILTERS, QUICK_KINDS, SORTS, shownOf, sortedBy, sortsAvailable, actionOf, faceOf, needsLook, hasProgram, providesLine, percentOf, capabilityRows, newCapabilities, conflictsOf, toolRows, approveOf, accessTags, marksOf, upgradeIds } from './market-model.js';
+import { STATUS_FILTERS, QUICK_KINDS, SORTS, shownOf, sortedBy, sortsAvailable, actionOf, faceOf, needsLook, hasProgram, providesLine, percentOf, capabilityRows, newCapabilities, conflictsOf, toolRows, approveOf, accessTags, marksOf, upgradeIds, dependsOf, requiredByOf } from './market-model.js';
 import { confirmIn } from './confirm.js';
 import { Downloads } from './downloads.js';
 import { barLabel, downloadsEntry } from './downloads-view.js';
@@ -500,6 +500,22 @@ function upgradeEach(dialog, preview) {
   for (const id of upgradeIds(preview, (/** @type {string} */ x) => !!dlOf(dialog).status(x))) upgrade(dialog, [id], approve);
 }
 
+/**
+ * 「依赖」「被依赖」那一行右边：一个软件一个名字，带版本下限的接「≥ 版本」；软件源里有的能点、点进它的详情，没有的只写编号。
+ * @param {any} dialog @param {{id: string, min: string|null}[]} list
+ */
+function dependsValue(dialog, list) {
+  const m = stateOf(dialog);
+  const t = (/** @type {string} */ k, /** @type {any} */ f) => dialog.ctx.text(k, f);
+  const one = (/** @type {{id: string, min: string|null}} */ d) => {
+    const text = d.min ? t('market.depends_min', { name: nameOf(m, d.id), version: d.min }) : nameOf(m, d.id);
+    return m.list.some((p) => p.package === d.id)
+      ? h('button.mk-link.mk-dep', { type: 'button', onclick: () => openDetail(dialog, d.id) }, text)
+      : h('code', text);
+  };
+  return h('div.mk-with', list.map(one));
+}
+
 /** 点进详情（同软件包的信息页，滑进来） @param {any} dialog @param {string} id */
 function openDetail(dialog, id) {
   const m = stateOf(dialog);
@@ -550,6 +566,9 @@ function detailPage(dialog, id) {
     const items = [
       got?.origin ? line(t('market.origin'), h('a.mk-link', { href: /^https?:\/\//.test(got.origin) ? got.origin : `https://${got.origin}`, target: '_blank', rel: 'noopener noreferrer' }, h('code', got.origin), icon('external-link'))) : null,
       line(t('market.includes'), providesLine(got?.provides ?? p.provides, names) || t('market.nothing')),
+      // 依赖、被依赖（2026-12-04 主人：语音助手依赖朗读、语音输入，详情里看不出来）：名字能点，点进那个软件的详情
+      ...[[t('market.depends'), dependsOf(p)], [t('market.required_by'), requiredByOf(m.list, id).map((x) => ({ id: x, min: null }))]]
+        .map(([label, list]) => (list.length ? line(/** @type {string} */ (label), dependsValue(dialog, /** @type {any} */ (list))) : null)),
       ...hostedSlot(),
       // 许可证（核心 PV-3，W-1172：清单可选的 SPDX 短串，没写的不出这一行）
       typeof (got?.license ?? p.license) === 'string' && (got?.license ?? p.license) ? line(t('market.license'), h('code', got?.license ?? p.license)) : null,

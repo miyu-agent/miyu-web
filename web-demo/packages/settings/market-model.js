@@ -305,3 +305,25 @@ export function upgradeIds(preview, busy) {
   }
   return out;
 }
+
+/**
+ * 一个软件依赖的几个（`package.search` 一项的 `depends`，照索引的原样：编号，或者带版本下限的 `编号>=版本`）：拆成编号和下限，写错的不要。
+ * @param {any} p @returns {{id: string, min: string|null}[]}
+ */
+export function dependsOf(p) {
+  /** @type {{id: string, min: string|null}[]} */
+  const out = [];
+  for (const d of Array.isArray(p?.depends) ? p.depends : []) {
+    const m = typeof d === 'string' ? /^\s*([^\s>=]+)\s*(?:>=\s*(\S+))?\s*$/.exec(d) : null;
+    if (m && !out.some((x) => x.id === m[1])) out.push({ id: m[1], min: m[2] ?? null });
+  }
+  return out;
+}
+
+/**
+ * 软件源里依赖它的（反查 `depends`）：照列表的先后交回编号。装没装都算，看得出装了它是给谁用的、卸了谁会用不了。
+ * @param {any[]} list `package.search` 的 `packages` @param {string} id @returns {string[]}
+ */
+export function requiredByOf(list, id) {
+  return (Array.isArray(list) ? list : []).filter((p) => p?.package !== id && dependsOf(p).some((d) => d.id === id)).map((p) => p.package);
+}
