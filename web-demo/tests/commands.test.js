@@ -5,7 +5,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { loadRes } from './support.js';
-import { typed, menuTyped, filter, find, read, Menu, keptAttachments, revertedEntries, talkAfterRefusal, refusalText, contextMin, baseName, dirName, compactLineArg, lineOutOfRange, pinnedLine } from '../src/model/commands.js';
+import { typed, menuTyped, filter, find, read, Menu, keptAttachments, revertedEntries, talkAfterRefusal, refusalText, contextMin, baseName, dirName, compactLineArg, lineOutOfRange, pinnedLine, undoQueued } from '../src/model/commands.js';
 
 const res = loadRes();
 const list = res.commands.commands;
@@ -378,4 +378,10 @@ test('提示里的回执（W-1211；2026-11-17 核心实测：长的回执被截
   assert.deepEqual(noticeShape(long.repeat(5), true), { wrap: true, span: 4 });
   assert.deepEqual(noticeShape(long, false), { wrap: false, span: 1 }, '不是整句的照旧一行截掉');
   assert.deepEqual(noticeShape('a\nb\nc', false), { wrap: true, span: 3 }, '好几行的照旧折行');
+});
+
+test('/undo 撤排着的：你发的里最新的那句，别处来的不撤（WD-2）', () => {
+  assert.equal(undoQueued([{ seq: 7, own: false }, { seq: 8, own: true }, { seq: 9, own: false }]), 8, '别处来的排在后面也撤你的');
+  assert.equal(undoQueued([{ seq: 7, own: false }]), null, '只有别处来的：撤上一轮');
+  assert.equal(undoQueued([]), null);
 });

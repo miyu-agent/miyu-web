@@ -310,3 +310,11 @@ export function noticeShape(text, whole) {
   const long = whole ? Math.ceil([...String(text)].length / 60) : 1;
   return { wrap: lines > 1 || whole, span: Math.min(4, Math.max(lines, long)) };
 }
+
+/**
+ * `/undo` 先撤排着的哪一句：你发的里最新的那句；别处来的不算、不撤（WD-2，照 LiteMiyu）。没有就是 `null`，撤上一轮。
+ * @param {{seq: number, own?: boolean}[]} queued @returns {number|null}
+ */
+export function undoQueued(queued) {
+  return queued.filter((q) => q.own !== false).at(-1)?.seq ?? null;
+}

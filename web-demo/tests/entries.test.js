@@ -375,3 +375,15 @@ test('权限级别只认 full：别的（以前的 workspace 也算）按只读�
   assert.equal(levelOf({ level: 'workspace', read_only: false }), 'read_only');
   assert.equal(levelOf(null), 'full');
 });
+
+test('排着的话记下是不是你发的：别处来的 own 是 false，你在别的头敲的命令算你的（WD-2）', () => {
+  const entries = [
+    ...turn3,
+    { id: 'm10', kind: 'user', text: '再来', turn: 4, at: AT },
+    { id: 'm11', kind: 'user', text: '我排着的', turn: 4, queued: true, at: AT },
+    { id: 'm12', kind: 'user', text: 'B 的话', turn: 4, queued: true, from: { kind: 'session', session: 'b' }, at: AT },
+    { id: 'm13', kind: 'user', text: '/loop 5m 看看', turn: 4, queued: true, command: 'loop', from: { kind: 'module', id: 'loop' }, at: AT },
+  ];
+  const got = itemsOf(entries, { state: 'running', since: AT, permission: { level: 'full' } });
+  assert.deepEqual(got.queued.map((q) => [q.text, q.own]), [['我排着的', true], ['B 的话', false], ['/loop 5m 看看', true]]);
+});

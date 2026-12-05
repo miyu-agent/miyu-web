@@ -91,7 +91,8 @@ export function itemsOf(entries, status, opts = {}) {
           break;
         }
         const item = userItem(typed ? { ...e, from: null } : e, jobs, opts);
-        if (e.queued) queued.push(item);
+        // 排着的记下是不是你发的：别处来的照样画在排着的那几行，但点不撤回、`/undo` 不撤它（WD-2，照 LiteMiyu）
+        if (e.queued) queued.push({ ...item, own: !e.from || typed });
         else items.push(item);
         break;
       }

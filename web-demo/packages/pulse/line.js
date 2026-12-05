@@ -13,7 +13,7 @@ import { clock } from '../../src/lib/format.js';
 import { Pulse, widest, dotCount, retryLine, ranMs } from './model.js';
 
 /**
- * @typedef {{id: string, start: number, beat: unknown, retry: {attempt: number, limit: number, message: string, failover?: boolean, due?: number}|null, queued: {seq: number, text: string}[], waiting?: string|null, waited?: number, waitingSince?: number|null}} PulseState
+ * @typedef {{id: string, start: number, beat: unknown, retry: {attempt: number, limit: number, message: string, failover?: boolean, due?: number}|null, queued: {seq: number, text: string, own?: boolean}[], waiting?: string|null, waited?: number, waitingSince?: number|null}} PulseState
  *   在跑的那一轮（会话加回合、开始的时刻）、这一轮出过的事的记号（`entriesBeat`）、在等的重试、排着的话（蓝图「排队的消息」）；`waiting` 是
  *   在等你确认、回答时写的那几个字（「等你回答」：静止的，不扫流光、不轮点、不写用时）；`waited`、`waitingSince`
  *   是核心会话状态的 `waited_ms`、`waiting_since`（等人的那几段不算用时，`ranMs`）
@@ -107,10 +107,10 @@ export class PulseLine {
     const queued = JSON.stringify(s.queued);
     if (queued !== this.drawnQueue) {
       this.drawnQueue = queued;
-      // 能撤回的：一行一个按钮，悬停铺一层淡底、行末露「撤回」（蓝图「排队的消息」第 4a 条，同终端）
+      // 能撤回的：一行一个按钮，悬停铺一层淡底、行末露「撤回」（蓝图「排队的消息」第 4a 条，同终端）；别处来的只画字（WD-2）
       this.queue.replaceChildren(...s.queued.map((q) => {
         const parts = [h('span.pulse-arrow', '↳ '), h('span.pulse-queued-text', q.text.replace(/\s+/g, ' ').trim())];
-        if (!this.withdraw) return h('div.pulse-queued', ...parts);
+        if (!this.withdraw || q.own === false) return h('div.pulse-queued', ...parts);
         return h('button.pulse-queued.is-withdrawable', { type: 'button', title: this.t('withdraw_tip'), onclick: () => this.withdraw?.(q.seq) },
           ...parts, h('span.pulse-withdraw', this.t('withdraw')));
       }));

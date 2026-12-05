@@ -12,7 +12,7 @@ import { h, replace } from './dom.js';
 import { show, hide } from '../lib/motion.js';
 import { res, t } from '../util/res.js';
 import { fitAbove } from './fit.js';
-import { Menu, keptAttachments, revertedEntries, talkAfterRefusal, refusalText, contextMin, nothingToTitle, renameArg, compactLineArg, lineOutOfRange, pinnedLine } from '../model/commands.js';
+import { Menu, keptAttachments, revertedEntries, talkAfterRefusal, refusalText, contextMin, nothingToTitle, renameArg, compactLineArg, lineOutOfRange, pinnedLine, undoQueued } from '../model/commands.js';
 import { short } from '../model/format.js';
 import { itemsOf, seqOf } from '../model/entries.js';
 import { copy } from '../markdown/build.js';
@@ -487,8 +487,9 @@ async function undo(app) {
   const session = opened(app);
   if (!session) return;
   // 有排着的（在回答时发的、还没被听到的）先撤排着的，一次一条、最新的先撤（核心 759bfcfa 的 `session.withdraw`，同终端）
-  if (app.queuedNow?.length) {
-    await withdrawQueued(app, session, null);
+  const seq = undoQueued(app.queuedNow ?? []);
+  if (seq != null) {
+    await withdrawQueued(app, session, seq);
     return;
   }
   await revertLatest(app, session);
