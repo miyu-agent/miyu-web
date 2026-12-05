@@ -6,7 +6,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { Pulse, widest, columns, dotCount, entriesBeat, statusRetry, localWords, retryLine, ranMs } from '../../packages/pulse/model.js';
+import { Pulse, dotCount, entriesBeat, statusRetry, localWords, retryLine, ranMs } from '../../packages/pulse/model.js';
 import { local } from '../../src/lib/text.js';
 
 /** 这个包的设置项的出厂值 */
@@ -93,13 +93,6 @@ test('点跟着流光轮换：一趟亮光轮一圈，一个点停 1 秒', () =>
   assert.equal(dotCount(sweep - 0.001, sweep, count), 3);
   assert.equal(dotCount(sweep + 0.01, sweep, count), 1);
   assert.equal(dotCount(5, 0, count), 1, '扫一趟是 0 秒的当没有');
-});
-
-test('最宽的词：中文一个字两格', () => {
-  assert.equal(columns('深度求索'), 8);
-  assert.equal(columns('ab'), 2);
-  assert.equal(widest(WORDS), '久一');
-  assert.equal(columns(widest(zh)), 8);
 });
 
 test('算一件事的只有这几样（照 TUI）：多了一条（开了新的一步、落了盘）、一条收全了、会话状态换了正在做的；接着写字不算', () => {

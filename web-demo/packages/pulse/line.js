@@ -3,14 +3,15 @@
 //! 从 `turn.started` 到 `turn.ended` 一直在；出来、收起照「动效」：高度从 0 长出来、收回去（`unfold`），收的时候字留着。
 //! 挑哪个词、点几个是 `model/pulse.js` 算的，这里只画。
 //!
-//! 一行：词和贴着的点一起被流光扫（CSS 的渐变加 `background-clip: text`，一趟 `layout.json` 的 `shimmer.sweep_seconds`；
-//! 换了词换一个节点，亮光从头扫）；点 `.`、`..`、`...` 跟着流光轮，没写满的格子占着地方不画，扫的长度不跳；后面垫一个看不见的
-//! 最宽的词，用时不左右跳；再是用时和重试。每 `pulse_tick_ms` 看一眼，字变了才动 DOM。
+//! 一行：词、贴着的点和用时一起被流光扫（CSS 的渐变加 `background-clip: text`，一趟 `layout.json` 的 `shimmer.sweep_seconds`；
+//! 换了词换一个节点，亮光从头扫）；点 `.`、`..`、`...` 跟着流光轮，没写满的格子占着地方不画，用时不跟着点跳；用时紧跟在点后面，
+//! 换了长短不一的词跟着挪（`tui.md` 第 3 条，2026-12-01 主人：原来照最宽的词留位置，时不时空一大段）；再是重试。
+//! 每 `pulse_tick_ms` 看一眼，字变了才动 DOM。
 
 import { h } from '../../src/lib/dom.js';
 import { unfold } from '../../src/lib/motion.js';
 import { clock } from '../../src/lib/format.js';
-import { Pulse, widest, dotCount, retryLine, ranMs } from './model.js';
+import { Pulse, dotCount, retryLine, ranMs } from './model.js';
 
 /**
  * @typedef {{id: string, start: number, beat: unknown, retry: {attempt: number, limit: number, message: string, failover?: boolean, due?: number}|null, queued: {seq: number, text: string, own?: boolean}[], waiting?: string|null, waited?: number, waitingSince?: number|null}} PulseState
@@ -35,7 +36,6 @@ export class PulseLine {
     this.timer = 0;
     /** 画着的那个词是什么时候换上的：变了换一个节点，流光从头扫。 */
     this.drawn = /** @type {number|null} */ (null);
-    const { dot_mark: mark, dot_count: count } = config;
     this.dots = h('span.pulse-dots');
     this.ghost = h('span.pulse-ghost');
     this.shine = h('span.pulse-shine');
@@ -50,8 +50,7 @@ export class PulseLine {
     },
     h('div.unfold-inner', h('div.pulse-body',
       h('div.pulse-row',
-        h('span.pulse-lead', h('span.pulse-sizer', { 'aria-hidden': 'true' }, widest(config.words) + mark.repeat(count)), this.shine),
-        this.clock, this.retry),
+        this.shine, this.retry),
       this.queue)));
     unfold(this.el, false);
   }
@@ -92,7 +91,7 @@ export class PulseLine {
     if (this.pulse.shown !== this.drawn) {
       this.drawn = this.pulse.shown;
       // 新的节点：CSS 的流光动画从头来
-      const shine = h('span.pulse-shine', word, this.dots, this.ghost);
+      const shine = h('span.pulse-shine', word, this.dots, this.ghost, this.clock);
       this.shine.replaceWith(shine);
       this.shine = shine;
     }

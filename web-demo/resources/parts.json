@@ -1147,12 +1147,6 @@
       ".pulse-arrow"
     ]
   },
-  "pulse.sizer": {
-    "zh": "运行状态行：量尺寸的",
-    "select": [
-      ".pulse-sizer"
-    ]
-  },
   "pulse.shine": {
     "zh": "一道亮光从左往右扫",
     "select": [

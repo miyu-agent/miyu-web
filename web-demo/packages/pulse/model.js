@@ -90,13 +90,6 @@ function poolOf(words, ran) {
   return tier?.words ?? [];
 }
 
-/** 占几格：中日韩的字、全角的两格，别的一格（和 TUI 的 `unicode-width` 对得上词库里的字）。 */
-export function columns(text) {
-  let n = 0;
-  for (const ch of text) n += /[ᄀ-ᅟ⺀-꓏가-힣豈-﫿︰-﹏＀-｠￠-￦]/u.test(ch) ? 2 : 1;
-  return n;
-}
-
 /**
  * 照界面语言挑词：每一档的词按语言写（`{zh: […], ja: […]}`，照 TUI 的 `pulse.json`），挑这一种的；个人改成只写一串的原样用
  * （蓝图 `web.md`「界面语言」）。
@@ -106,13 +99,6 @@ export function columns(text) {
  */
 export function localWords(words, pick) {
   return { ...words, tiers: words.tiers.map((t) => ({ ...t, words: pick(t.words) })) };
-}
-
-/** 词库里最宽的词：用时照它留位置，换了长短不一的词不左右跳（`tui.md` 第 2 条）。 */
-export function widest(words) {
-  let best = '';
-  for (const w of words.tiers.flatMap((t) => t.words)) if (columns(w) > columns(best)) best = w;
-  return best;
 }
 
 /**
