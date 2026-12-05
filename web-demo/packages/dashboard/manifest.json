@@ -208,7 +208,9 @@
       "shown": "展示文件",
       "shown_count": "{count} 个",
       "remove": "从右栏拿掉",
-      "remove_named": "从右栏拿掉 {name}"
+      "remove_named": "从右栏拿掉 {name}",
+      "trashed": "已删除",
+      "trashed_note": "这个文件删到了回收站"
     },
     "en": {
       "set": {
@@ -316,7 +318,9 @@
       "shown": "Shown files",
       "shown_count": "{count}",
       "remove": "Remove from sidebar",
-      "remove_named": "Remove {name} from sidebar"
+      "remove_named": "Remove {name} from sidebar",
+      "trashed": "Deleted",
+      "trashed_note": "This file was moved to the trash"
     },
     "ja": {
       "set": {
@@ -424,7 +428,9 @@
       "shown": "表示したファイル",
       "shown_count": "{count} 件",
       "remove": "サイドバーから外す",
-      "remove_named": "{name} をサイドバーから外す"
+      "remove_named": "{name} をサイドバーから外す",
+      "trashed": "削除済み",
+      "trashed_note": "このファイルはゴミ箱に移されました"
     }
   }
 }

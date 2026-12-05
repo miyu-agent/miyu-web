@@ -141,6 +141,10 @@
 /* 文件修改 */
 .dash-file { gap: calc(8px * var(--space)); height: 30px; }
 .dash-file.is-created .dash-kind { color: var(--online); }
+/* 删到回收站的（2026-12-06 主人）：名字划掉、暗着，右边写「已删除」 */
+.dash-file.is-trashed .dash-kind, .dash-kind.is-trashed { color: var(--danger); }
+.dash-file.is-trashed .dash-file-name { color: var(--text-soft); text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--text-soft) 60%, transparent); }
+.dash-lines.is-trashed { color: var(--text-faint); font-family: var(--font-ui); font-size: calc(12px * var(--text-scale)); }
 .dash-file-name { flex: none; max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dash-file-dir { min-width: 0; overflow: hidden; color: var(--text-faint); font-size: calc(11.5px * var(--text-scale)); text-overflow: ellipsis; white-space: nowrap; }
 .dash-lines { flex: none; margin-left: auto; font-family: var(--font-mono); font-size: calc(11.5px * var(--text-scale)); }

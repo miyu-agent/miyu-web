@@ -77,8 +77,8 @@ test('文件修改：做成了的、带 diff 的工具步按文件归在一起�
     { kind: 'tool', call: 'c7', state: 'ok', name: 'shell', args: '{"command":"sed -i x"}' },
   ];
   assert.deepEqual(fileChanges(entries), [
-    { path: '/w/a.js', added: 5, removed: 3, calls: ['c1', 'c3'], created: false },
-    { path: '/w/b.js', added: 5, removed: 0, calls: ['c2'], created: true },
+    { path: '/w/a.js', added: 5, removed: 3, calls: ['c1', 'c3'], created: false, trashed: false },
+    { path: '/w/b.js', added: 5, removed: 0, calls: ['c2'], created: true, trashed: false },
   ]);
   assert.deepEqual(splitPath('/w/src/a.js', { workdir: '/w' }), { name: 'a.js', dir: 'src' });
   assert.deepEqual(splitPath('/home/me/x/a.js', { workdir: '/w', home: '/home/me' }), { name: 'a.js', dir: '~/x' });
@@ -179,4 +179,23 @@ test('子代理卡的「全部停止」只停子代理：后台命令（连子�
   const tree = taskTree('main', statuses.main, (id) => statuses[id] ?? null);
   assert.deepEqual(stoppable(tree).map((x) => x.key).sort(), ['main:j1', 'main:j2', 's3:j1'], '后台任务卡的：连后台命令');
   assert.deepEqual(stoppable(agentsOnly(tree)).map((x) => x.key).sort(), ['main:j1', 's3:j1'], '子代理卡的：只有子代理，做完的子代理派的还在跑的照停');
+});
+
+test('删到回收站的文件也进文件修改（2026-12-06 主人：「删除文件不进文件编辑卡片」）：改过再删的记成删了、行数留着；只删的一行；删了又写出来的回到新建', () => {
+  const edit = (call, path, added, removed, files = [{ path, action: 'changed' }]) => ({ kind: 'tool', state: 'ok', call, args: { file_path: path }, diff: { added, removed }, files });
+  const trash = (call, ...paths) => ({ kind: 'tool', state: 'ok', call, args: { paths }, files: paths.map((path) => ({ path, action: 'trashed' })) });
+  const got = fileChanges([
+    edit('c1', '/w/a.js', 3, 1),
+    trash('c2', '/w/a.js', '/w/old.txt'),
+    edit('c3', '/w/n.js', 4, 0, [{ path: '/w/n.js', action: 'created' }]),
+    trash('c4', '/w/n.js'),
+    edit('c5', '/w/n.js', 2, 0, [{ path: '/w/n.js', action: 'created' }]),
+    { ...trash('c6', '/w/x.js'), state: 'error' },
+  ]);
+  const by = Object.fromEntries(got.map((f) => [f.path, f]));
+  assert.deepEqual(by['/w/a.js'], { path: '/w/a.js', added: 3, removed: 1, calls: ['c1'], created: false, trashed: true }, '改过再删：行数留着');
+  assert.deepEqual(by['/w/old.txt'], { path: '/w/old.txt', added: 0, removed: 0, calls: [], created: false, trashed: true }, '只删的');
+  assert.equal(by['/w/n.js'].trashed, false, '删了又写出来的不算删了');
+  assert.equal(by['/w/n.js'].created, true);
+  assert.equal(by['/w/x.js'], undefined, '没删成的不算');
 });

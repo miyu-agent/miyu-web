@@ -150,7 +150,7 @@ export function rowsOf(tree, { collapsed = new Set(), expanded = new Set(), done
 
 /**
  * 一个文件改了什么：路径、一共加减几行、照先后的几次调用（取差异用）、是不是新建的。
- * @typedef {{path: string, added: number, removed: number, calls: string[], created: boolean}} FileChange
+ * @typedef {{path: string, added: number, removed: number, calls: string[], created: boolean, trashed: boolean}} FileChange
  */
 
 /**
@@ -162,12 +162,25 @@ export function fileChanges(entries) {
   /** @type {Map<string, FileChange>} */
   const by = new Map();
   for (const e of entries ?? []) {
-    if (e?.kind !== 'tool' || e.hidden || e.state !== 'ok' || !e.diff || typeof e.diff !== 'object') continue;
+    if (e?.kind !== 'tool' || e.hidden || e.state !== 'ok') continue;
+    // 删到回收站的（条目的 `files` 里 `action: trashed`，没有差异）：也算一样，记成删了（2026-12-06 主人：「删除文件不进文件编辑卡片」）
+    const trashed = Array.isArray(e.files) ? e.files.filter((/** @type {any} */ f) => f?.action === 'trashed' && typeof f.path === 'string' && f.path) : [];
+    for (const f of trashed) {
+      const x = by.get(f.path) ?? { path: f.path, added: 0, removed: 0, calls: [], created: false, trashed: false };
+      x.trashed = true;
+      by.set(f.path, x);
+    }
+    if (!e.diff || typeof e.diff !== 'object') continue;
     const path = pathOf(e.args);
     if (!path) continue;
     const created = Array.isArray(e.files) && e.files.some((/** @type {any} */ f) => f?.action === 'created');
     const had = by.get(path);
-    const x = had ?? { path, added: 0, removed: 0, calls: [], created };
+    const x = had ?? { path, added: 0, removed: 0, calls: [], created, trashed: false };
+    // 删了以后又写出来的：不再算删了
+    if (x.trashed) {
+      x.trashed = false;
+      x.created = created;
+    }
     x.added += Number(e.diff.added) || 0;
     x.removed += Number(e.diff.removed) || 0;
     if (typeof e.call === 'string') x.calls.push(e.call);

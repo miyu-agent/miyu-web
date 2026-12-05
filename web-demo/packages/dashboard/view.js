@@ -26,6 +26,10 @@ const NO_METHOD = -32601;
 const KIND_ICON = { agent: 'bot', command: 'square-terminal' };
 /** 一个任务的种类图标：分叉出来的子代理画分叉（2026-10-24 项目主人：只换图标），别的照种类、不认的插头 @param {Node} x */
 const kindIcon = (x) => (x.what === 'agent' && x.fork ? 'git-fork' : KIND_ICON[x.what] ?? 'plug');
+/** 文件修改那一行的图标：删到回收站的垃圾桶、新建的 file-plus、别的 file @param {FileChange} f */
+const fileIcon = (f) => (f.trashed ? 'trash-2' : f.created ? 'file-plus' : 'file');
+/** 文件修改那一行的状态类：删了的划掉、新建的绿图标 @param {FileChange} f */
+const fileState = (f) => (f.trashed ? '.is-trashed' : f.created ? '.is-created' : '');
 /** 展示文件种类的图标 @type {Record<string, string>} */
 const SHOWN_ICON = { image: 'image', pdf: 'file-text', html: 'globe', markdown: 'file-text', code: 'file-code', text: 'file-text' };
 
@@ -441,9 +445,9 @@ export class Dashboard {
       // 点一个进放大看那一页、选上它（2026-10-26 项目主人：换下一个不用先回到卡片）
       shown.map((f) => {
         const { name, dir } = splitPath(f.path, where);
-        return h(`button.dash-row.dash-file${f.created ? '.is-created' : ''}`, { type: 'button', title: f.path, onclick: () => this.openBig('files', f.path) },
-          h('span.dash-kind', icon(f.created ? 'file-plus' : 'file')), h('span.dash-file-name', name), dir ? h('span.dash-file-dir', dir) : null, h('span.dash-gap'),
-          h('span.dash-lines', f.added ? h('span.dash-add', `+${f.added}`) : null, f.added && f.removed ? ' ' : null, f.removed ? h('span.dash-del', `−${f.removed}`) : null));
+        return h(`button.dash-row.dash-file${fileState(f)}`, { type: 'button', title: f.path, onclick: () => this.openBig('files', f.path) },
+          h('span.dash-kind', icon(fileIcon(f))), h('span.dash-file-name', name), dir ? h('span.dash-file-dir', dir) : null, h('span.dash-gap'),
+          this.fileLines(f));
       }),
       rest > 0 ? foldRow('chevron-down', `(${rest})`, () => { this.filesOpen = true; this.drawFiles(); }, false)
         : this.filesOpen && files.length > max ? foldRow('chevron-up', t('collapse'), () => { this.filesOpen = false; this.drawFiles(); }, true) : null);
@@ -624,8 +628,14 @@ export class Dashboard {
   /** 文件那一页头一行：文件图标、文件名、暗字目录、`+n −m` @param {FileChange} f */
   diffLead(f) {
     const { name, dir } = splitPath(f.path, this.on.where());
-    return [h('span.dash-kind', icon(f.created ? 'file-plus' : 'file')), h('strong.dash-file-name', name), dir ? h('span.dash-file-dir', dir) : null,
-      h('span.dash-lines', f.added ? h('span.dash-add', `+${f.added}`) : null, ' ', f.removed ? h('span.dash-del', `−${f.removed}`) : null)].filter((x) => x !== null);
+    return [h(`span.dash-kind${f.trashed ? '.is-trashed' : ''}`, icon(fileIcon(f))), h('strong.dash-file-name', name), dir ? h('span.dash-file-dir', dir) : null,
+      this.fileLines(f)].filter((x) => x !== null);
+  }
+
+  /** 文件那一行右边：`+n −m`；删到回收站的写「已删除」（2026-12-06 主人：删除文件要进文件修改） @param {FileChange} f */
+  fileLines(f) {
+    if (f.trashed) return h('span.dash-lines.is-trashed', this.t('trashed'));
+    return h('span.dash-lines', f.added ? h('span.dash-add', `+${f.added}`) : null, f.added && f.removed ? ' ' : null, f.removed ? h('span.dash-del', `−${f.removed}`) : null);
   }
 
   /**
@@ -634,6 +644,8 @@ export class Dashboard {
    */
   async diffPane(body, f, alive) {
     const t = this.t;
+    // 只删了、没改过的：没有差异可看，说一句删到了回收站
+    if (!f.calls.length && f.trashed) return replace(body, h('div.dash-diff-note', t('trashed_note')));
     replace(body, h('div.dash-diff-note', t('loading')));
     const parts = await Promise.all(f.calls.map((call) => this.on.detail(call).catch(() => null)));
     if (!alive()) return;
@@ -646,6 +658,8 @@ export class Dashboard {
         : h(`div.dash-diff-line.is-${l.kind}`, h('span.dash-diff-no', l.old ?? ''), h('span.dash-diff-no', l.now ?? ''),
           h('span.dash-diff-mark', l.kind === 'add' ? '+' : l.kind === 'del' ? '-' : ' '), h('span.dash-diff-text', l.text)))));
     });
+    // 改过再删的：差异下面再说一句删到了回收站
+    if (f.trashed) blocks.push(h('div.dash-diff-note', t('trashed_note')));
     replace(body, blocks.length ? blocks : [h('div.dash-diff-note', t('no_detail'))]);
   }
 
@@ -714,9 +728,9 @@ export class Dashboard {
       replace(big.list, files.length ? files.map((f) => {
         const { name, dir } = splitPath(f.path, where);
         const pick = () => { this.pickBig(f.path); big.split?.picked(); };
-        return h(`button.dash-row.dash-file${f.created ? '.is-created' : ''}${f.path === big.pick ? '.is-picked' : ''}`, { type: 'button', title: f.path, onclick: pick },
-          h('span.dash-kind', icon(f.created ? 'file-plus' : 'file')), h('span.dash-file-name', name), dir ? h('span.dash-file-dir', dir) : null, h('span.dash-gap'),
-          h('span.dash-lines', f.added ? h('span.dash-add', `+${f.added}`) : null, f.added && f.removed ? ' ' : null, f.removed ? h('span.dash-del', `−${f.removed}`) : null));
+        return h(`button.dash-row.dash-file${fileState(f)}${f.path === big.pick ? '.is-picked' : ''}`, { type: 'button', title: f.path, onclick: pick },
+          h('span.dash-kind', icon(fileIcon(f))), h('span.dash-file-name', name), dir ? h('span.dash-file-dir', dir) : null, h('span.dash-gap'),
+          this.fileLines(f));
       }) : h('p.dash-big-none', this.t('empty_files')));
       // 选中的那一个滚进列表里看得见的地方（卡片里点的可能在很下面）；上一个、下一个到头了灰着
       big.list.querySelector('.is-picked')?.scrollIntoView({ block: 'nearest' });
