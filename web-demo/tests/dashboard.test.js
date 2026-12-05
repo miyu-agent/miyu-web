@@ -138,6 +138,22 @@ test('右栏的卡片照设置排：cards 里写了的照它在前，没写的�
     '记着的先后里有没挂着的卡（删掉了的会话信息）：跳过');
 });
 
+test('人没排过（设置里还是出厂那一串）：别的包挂的卡照 order 排，能排到出厂的卡前面；人排过的照旧（2026-12-05 主人：可以排到出场卡前面）', async () => {
+  const { arrange, DEFAULT_CARDS } = await import('../packages/dashboard/model.js');
+  const e = (id, order) => ({ id, order });
+  const own = [e('todo', 20), e('tasks', 30), e('agents', 35), e('files', 40), e('shown', 50)];
+  const deck = e('quickdeck/deck', 10);
+  const clock = e('worldclock/clock', 100);
+  const all = [...own, deck, clock];
+  assert.deepEqual(arrange(own, { order: DEFAULT_CARDS }).map((x) => x.id), DEFAULT_CARDS, '只有出厂的：照旧');
+  assert.deepEqual(arrange(all, { order: DEFAULT_CARDS }).map((x) => x.id),
+    ['quickdeck/deck', 'todo', 'tasks', 'agents', 'files', 'shown', 'worldclock/clock'], 'order 10 的排到待办前面，100 的照旧在后面');
+  assert.deepEqual(arrange(all, { order: ['files', 'todo', 'tasks', 'agents', 'shown'] }).map((x) => x.id),
+    ['files', 'todo', 'tasks', 'agents', 'shown', 'quickdeck/deck', 'worldclock/clock'], '人排过的：照排的，别的接在后面');
+  const m = JSON.parse((await import('node:fs')).readFileSync(new URL('../packages/dashboard/manifest.json', import.meta.url), 'utf8'));
+  assert.deepEqual(m.settings.cards.default, DEFAULT_CARDS, '和清单的出厂值是同一串');
+});
+
 test('「全部会话」「项目」那一页开着时右栏让出来，关了照原来的样子开回去（2026-11-30 主人：切过去居然还有右侧边栏）', () => {
   // 窄栏开着：记下、让出来；回到会话开回窄栏
   const open = pageYield(true, { mode: 'narrow', workOpen: false, fits: true }, null);

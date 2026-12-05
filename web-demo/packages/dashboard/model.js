@@ -244,6 +244,9 @@ export function diffRows(lines) {
   return out;
 }
 
+/** 右栏卡片的出厂先后（同清单 `cards` 的出厂值）：设置里还是这一串的当人没排过 */
+export const DEFAULT_CARDS = ['todo', 'tasks', 'agents', 'files', 'shown'];
+
 /**
  * 右栏的卡片照什么先后排（蓝图「仪表盘」第 4 条）：设置 `cards` 里写了的照它的先后在前，没写的照各自的 `order`（一样的照 `id`）接在后面；
  * `cards_off` 里的不出。同一个 `id` 挂了几次的，挂载位已经只留后来的那一个。
@@ -252,7 +255,10 @@ export function diffRows(lines) {
  * @returns {T[]}
  */
 export function arrange(entries, { order = [], off = [] } = {}) {
-  const at = new Map(order.map((id, i) => [id, i]));
+  // 还是出厂那一串（人没排过）：全照各自的 `order`，别的包挂的卡能排到出厂的前面（2026-12-05 主人：「可以排到出场卡前面」；
+  // 自带的五张是 20～50，照 order 排和出厂那一串一样）
+  const factory = order.length === DEFAULT_CARDS.length && order.every((id, i) => id === DEFAULT_CARDS[i]);
+  const at = new Map(factory ? [] : order.map((id, i) => [id, i]));
   const hidden = new Set(off);
   return entries
     .filter((e) => !hidden.has(e.id))
