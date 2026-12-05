@@ -60,7 +60,9 @@
 .tl-name { flex: 0 0 auto; color: var(--text); white-space: nowrap; }
 /* 执行命令的名字那一格写的是她起的短标题（2026-11-12）：长了同对象那样截掉加省略号 */
 .tl-name.is-titled { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.tl-time, .tl-count { contain: layout style; flex: none; color: var(--tl-soft); font: 400 calc(10.5px * var(--text-scale)) var(--font-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* 用时一直在跳：重画关在这一格里（paint），不用 layout——加了 layout 的盒子没有文字的基线，和名字按基线对齐时拿底边去对，
+   字上下错开约 2px（2026-12-06 主人：「准备写入 · 10.6 s」文字上下错位） */
+.tl-time, .tl-count { contain: paint style; flex: none; color: var(--tl-soft); font: 400 calc(10.5px * var(--text-scale)) var(--font-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
 /* 思考用时后面估的 token 数（「正在思考 · 24s · 12k」）：同用时的样子 */
 .tl-count[hidden] { display: none; }
 

@@ -3,6 +3,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { loadRes } from './support.js';
 import { itemsOf } from '../src/model/entries.js';
 import { active } from '../src/model/timeline.js';
@@ -40,4 +41,12 @@ test('她还在写的（在想、在写参数）转最后那一步；都有结�
   assert.equal(active(thinking), 0);
   const done = segment([{ id: 'b1', kind: 'tool', name: 'shell', state: 'ok', args: '{}', took_ms: 10 }]);
   assert.equal(active(done), null);
+});
+
+test('用时、计数那两格不用布局隔离（2026-12-06 主人：「准备写入 · 10.6 s」文字上下错位）：加了 layout 的盒子没有文字基线，和名字按基线对齐时错开', () => {
+  const css = readFileSync(new URL('../styles/timeline.css', import.meta.url), 'utf8');
+  const rule = css.match(/\.tl-time, \.tl-count \{[^}]*\}/)?.[0] ?? '';
+  assert.ok(rule, '找得到那一条');
+  assert.match(rule, /contain: paint style;/);
+  assert.doesNotMatch(rule, /contain:[^;]*layout/);
 });
