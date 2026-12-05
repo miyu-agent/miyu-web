@@ -251,3 +251,114 @@ body.is-dragging-card, body.is-dragging-card * { cursor: grabbing !important; us
 .dash-set-icon { display: inline-grid; place-items: center; margin-right: 6px; color: var(--text-faint); vertical-align: -2px; }
 .dash-set-icon .icon { width: 14px; height: 14px; }
 .dash-set-source { margin-left: 6px; color: var(--text-faint); font-size: calc(12.5px * var(--text-scale)); }
+
+/* ── 子代理图（蓝图「仪表盘」第 4 条「子代理」，`graph.js`）：卡里一棵从上往下长的小树，放大看里树状、放射 ── */
+.dash-graph-wrap { position: relative; }
+.dash-graph { position: relative; overflow: hidden; }
+.dash-graph.is-mini { height: 64px; margin: 0 calc(8px * var(--space)); transition: height calc(0.35s * var(--motion-scale)) ease; }
+.dash-graph-world { position: absolute; top: 0; left: 0; width: 0; height: 0; transform-origin: 0 0; }
+.dash-graph-edges { position: absolute; top: 0; left: 0; width: 1px; height: 1px; overflow: visible; }
+.dash-graph-nodes { position: absolute; top: 0; left: 0; }
+/* 线：派它的那一个到它；在跑的偏 accent，上面一串小光点往下流；等人的偏橙；选中的那一串亮成 accent */
+.dash-graph-line { fill: none; stroke: var(--line-strong); stroke-width: 1.5; transition: stroke calc(0.3s * var(--motion-scale)) ease; }
+.dash-graph-line[data-st="running"] { stroke: color-mix(in srgb, var(--accent) 40%, var(--line-strong)); }
+.dash-graph-line[data-st="waiting"] { stroke: color-mix(in srgb, var(--t-warn) 65%, var(--line-strong)); }
+.dash-graph-line.is-hot { stroke: var(--accent); stroke-width: 2.2; }
+.dash-graph-flow { fill: none; stroke: var(--accent); stroke-width: 2.2; stroke-linecap: round; stroke-dasharray: 0.1 11; opacity: 0; transition: opacity calc(0.3s * var(--motion-scale)) ease; animation: dash-graph-flow 0.9s linear infinite; }
+.dash-graph-flow[data-st="running"] { opacity: 0.95; }
+@keyframes dash-graph-flow { to { stroke-dashoffset: -11.1; } }
+/* 卡里的图小：线细一点，流的光点小一点、疏一点（2026-12-05 主人：卡里的样子要好看些——原来一串串像珠子） */
+.dash-graph.is-mini .dash-graph-line { stroke-width: 1.3; }
+.dash-graph.is-mini .dash-graph-flow { stroke-width: 1.7; stroke-dasharray: 0.1 9; animation-name: dash-graph-flow-mini; }
+@keyframes dash-graph-flow-mini { to { stroke-dashoffset: -9.1; } }
+/* 交回报告：一个 online 小点顺着线送回去 */
+.dash-graph-send { fill: var(--online); }
+.dash-graph-ring { fill: none; stroke: color-mix(in srgb, var(--accent) 30%, var(--line-strong)); stroke-width: 1.2; stroke-dasharray: 4 6; }
+/* 一个子代理：点（卡里、放射）、名牌（树状）、名字（放射）都在这一个节点里；新冒出来的从小放大（`--pop`） */
+.dash-gn { position: absolute; top: 0; left: 0; cursor: pointer; }
+.dash-gn:focus { outline: none; }
+.dash-gn > * { transform: scale(calc(0.55 + 0.45 * var(--pop, 1))); }
+.dash-gn-dot { position: absolute; top: -5px; left: -5px; width: 10px; height: 10px; border-radius: var(--r-round); background: var(--text-faint); }
+.dash-gn.is-root .dash-gn-dot { top: -7px; left: -7px; width: 14px; height: 14px; background: var(--surface-1); box-shadow: inset 0 0 0 2px var(--text-faint); }
+.dash-gn.is-root[data-st="running"] .dash-gn-dot { box-shadow: inset 0 0 0 2px var(--accent); }
+.dash-gn:not(.is-root)[data-st="running"] .dash-gn-dot { background: var(--accent); animation: dash-graph-pulse 1.8s ease-out infinite; }
+@keyframes dash-graph-pulse { from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 45%, transparent); } to { box-shadow: 0 0 0 7px transparent; } }
+.dash-gn:not(.is-root)[data-st="waiting"] .dash-gn-dot { background: var(--t-warn); animation: dash-graph-wait 1.4s ease-out infinite; }
+@keyframes dash-graph-wait { from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--t-warn) 55%, transparent); } to { box-shadow: 0 0 0 7px transparent; } }
+.dash-gn[data-st="done"] .dash-gn-dot { background: var(--online); }
+.dash-gn[data-st="failed"] .dash-gn-dot { background: var(--danger); }
+.dash-gn:focus-visible .dash-gn-dot { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 35%, transparent); }
+.dash-gn.is-got .dash-gn-dot, .dash-gn.is-got .dash-gn-chip { animation: dash-graph-got 0.6s ease-out; }
+@keyframes dash-graph-got { 35% { transform: scale(1.2); filter: drop-shadow(0 0 8px var(--online)); } }
+.dash-gn-chip, .dash-gn-label { display: none; }
+/* 卡里悬停一个点：浮出名字、编号、用时 */
+.dash-graph-tip { position: absolute; z-index: 3; padding: 5px 9px; border-radius: var(--r-8); background: var(--surface-1); box-shadow: var(--float-shadow); font-size: calc(12px * var(--text-scale)); white-space: nowrap; transform: translate(-50%, -100%); opacity: 0; pointer-events: none; transition: opacity calc(0.12s * var(--motion-scale)) ease; }
+.dash-graph-tip.is-on { opacity: 1; }
+.dash-graph-tip-step { display: block; max-width: 260px; overflow: hidden; color: var(--text-soft); font-size: calc(11.5px * var(--text-scale)); text-overflow: ellipsis; }
+.dash-graph-tip-meta { color: var(--text-faint); font-family: var(--font-mono); font-size: calc(11px * var(--text-scale)); }
+.dash-graph-foot { display: flex; justify-content: space-between; gap: 8px; padding: 4px calc(12px * var(--space)) 0; color: var(--text-faint); font-family: var(--font-mono); font-size: calc(11.5px * var(--text-scale)); }
+/* 放大看那一页：图占满，最底下一行是选中的那一个；按住空白处拖着看 */
+.dash-graph-big { display: flex; flex-direction: column; height: 100%; min-height: 0; color: var(--text); font-family: var(--font-ui); }
+.dash-graph-big > .dash-graph-wrap { display: flex; flex: 1; min-height: 0; }
+.dash-graph-big .dash-graph { flex: 1; min-height: 0; cursor: grab; touch-action: none; }
+.dash-graph-big .dash-graph.is-dragging { cursor: grabbing; }
+/* 树状：两行的名牌（第一行图标、名字；第二行状态、用时、用量） */
+.dash-graph.is-tree .dash-gn-dot { display: none; }
+.dash-graph.is-tree .dash-gn-chip {
+  position: absolute; top: -31px; left: -76px; display: flex; align-items: center; gap: calc(9px * var(--space)); box-sizing: border-box; width: 152px; height: 62px;
+  padding: 0 12px 0 11px; border-radius: var(--r-10); background: var(--surface-1); box-shadow: var(--card-shadow), inset 0 0 0 1px var(--line);
+  font-size: calc(13px * var(--text-scale)); transform-origin: 50% 50%; transition: box-shadow calc(0.3s * var(--motion-scale)) ease, background calc(0.3s * var(--motion-scale)) ease, color calc(0.3s * var(--motion-scale)) ease;
+}
+.dash-graph.is-tree .dash-gn.is-root .dash-gn-chip { left: -84px; width: 168px; }
+.dash-graph.is-tree .dash-gn.is-root .dash-gn-name { font-weight: 600; }
+.dash-gn-chip > .icon { flex: none; width: 14px; height: 14px; color: var(--text-soft); }
+.dash-gn-txt { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0; }
+.dash-gn-name { overflow: hidden; line-height: 18px; text-overflow: ellipsis; white-space: nowrap; }
+/* 名牌第二行：此刻在做的那一步（在跑的偏 accent，放不下截掉、悬停看全） */
+.dash-gn-step { overflow: hidden; color: var(--text-soft); font-size: calc(11.5px * var(--text-scale)); line-height: 15px; text-overflow: ellipsis; white-space: nowrap; }
+.dash-gn-step:empty { display: none; }
+.dash-gn[data-st="running"] .dash-gn-step { color: color-mix(in srgb, var(--accent) 75%, var(--text-soft)); }
+.dash-gn-meta { display: flex; align-items: center; gap: 5px; color: var(--text-faint); font-family: var(--font-mono); font-size: calc(11px * var(--text-scale)); line-height: 14px; white-space: nowrap; }
+.dash-gn-state { display: inline-grid; place-items: center; }
+.dash-gn-state .icon { width: 11px; height: 11px; }
+.dash-gn[data-st="running"] .dash-gn-state { color: var(--accent); }
+.dash-gn[data-st="running"] .dash-gn-state .icon { animation: tl-spin calc(1s * var(--motion-scale)) linear infinite; }
+.dash-gn[data-st="waiting"] .dash-gn-state { color: var(--t-warn); }
+.dash-gn[data-st="done"] .dash-gn-state, .dash-gn[data-st="idle"] .dash-gn-state { color: var(--online); }
+.dash-gn[data-st="failed"] .dash-gn-state { color: var(--danger); }
+.dash-gn-tok::before { content: "· "; }
+.dash-gn-tok[hidden] { display: none; }
+.dash-graph.is-tree .dash-gn[data-st="running"] .dash-gn-chip { box-shadow: var(--card-shadow), inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent), 0 0 18px -6px color-mix(in srgb, var(--accent) 60%, transparent); }
+.dash-graph.is-tree .dash-gn[data-st="waiting"] .dash-gn-chip { background: color-mix(in srgb, var(--t-warn) 10%, var(--surface-1)); box-shadow: var(--card-shadow), inset 0 0 0 1px color-mix(in srgb, var(--t-warn) 55%, transparent); }
+.dash-graph.is-tree .dash-gn[data-st="done"] .dash-gn-chip, .dash-graph.is-tree .dash-gn[data-st="stopped"] .dash-gn-chip { color: var(--text-soft); }
+.dash-graph.is-tree .dash-gn.is-picked .dash-gn-chip { box-shadow: var(--card-shadow), inset 0 0 0 2px var(--accent); }
+.dash-graph.is-tree .dash-gn:focus-visible .dash-gn-chip { box-shadow: var(--card-shadow), inset 0 0 0 2px color-mix(in srgb, var(--accent) 55%, transparent); }
+/* 放射：点下面写名字和用时 */
+.dash-graph.is-radial .dash-gn-dot { top: -6px; left: -6px; width: 12px; height: 12px; }
+.dash-graph.is-radial .dash-gn.is-root .dash-gn-dot { top: -10px; left: -10px; width: 20px; height: 20px; }
+.dash-graph.is-radial .dash-gn-label { position: absolute; top: 13px; left: 0; display: block; padding: 0 4px; border-radius: var(--r-4); background: color-mix(in srgb, var(--surface-1) 85%, transparent); font-size: calc(12px * var(--text-scale)); line-height: 1.35; text-align: center; white-space: nowrap; transform: translateX(-50%); }
+.dash-graph.is-radial .dash-gn.is-root .dash-gn-label { top: 16px; }
+.dash-gn-label-name { font-weight: 500; }
+.dash-graph.is-radial .dash-gn.is-root .dash-gn-label-name { font-weight: 600; }
+.dash-gn-label-step { display: block; max-width: 150px; overflow: hidden; color: var(--text-soft); font-size: calc(11px * var(--text-scale)); text-overflow: ellipsis; }
+.dash-gn-label-step:empty { display: none; }
+.dash-gn-label-time { display: block; color: var(--text-faint); font-family: var(--font-mono); font-size: calc(10.5px * var(--text-scale)); }
+.dash-graph.is-radial .dash-gn.is-picked .dash-gn-label-name { color: var(--accent); }
+/* 最底下一行：选中的那一个 */
+.dash-graph-detail { display: flex; flex: none; flex-wrap: wrap; align-items: center; gap: 6px 18px; min-height: 52px; box-sizing: border-box; padding: calc(10px * var(--space)) calc(14px * var(--space)); border-top: 1px solid var(--line); color: var(--text-soft); font-size: calc(12.5px * var(--text-scale)); }
+.dash-graph-name { color: var(--text); font-size: calc(13px * var(--text-scale)); }
+.dash-graph-key { margin-right: 4px; color: var(--text-faint); }
+.dash-graph-num { color: var(--text); font-family: var(--font-mono); font-size: calc(12px * var(--text-scale)); }
+.dash-graph-enter { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 calc(10px * var(--space)); border: 0; border-radius: var(--r-6); background: var(--surface-2); color: var(--text); font: inherit; cursor: pointer; }
+.dash-graph-enter:hover { background: var(--surface-3); }
+.dash-graph-enter .icon { width: 14px; height: 14px; }
+.dash-graph-sum { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* 树状 | 放射：同设置里的分段（`.set-seg`，皮肤的变量也认） */
+.dash-seg { display: inline-flex; flex: none; gap: calc(2px * var(--space)); padding: 2px; border-radius: var(--r-8); background: var(--seg-bg, var(--surface-2)); }
+.dash-seg-item { height: 24px; padding: 0 calc(12px * var(--space)); border: 0; border-radius: var(--r-6); background: transparent; color: var(--text-soft); font: calc(12.5px * var(--text-scale)) var(--font-ui); cursor: pointer; transition: background-color calc(0.15s * var(--motion-scale)), color calc(0.15s * var(--motion-scale)); }
+.dash-seg-item:hover { color: var(--text); }
+.dash-seg-item.is-on { background: var(--seg-thumb-bg, var(--surface-3)); color: var(--text); font-weight: 600; box-shadow: var(--seg-thumb-elev, none); }
+@media (prefers-reduced-motion: reduce) {
+  .dash-graph-flow, .dash-gn-dot, .dash-gn-state .icon, .dash-gn.is-got .dash-gn-chip { animation: none !important; }
+  .dash-graph.is-mini { transition: none; }
+}

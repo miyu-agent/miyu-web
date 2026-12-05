@@ -37,7 +37,7 @@
       "applies": "live",
       "type": "list",
       "of": "text",
-      "default": ["todo", "tasks", "files", "shown"],
+      "default": ["todo", "tasks", "agents", "files", "shown"],
       "name": {
         "zh": "右栏卡片的先后（卡的编号；没写的照各自的先后接在后面）",
         "en": "Order of the sidebar cards (card ids; others follow in their own order)",
@@ -113,6 +113,42 @@
       },
       "todo": "待办",
       "tasks": "后台任务",
+      "agents": "子代理",
+      "graph": {
+        "root": "主会话",
+        "count": "{count} 个子代理",
+        "running": "{count} 个在跑",
+        "all_back": "{count} 个都交回了",
+        "foot": "{count} 个 · {depth} 层",
+        "sum": "{count} 个子代理 · {depth} 层 · 用量 {tokens}",
+        "sum_bare": "{count} 个子代理 · {depth} 层",
+        "tree": "树状",
+        "radial": "放射",
+        "layout": "画法",
+        "hint": "点一个子代理，看它的用时、用量和派了几个。滚轮缩放，按住拖动，双击空白处复原",
+        "status": {
+          "running": "运行中",
+          "waiting": "等你回应",
+          "done": "已交回报告",
+          "failed": "失败",
+          "stopped": "已停止",
+          "idle": "没在回答"
+        },
+        "detail": {
+          "state": "状态",
+          "time": "用时",
+          "usage": "用量",
+          "sent": "派了",
+          "sent_n": "{count} 个",
+          "enter": "进入会话",
+          "doing": "在做"
+        },
+        "step": {
+          "thinking": "在想",
+          "writing": "在写回答",
+          "kids": "等子代理交回"
+        }
+      },
       "files": "文件修改",
       "running": "{count} 个运行中",
       "waiting": "· {count} 个等你",
@@ -184,6 +220,42 @@
       },
       "todo": "To-do",
       "tasks": "Background tasks",
+      "agents": "Subagents",
+      "graph": {
+        "root": "Main session",
+        "count": "{count} subagents",
+        "running": "{count} running",
+        "all_back": "All {count} reported back",
+        "foot": "{count} · {depth} levels",
+        "sum": "{count} subagents · {depth} levels · {tokens} used",
+        "sum_bare": "{count} subagents · {depth} levels",
+        "tree": "Tree",
+        "radial": "Radial",
+        "layout": "Layout",
+        "hint": "Pick a subagent to see its time, usage and how many it sent. Scroll to zoom, drag to move, double-click empty space to reset",
+        "status": {
+          "running": "Running",
+          "waiting": "Waiting for you",
+          "done": "Reported back",
+          "failed": "Failed",
+          "stopped": "Stopped",
+          "idle": "Not answering"
+        },
+        "detail": {
+          "state": "State",
+          "time": "Time",
+          "usage": "Usage",
+          "sent": "Sent",
+          "sent_n": "{count}",
+          "enter": "Open session",
+          "doing": "Doing"
+        },
+        "step": {
+          "thinking": "Thinking",
+          "writing": "Writing the answer",
+          "kids": "Waiting for its subagents"
+        }
+      },
       "files": "File changes",
       "running": "{count} running",
       "waiting": "· {count} need you",
@@ -255,6 +327,42 @@
       },
       "todo": "ToDo",
       "tasks": "バックグラウンドタスク",
+      "agents": "サブエージェント",
+      "graph": {
+        "root": "メインセッション",
+        "count": "サブエージェント {count} 個",
+        "running": "{count} 個実行中",
+        "all_back": "{count} 個すべて報告済み",
+        "foot": "{count} 個 · {depth} 階層",
+        "sum": "サブエージェント {count} 個 · {depth} 階層 · 使用量 {tokens}",
+        "sum_bare": "サブエージェント {count} 個 · {depth} 階層",
+        "tree": "ツリー",
+        "radial": "放射状",
+        "layout": "表示",
+        "hint": "サブエージェントを選ぶと、時間・使用量・送り出した数が見られます。ホイールで拡大縮小、ドラッグで移動、空白をダブルクリックで元に戻ります",
+        "status": {
+          "running": "実行中",
+          "waiting": "あなたの応答待ち",
+          "done": "報告済み",
+          "failed": "失敗",
+          "stopped": "停止",
+          "idle": "応答していない"
+        },
+        "detail": {
+          "state": "状態",
+          "time": "時間",
+          "usage": "使用量",
+          "sent": "送り出し",
+          "sent_n": "{count} 個",
+          "enter": "セッションを開く",
+          "doing": "作業中"
+        },
+        "step": {
+          "thinking": "考え中",
+          "writing": "回答を書いている",
+          "kids": "サブエージェントの報告待ち"
+        }
+      },
       "files": "ファイルの変更",
       "running": "{count} 件実行中",
       "waiting": "· {count} 件があなた待ち",

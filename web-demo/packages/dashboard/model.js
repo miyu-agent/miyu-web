@@ -3,10 +3,11 @@
 //! 「(N)」、做完的顶层收成「✓ (N)」）、哪些在等人；编辑、写入按文件归在一起；待办露哪几项；差异的一行行带新旧行号。不碰 DOM。
 
 import { tasksFromStatus } from '../../src/lib/jobs.js';
+import { inputOf } from '../../src/lib/context.js';
 
 /**
  * 一个任务，连它下面挂着的。`owner` 是派它的会话（停它照它），`attention` 是它自己的会话在等人确认（`confirm`）、在问人（`ask`）。
- * @typedef {import('../../src/lib/jobs.js').Task & {key: string, owner: string, attention: 'confirm'|'ask'|null, kids: Node[]}} Node
+ * @typedef {import('../../src/lib/jobs.js').Task & {key: string, owner: string, attention: 'confirm'|'ask'|null, tokens?: number|null, kids: Node[]}} Node
  */
 
 /** 在跑的（停在半路等人说话的也算） @param {Node} x */
@@ -34,8 +35,38 @@ export function taskTree(owner, status, statusOf, seen = new Set([owner])) {
   return tasksFromStatus(status?.jobs).map((x) => {
     const own = x.what === 'agent' && x.session && !seen.has(x.session) ? statusOf(x.session) : null;
     const kids = own ? taskTree(/** @type {string} */ (x.session), own, statusOf, new Set([...seen, /** @type {string} */ (x.session)])) : [];
-    return { ...x, key: `${owner}:${x.job}`, owner, attention: x.state === 'running' || x.state === 'paused' ? attentionOf(own) : null, kids };
+    return { ...x, key: `${owner}:${x.job}`, owner, attention: x.state === 'running' || x.state === 'paused' ? attentionOf(own) : null, tokens: tokensOf(own), kids };
   });
+}
+
+/**
+ * 子代理自己的会话用了多少 token（输入加输出，同框下面那一格：`usage_tree`，旧核心照 `usage`）；没读进来的、还没用过的 `null`
+ * @param {any} status
+ */
+export function tokensOf(status) {
+  const u = (status?.usage_tree ?? status?.usage)?.usage;
+  if (!u) return null;
+  const n = inputOf(u) + (u.output ?? 0);
+  return Number.isFinite(n) && n > 0 ? n : null;
+}
+
+/**
+ * 一个会话此刻在做哪一步（子代理图上写的，2026-12-05 主人：「还有当前的最近一步？」）：照会话状态的 `doing`——在想、在写回答，
+ * 在调工具的照那一步条目的 `title`（核心给的显示名和对象，「执行命令 · 跑测试」）；没在做的、条目没读进来的 `null`。
+ * @param {any} status @param {any[]|null|undefined} entries
+ * @returns {{kind: 'thinking'|'writing'}|{kind: 'tool', text: string}|null}
+ */
+export function currentStep(status, entries) {
+  const d = status?.doing;
+  if (d?.what === 'thinking' || d?.what === 'writing') return { kind: d.what };
+  if (d?.what !== 'tool') return null;
+  const list = Array.isArray(entries) ? entries : [];
+  let e = null;
+  for (let i = list.length - 1; i >= 0; i--) if (list[i]?.id === d.entry) { e = list[i]; break; }
+  const t = e?.title;
+  const name = typeof t?.name === 'string' && t.name ? t.name : typeof e?.name === 'string' ? e.name : '';
+  if (!name) return null;
+  return { kind: 'tool', text: typeof t?.object === 'string' && t.object ? `${name} · ${t.object}` : name };
 }
 
 /** 整棵树摊平 @param {Node[]} tree @returns {Node[]} */

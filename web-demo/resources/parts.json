@@ -8150,6 +8150,124 @@
       ".dash-prompt"
     ]
   },
+  "dash.graph": {
+    "zh": "右侧边栏子代理图：画图的那一块（卡里、放大看里）",
+    "select": [
+      ".dash-graph"
+    ]
+  },
+  "dash.graph-line": {
+    "zh": "子代理图：派它的那一个到它的线",
+    "select": [
+      ".dash-graph-line"
+    ]
+  },
+  "dash.graph-flow": {
+    "zh": "子代理图：在跑的线上往下流的小光点",
+    "select": [
+      ".dash-graph-flow"
+    ]
+  },
+  "dash.graph-send": {
+    "zh": "子代理图：交回报告时顺着线送回去的小点",
+    "select": [
+      ".dash-graph-send"
+    ]
+  },
+  "dash.graph-ring": {
+    "zh": "子代理图：放射里一层一圈的虚线",
+    "select": [
+      ".dash-graph-ring"
+    ]
+  },
+  "dash.graph-node": {
+    "zh": "子代理图：一个子代理（点、名牌、名字都在里面）",
+    "select": [
+      ".dash-gn"
+    ]
+  },
+  "dash.graph-dot": {
+    "zh": "子代理图：卡里、放射里的点",
+    "select": [
+      ".dash-gn-dot"
+    ]
+  },
+  "dash.graph-chip": {
+    "zh": "子代理图：树状里的名牌",
+    "select": [
+      ".dash-gn-chip"
+    ]
+  },
+  "dash.graph-chip-name": {
+    "zh": "子代理图：名牌第一行的名字",
+    "select": [
+      ".dash-gn-name"
+    ]
+  },
+  "dash.graph-chip-meta": {
+    "zh": "子代理图：名牌第二行（状态、用时、用量）",
+    "select": [
+      ".dash-gn-meta",
+      ".dash-gn-state",
+      ".dash-gn-step"
+    ]
+  },
+  "dash.graph-label": {
+    "zh": "子代理图：放射里点下面的名字和用时",
+    "select": [
+      ".dash-gn-label",
+      ".dash-gn-label-name",
+      ".dash-gn-label-time",
+      ".dash-gn-label-step"
+    ]
+  },
+  "dash.graph-tip": {
+    "zh": "子代理图：卡里悬停一个点浮出的名字",
+    "select": [
+      ".dash-graph-tip",
+      ".dash-graph-tip-meta",
+      ".dash-graph-tip-step"
+    ]
+  },
+  "dash.graph-foot": {
+    "zh": "子代理图：卡里最底下一行（几个、几层、用量）",
+    "select": [
+      ".dash-graph-foot"
+    ]
+  },
+  "dash.graph-big": {
+    "zh": "子代理图放大看那一页",
+    "select": [
+      ".dash-graph-big"
+    ]
+  },
+  "dash.graph-detail": {
+    "zh": "子代理图放大看：最底下选中的那一个",
+    "select": [
+      ".dash-graph-detail",
+      ".dash-graph-name",
+      ".dash-graph-key",
+      ".dash-graph-num"
+    ]
+  },
+  "dash.graph-enter": {
+    "zh": "子代理图放大看：「进入会话」按钮",
+    "select": [
+      ".dash-graph-enter"
+    ]
+  },
+  "dash.seg": {
+    "zh": "右侧边栏的分段（子代理图的树状、放射）",
+    "select": [
+      ".dash-seg"
+    ]
+  },
+  "dash.seg-item": {
+    "zh": "右侧边栏分段里的一格",
+    "select": [
+      ".dash-seg-item"
+    ]
+  },
   "set.password-eye": {
     "zh": "设置「访问密码」框右边的眼睛",
     "select": [

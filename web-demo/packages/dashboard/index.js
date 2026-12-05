@@ -11,12 +11,14 @@ import { h, icon } from '../../src/lib/dom.js';
 import { Dashboard } from './view.js';
 import { Cards } from './cards.js';
 import { cardsBlock } from './settings-cards.js';
-import { taskTree, fileChanges, counts, badgeOf, pageYield } from './model.js';
+import { taskTree, fileChanges, counts, badgeOf, pageYield, currentStep } from './model.js';
 
 /** 人关过仪表盘的会话（这台设备、照账号记着，最多记这么多个） */
 const CLOSED = 'dashboard.closed';
 /** 收着的卡（W-1070）：`{卡的编号: true}` */
 const FOLDED = 'dashboard.folded';
+/** 子代理图放大看里选的画法（树状、放射，这台设备上记着） */
+const LAYOUT = 'dashboard.agents_layout';
 const CLOSED_MAX = 200;
 
 /** @param {any} ctx */
@@ -57,6 +59,15 @@ export function apply(ctx) {
     dismiss: (path) => work.dismiss(path),
     // 放大看展示文件：工作区左边多一列展示过的（带搜索），右边预览；`path` 是卡片里点的那一样
     browse: (path) => work.browse(path),
+    // 一个会话此刻在做哪一步（子代理图上写）：照它的会话状态和读进来了的条目
+    step: (id) => {
+      const v = ctx.sessions.sessions.get(id)?.view;
+      return currentStep(v?.status, v?.list);
+    },
+    layout: {
+      get: () => (ctx.storage.get(LAYOUT, 'tree') === 'radial' ? 'radial' : 'tree'),
+      set: (mode) => ctx.storage.set(LAYOUT, mode),
+    },
   });
   ctx.effect(() => () => dash.destroy());
   ctx.effect(() => side.mount(dash.el));
@@ -75,7 +86,7 @@ export function apply(ctx) {
     },
   };
   /** 扩展的卡（不是自带的四张）：算进自动打开、提醒点（2026-11-30 主人定） */
-  const OWN = new Set(['todo', 'tasks', 'files', 'shown']);
+  const OWN = new Set(['todo', 'tasks', 'agents', 'files', 'shown']);
   /** 露着的扩展的卡 */
   const extShown = new Set();
   /** 右栏关着时扩展的卡叫了 `ping`，还没看 */
@@ -97,10 +108,12 @@ export function apply(ctx) {
   // 告诉界面块：右侧边栏在（扩展的卡要内容，关着也要：自动打开、提醒点照它，2026-11-30）
   ctx.publish('dashboard.cards', { on: true });
   ctx.effect(() => () => ctx.publish('dashboard.cards', { on: false }));
-  /** @type {Array<{id: 'todo'|'tasks'|'files'|'shown', order: number, keep: number, shrink: number}>} */
+  /** @type {Array<{id: 'todo'|'tasks'|'agents'|'files'|'shown', order: number, keep: number, shrink: number, rows?: false}>} */
   const own = [
     { id: 'todo', order: 20, keep: 3, shrink: 4 },
     { id: 'tasks', order: 30, keep: 5, shrink: 1 },
+    // 子代理的图：照层数长、最高约 300px，不缩，设置里没有「最多露几行」
+    { id: 'agents', order: 35, keep: Infinity, shrink: 0, rows: false },
     { id: 'files', order: 40, keep: 3, shrink: 4 },
     { id: 'shown', order: 50, keep: 3, shrink: 4 },
   ];
@@ -204,7 +217,9 @@ export function apply(ctx) {
     const tree = session ? taskTree(session, last.status, statusOf) : [];
     const todos = Array.isArray(last.todos) ? last.todos : [];
     const shown = work.state();
-    dash.update({ todos, tree, files: fileChanges(last.entries), current, shown: shown.list });
+    const state = last.status?.state;
+    const root = state === 'running' ? 'running' : state === 'waiting' ? 'waiting' : 'idle';
+    dash.update({ todos, tree, files: fileChanges(last.entries), current, shown: shown.list, root, owner: session });
     // 窗口够宽时，一个会话里头一回有后台任务、待办或扩展的卡就自己打开；人关过的不开、预览工作区开着的不挤掉它（第 3 条）
     if (session && !paged && !side.mode() && side.fits() && side.free() && (tree.length || todos.length || extShown.size) && !opened.has(session) && !closedMap()[session]) {
       opened.add(session);

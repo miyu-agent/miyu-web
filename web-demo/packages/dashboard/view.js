@@ -11,9 +11,10 @@ import { jobDuration } from '../../src/lib/format.js';
 import { Split } from '../../src/lib/split.js';
 import { fileFilter } from '../../src/lib/fuzzy.js';
 import { rowsOf, counts, stoppable, todoView, splitPath, diffRows } from './model.js';
+import { AgentsCard } from './agents-card.js';
 
 /** 四张卡的外壳上加的类（样式、脚本照它认哪一张） */
-const CARD_CLASS = { todo: 'dash-todo', tasks: 'dash-tasks', files: 'dash-files', shown: 'dash-shown-card' };
+const CARD_CLASS = { todo: 'dash-todo', tasks: 'dash-tasks', agents: 'dash-agents', files: 'dash-files', shown: 'dash-shown-card' };
 /**
  * 全部停止最多等多久就放开按钮（ms）：一下子发上百个 `job.stop` 时核心有一部分一直不回（2026-10-24 压力测试量到：103 个只回了 1 个、
  * 99 个回了 33 个），不放开的话按钮一直灰着「停止中」、再也点不了
@@ -44,6 +45,8 @@ const SHOWN_ICON = { image: 'image', pdf: 'file-text', html: 'globe', markdown: 
  *   show: (path: string) => void,
  *   dismiss: (path: string) => void,
  *   browse: () => void,
+ *   layout: {get: () => 'tree'|'radial', set: (mode: 'tree'|'radial') => void},
+ *   step: (session: string) => any,
  * }} On 停一个任务、在主区打开子代理的会话、读后台命令的输出、取一次编辑的差异、工作区和家目录、把点进去的那一样放进预览工作区的框、
  *   从那里回到四张卡、预览工作区开一样展示文件、从右栏拿掉一样
  */
@@ -73,8 +76,10 @@ export class Dashboard {
     /** @type {Data} */
     this.data = { todos: [], tree: [], files: [], current: null, shown: [], panel: 0 };
     this.sigs = { todo: '', tasks: '', files: '', shown: '' };
-    /** 挂载位交来的四张卡（关掉了的没有） @type {{todo?: Card, tasks?: Card, files?: Card, shown?: Card}} */
+    /** 挂载位交来的几张卡（关掉了的没有） @type {{todo?: Card, tasks?: Card, files?: Card, shown?: Card}} */
     this.cards = {};
+    /** 子代理那张卡（图，`agents-card.js`）：点一个子代理同后台任务卡，主区进那个会话 */
+    this.agents = new AgentsCard(t, { enter: (id) => on.enter(id), layout: on.layout, step: (id) => on.step(id) });
     // 待办的内容分三块一直在：没做完的几行、「还有 N 项」「已完成 N 项」那两行、做完的那一组（展开那一层：列出、收回照展开的缓动，
     // 2026-10-24 项目主人：原来一下就出来；只换里面的行，不整块重建——刚插进去的节点不会过渡）
     this.todoParts = { rows: h('div.dash-todo-rows'), folds: h('div.dash-todo-folds'), done: h('div.unfold.dash-todo-done', h('div.unfold-inner')) };
@@ -105,7 +110,7 @@ export class Dashboard {
     /**
      * 放大看的那一页（文件修改、后台任务；蓝图「仪表盘」第 4 条「放大看」）：文件修改左边一列（能收起，`split`）、右边选中的那一个（`pane`，
      * 换一个 `seq` 就加一，晾着的回应丢掉），头一行右边上一个、下一个；后台任务整页一列（没有 `pane`）
-     * @type {null|{of: 'files'|'tasks', list: HTMLElement, pane: HTMLElement|null, split: Split|null, step: HTMLButtonElement[], pick: string|null, seq: number, sig: string}}
+     * @type {null|{of: 'files'|'tasks'|'agents', list: HTMLElement, pane: HTMLElement|null, split: Split|null, step: HTMLButtonElement[], pick: string|null, seq: number, sig: string}}
      */
     this.big = null;
     /** 放大看那一列里看不见的行（同 `away`，根是那一列） @type {IntersectionObserver|null} */
@@ -123,7 +128,7 @@ export class Dashboard {
 
   /**
    * 新的一份数据（`current` 是主区正在看的会话，`shown` 预览工作区展示过的）：变了的卡重画，空的收起
-   * @typedef {{todos: any[], tree: Node[], files: FileChange[], current?: string|null, shown?: Shown[]}} Data
+   * @typedef {{todos: any[], tree: Node[], files: FileChange[], current?: string|null, shown?: Shown[], root?: 'running'|'waiting'|'idle', owner?: string|null}} Data
    * @param {Data} data
    */
   update(data) {
@@ -133,6 +138,7 @@ export class Dashboard {
     for (const key of [...this.stopping]) if (!live.has(key)) this.stopping.delete(key);
     this.drawTodo();
     this.drawTasks();
+    this.agents.update(data.tree, data.root ?? 'idle', data.owner ?? null);
     this.drawFiles();
     this.drawShown();
     if (this.big) this.drawBig();
@@ -140,11 +146,15 @@ export class Dashboard {
   }
 
   /**
-   * 挂载位交来一张卡（`todo`、`tasks`、`files`、`shown`）：写上标题、照现在的数画一次；交回拿下来时怎么收拾
-   * @param {'todo'|'tasks'|'files'|'shown'} id @param {Card} card
+   * 挂载位交来一张卡（`todo`、`tasks`、`agents`、`files`、`shown`）：写上标题、照现在的数画一次；交回拿下来时怎么收拾
+   * @param {'todo'|'tasks'|'agents'|'files'|'shown'} id @param {Card} card
    */
   attach(id, card) {
     const t = this.t;
+    if (id === 'agents') {
+      card.link(() => this.openBig('agents'));
+      return this.agents.attach(card);
+    }
     this.cards[id] = card;
     card.el.classList.add(CARD_CLASS[id]);
     card.title(t(id));
@@ -212,6 +222,7 @@ export class Dashboard {
   tick() {
     const now = Date.now();
     // 看不见的行不改（滚进来的时候 `watchAway` 当场改）；放大看那一列也改
+    this.agents.tick();
     const scopes = [this.el, this.big?.list].filter(Boolean);
     for (const el of scopes.flatMap((s) => [.../** @type {HTMLElement} */ (s).querySelectorAll('.dash-row:not(.is-away) [data-since]')])) {
       const since = Number(/** @type {HTMLElement} */ (el).dataset.since);
@@ -496,6 +507,7 @@ export class Dashboard {
         const had = this.viewing;
         this.viewing = null;
         if (had?.kind === 'big') {
+          if (had.of === 'agents') this.agents.closeBig();
           this.big?.split?.dispose();
           this.big = null;
           this.bigAway?.disconnect();
@@ -618,10 +630,17 @@ export class Dashboard {
    * 点卡片的标题字：打开整张卡的大视图（工作区那么大的一页）。展示文件交给工作区自己（左边一列展示过的、右边预览）；文件修改、后台任务借
    * 工作区的框画：文件修改左边一列（能收起，`lib/split.js`）、右边选上 `pick`（卡片里点的那一个；点标题的选第一个）；后台任务整页一列
    * （2026-10-26 项目主人：只是用更大的地方列后台任务）。文件修改那一页开着的就地换选中的。
-   * @param {'files'|'tasks'|'shown'} of @param {string|null} [pick]
+   * @param {'files'|'tasks'|'agents'|'shown'} of @param {string|null} [pick]
    */
   openBig(of, pick = null) {
     if (of === 'shown') return this.on.browse(pick);
+    // 子代理：图那一页（树状、放射），自己跟着数画
+    if (of === 'agents') {
+      const page = this.agents.openBig();
+      this.big = { of, list: page.body, pane: null, split: null, step: [], pick: null, seq: 0, sig: '' };
+      this.present({ kind: 'big', of }, page.lead, [], page.body);
+      return;
+    }
     if (of === 'files' && this.big?.of === 'files' && this.viewing?.kind === 'big') return this.pickBig(pick ?? this.big.pick);
     const list = h('div.dash-big-list');
     if (of === 'tasks') {
@@ -657,7 +676,7 @@ export class Dashboard {
   /** 放大看那一页照现在的数画（变了才重画左边那一列；选中的没了换成第一样） */
   drawBig() {
     const big = this.big;
-    if (!big) return;
+    if (!big || big.of === 'agents') return;
     if (big.of === 'files') {
       const files = this.data.files;
       // 选中的没了换成第一样（没了的才换：一样都没有的不再叫自己）
@@ -748,6 +767,7 @@ export class Dashboard {
 
   /** 停用了：停掉计时 */
   destroy() {
+    this.agents.destroy();
     this.away?.disconnect();
     this.bigAway?.disconnect();
     clearInterval(this.timer);
