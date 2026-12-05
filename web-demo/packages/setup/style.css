@@ -44,6 +44,8 @@
 .setup-menu-row.is-selected { background: var(--item-hover, var(--surface-2)); }
 .setup-menu-row.is-off { cursor: default; opacity: 0.5; }
 .setup-menu-row > .icon:first-child { width: calc(15px * var(--space)); height: calc(15px * var(--space)); flex: none; color: var(--text-faint); }
+/* 没有认得的图标的预设：名字的第一个字，占图标那么大的一格（同编辑预设里的图标那一格；2026-12-06 主人：「预设支持设置图标，但是不显示」） */
+.setup-menu-glyph { display: inline-grid; flex: none; place-items: center; width: calc(15px * var(--space)); height: calc(15px * var(--space)); color: var(--text-faint); font-size: calc(11.5px * var(--text-scale)); font-weight: 600; line-height: 1; }
 .setup-menu-text { display: flex; flex: 1; flex-direction: column; min-width: 0; }
 .setup-menu-title { overflow: hidden; color: var(--text); font-size: calc(12.5px * var(--text-scale)); text-overflow: ellipsis; white-space: nowrap; }
 .setup-menu-row.is-current .setup-menu-title { color: var(--accent); }

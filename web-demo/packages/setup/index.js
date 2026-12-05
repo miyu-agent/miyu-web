@@ -7,7 +7,7 @@
 //! - 设置页：「人格」「预设」两页（`settings.section`），通用页的默认人格、默认预设给下拉的选项（`settings.editor`）。
 //! - 左栏左上角的头像点了（事件 `persona.open`）：直接在页面上开这个会话用的人格的编辑卡片（`quick-edit.js`）。
 
-import { h, icon, replace } from '../../src/lib/dom.js';
+import { h, icon, replace, hasIcon } from '../../src/lib/dom.js';
 import { short } from '../../src/lib/format.js';
 import { Menu } from './menu.js';
 import { personaName, presetName, presetTokens, defaultUsable, presetInUse, personaInUse, dirName, readPath, remember, tilde, lastChoice } from './model.js';
@@ -301,12 +301,12 @@ export function apply(ctx) {
       title: t('info.switch_preset'), below: true, back,
       rows: [
         ...(catalog.presets ?? []).map((p) => ({
-          title: presetName(p), desc: p.problem ? t('preset_bad') : p.summary ?? '', side: p.problem ? undefined : tokensOf(p), current: sameAs(p.preset, now), off: !!p.problem, keep: true,
+          ...presetFace(p), title: presetName(p), desc: p.problem ? t('preset_bad') : p.summary ?? '', side: p.problem ? undefined : tokensOf(p), current: sameAs(p.preset, now), off: !!p.problem, keep: true,
           action: p.problem ? undefined : editAction('preset', p.preset, () => { if (anchor.isConnected) switchPreset(anchor, session, now, back, m); }, () => m.close()),
           pick: () => { if (!sameAs(p.preset, now)) confirmSwitch(anchor, session, { preset: p.preset }, back, m); },
         })),
         // 最后一行「无工具」：交 `preset: null`
-        ...(catalog.noTools ? [{ title: presetName(catalog.noTools), desc: catalog.noTools.summary ?? '', side: tokensOf(catalog.noTools), current: now === false, keep: true,
+        ...(catalog.noTools ? [{ ...presetFace(catalog.noTools), title: presetName(catalog.noTools), desc: catalog.noTools.summary ?? '', side: tokensOf(catalog.noTools), current: now === false, keep: true,
           pick: () => { if (now !== false) confirmSwitch(anchor, session, { preset: null }, back, m); } }] : []),
       ],
     });
@@ -423,12 +423,20 @@ export function apply(ctx) {
   };
 
   /**
+   * 预设那一行前面画什么（核心 P-5 的 `icon`，2026-12-06 主人：「预设支持设置图标，但是不显示」）：认得的图标画图标，没有的、认不出的画名字的
+   * 第一个字（同编辑预设里图标那一格）
+   * @param {any} p
+   */
+  const presetFace = (p) => (typeof p?.icon === 'string' && hasIcon(p.icon) ? { icon: p.icon } : { glyph: [...presetName(p)][0] ?? '' });
+
+  /**
    * 预设的几行：照 `preset.list`，一行一个名字，下面简单描述（没有的不写，2026-10-23）；写错的暗着。给了 `reopen` 的同人格多一个编辑。
    * 最后一行「无工具」（核心 P-16 下）：选了交 `false`，不能编辑。
    * @param {string|false|null} chosen @param {(preset: string|false) => void} pick @param {() => void} [reopen] @param {() => void} [before]
    */
   const presetRows = (chosen, pick, reopen, before) => [
     ...(catalog.presets ?? []).map((p) => ({
+      ...presetFace(p),
       title: presetName(p),
       desc: p.problem ? t('preset_bad') : p.summary ?? '',
       tip: p.problem ? catalog.problemOf('preset', p).map((x) => problemText(ctx, x)).join('\n') : undefined,
@@ -438,7 +446,7 @@ export function apply(ctx) {
       action: p.problem ? undefined : editAction('preset', p.preset, reopen, before),
       pick: () => pick(p.preset),
     })),
-    ...(catalog.noTools ? [{ title: presetName(catalog.noTools), desc: catalog.noTools.summary ?? '', side: tokensOf(catalog.noTools), current: chosen === false, pick: () => pick(false) }] : []),
+    ...(catalog.noTools ? [{ ...presetFace(catalog.noTools), title: presetName(catalog.noTools), desc: catalog.noTools.summary ?? '', side: tokensOf(catalog.noTools), current: chosen === false, pick: () => pick(false) }] : []),
   ];
 
   /** 核心拒了换目录的原因写给人看的一句（`fs.list`、`session.set_workspace` 同一套原因码）。 @param {any} err */

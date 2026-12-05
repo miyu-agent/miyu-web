@@ -1738,6 +1738,12 @@
       ".setup-menu-side"
     ]
   },
+  "setup.menu-glyph": {
+    "zh": "人格、预设菜单：预设没有图标时名字的第一个字",
+    "select": [
+      ".setup-menu-glyph"
+    ]
+  },
   "setup.id": {
     "zh": "人格、预设：编号",
     "select": [
