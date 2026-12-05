@@ -3,7 +3,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { taskTree, rowsOf, counts, stoppable, fileChanges, splitPath, todoView, diffRows, attentionOf, badgeOf, pageYield } from '../packages/dashboard/model.js';
+import { taskTree, rowsOf, counts, stoppable, agentsOnly, fileChanges, splitPath, todoView, diffRows, attentionOf, badgeOf, pageYield } from '../packages/dashboard/model.js';
 
 const AT = '2026-10-23T10:00:00Z';
 const job = (id, what, state, extra = {}) => ({ job: id, what, title: `t${id}`, state, started: AT, ...extra });
@@ -166,4 +166,17 @@ test('「全部会话」「项目」那一页开着时右栏让出来，关了�
   // 原来没开的：不开
   assert.deepEqual(pageYield(true, { mode: null, workOpen: false, fits: true }, null), { kept: null, open: null });
   assert.deepEqual(pageYield(false, { mode: null, workOpen: false, fits: true }, null), { kept: null, open: null });
+});
+
+test('子代理卡的「全部停止」只停子代理：后台命令（连子代理起的）不停，停一个子代理连它派的一起停（2026-12-06 主人：子代理卡右上角也要有）', () => {
+  const statuses = {
+    main: { jobs: [job('j1', 'agent', 'running', { session: 's1' }), job('j2', 'command', 'running'), job('j3', 'agent', 'done', { session: 's3' })] },
+    s1: { jobs: [job('j1', 'agent', 'running', { session: 's2' }), job('j2', 'command', 'running')] },
+    s2: { jobs: [] },
+    s3: { jobs: [job('j1', 'agent', 'running', { session: 's4' })] },
+    s4: { jobs: [] },
+  };
+  const tree = taskTree('main', statuses.main, (id) => statuses[id] ?? null);
+  assert.deepEqual(stoppable(tree).map((x) => x.key).sort(), ['main:j1', 'main:j2', 's3:j1'], '后台任务卡的：连后台命令');
+  assert.deepEqual(stoppable(agentsOnly(tree)).map((x) => x.key).sort(), ['main:j1', 's3:j1'], '子代理卡的：只有子代理，做完的子代理派的还在跑的照停');
 });

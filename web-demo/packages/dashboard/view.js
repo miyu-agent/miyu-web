@@ -10,7 +10,7 @@ import { unfold } from '../../src/lib/motion.js';
 import { jobDuration } from '../../src/lib/format.js';
 import { Split } from '../../src/lib/split.js';
 import { fileFilter } from '../../src/lib/fuzzy.js';
-import { rowsOf, counts, stoppable, todoView, splitPath, diffRows } from './model.js';
+import { rowsOf, counts, stoppable, agentsOnly, todoView, splitPath, diffRows } from './model.js';
 import { AgentsCard } from './agents-card.js';
 
 /** 四张卡的外壳上加的类（样式、脚本照它认哪一张） */
@@ -73,13 +73,23 @@ export class Dashboard {
     /** 点过停止、还没等到回报的；点了「全部停止」还没全停完 */
     this.stopping = new Set();
     this.stoppingAll = false;
+    /** 子代理卡点了「全部停止」还没全停完（和后台任务卡的分开记） */
+    this.stoppingAgents = false;
     /** @type {Data} */
     this.data = { todos: [], tree: [], files: [], current: null, shown: [], panel: 0 };
     this.sigs = { todo: '', tasks: '', files: '', shown: '' };
     /** 挂载位交来的几张卡（关掉了的没有） @type {{todo?: Card, tasks?: Card, files?: Card, shown?: Card}} */
     this.cards = {};
     /** 子代理那张卡（图，`agents-card.js`）：点一个子代理同后台任务卡，主区进那个会话 */
-    this.agents = new AgentsCard(t, { enter: (id) => on.enter(id), layout: on.layout, step: (id) => on.step(id) });
+    this.agents = new AgentsCard(t, {
+      enter: (id) => on.enter(id), layout: on.layout, step: (id) => on.step(id),
+      // 子代理卡右上角的「全部停止」：有一个子代理在跑就露（卡里没有一个个的停止），只停子代理
+      stop: () => {
+        const can = stoppable(agentsOnly(this.data.tree)).length > 0;
+        const node = can || this.stoppingAgents ? this.stopAllButton(this.stoppingAgents, () => this.stopAll(true)) : null;
+        return { key: `${can}|${this.stoppingAgents}`, node };
+      },
+    });
     // 待办的内容分三块一直在：没做完的几行、「还有 N 项」「已完成 N 项」那两行、做完的那一组（展开那一层：列出、收回照展开的缓动，
     // 2026-10-24 项目主人：原来一下就出来；只换里面的行，不整块重建——刚插进去的节点不会过渡）
     this.todoParts = { rows: h('div.dash-todo-rows'), folds: h('div.dash-todo-folds'), done: h('div.unfold.dash-todo-done', h('div.unfold-inner')) };
@@ -287,7 +297,7 @@ export class Dashboard {
       n.waiting ? h('span.dash-count.is-waiting', t('waiting', { count: n.waiting })) : null,
       card.gap(),
       // 点了以后到全都停完之前写「停止中」、灰着不能再点（2026-10-24 项目主人）
-      many || this.stoppingAll ? h('button.dash-stop-all', { type: 'button', disabled: this.stoppingAll, onclick: () => this.stopAll() }, t(this.stoppingAll ? 'stopping_all' : 'stop_all')) : null);
+      many || this.stoppingAll ? this.stopAllButton(this.stoppingAll, () => this.stopAll()) : null);
     const nodes = rows.map((r) => this.taskRow(r, now));
     card.body(nodes);
     card.size(rows.length);
@@ -373,21 +383,36 @@ export class Dashboard {
    * 全部停止：一下子全都发出去、全都标成停在半路（2026-10-24 项目主人：原来一个个等着停，慢）；停一个子代理连它派的一起停，下面的不单停
    * （`stoppable`）；等全都回了再重画一次。
    */
-  stopAll() {
-    const all = stoppable(this.data.tree).filter((x) => !this.stopping.has(x.key));
-    if (!all.length || this.stoppingAll) return Promise.resolve();
+  /**
+   * 「全部停止」图标按钮（后台任务卡、子代理卡头一行右边；2026-12-06 主人：「应该是一个图标才对」，原来是字、窄栏里折成两行）：
+   * 停止中转圈、灰着
+   * @param {boolean} stopping @param {() => void} run
+   */
+  stopAllButton(stopping, run) {
+    const label = this.t(stopping ? 'stopping_all' : 'stop_all');
+    return h(`button.dash-icon-btn.dash-stop-all${stopping ? '.is-stopping' : ''}`, { type: 'button', title: label, 'aria-label': label, disabled: stopping, onclick: () => run() },
+      icon(stopping ? 'loader-circle' : 'circle-stop'));
+  }
+
+  /** 全部停止；`agents` 的只停子代理（子代理卡的那一个） @param {boolean} [agents] */
+  stopAll(agents = false) {
+    const flag = agents ? 'stoppingAgents' : 'stoppingAll';
+    const all = stoppable(agents ? agentsOnly(this.data.tree) : this.data.tree).filter((x) => !this.stopping.has(x.key));
+    if (!all.length || this[flag]) return Promise.resolve();
     for (const x of all) this.stopping.add(x.key);
-    this.stoppingAll = true;
+    this[flag] = true;
     this.sigs.tasks = '';
     this.drawTasks();
+    this.agents.draw();
     const done = Promise.allSettled(all.map((x) => this.on.stop(x.owner, x.job)));
     const cap = new Promise((r) => setTimeout(r, STOP_WAIT_MS));
     return Promise.race([done, cap]).then(() => {
       // 到点了还有没回的：那几行的停止也放开（还在跑的能再点）
       for (const x of all) this.stopping.delete(x.key);
-      this.stoppingAll = false;
+      this[flag] = false;
       this.sigs.tasks = '';
       this.drawTasks();
+      this.agents.draw();
     });
   }
 

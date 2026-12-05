@@ -90,6 +90,9 @@ export function badgeOf(n, { open, fresh }) {
   return n.running > 0 ? 'running' : null;
 }
 
+/** 只留子代理（子代理卡的「全部停止」只停子代理，不停后台命令） @param {Node[]} tree @returns {Node[]} */
+export const agentsOnly = (tree) => tree.filter((x) => x.what === 'agent').map((x) => ({ ...x, kids: agentsOnly(x.kids) }));
+
 /** 全部停止停哪几个：停一个子代理连它派的一起停，它下面的不再单停 @param {Node[]} tree @returns {Node[]} */
 export const stoppable = (tree) => tree.flatMap((x) => (x.state === 'running' || x.state === 'paused' ? [x] : stoppable(x.kids)));
 

@@ -12,7 +12,8 @@ import { ROOT, agentForest, graphTotals, flatGraph, descendants, elapsedOf } fro
  * @typedef {import('./graph-model.js').GNode} GNode
  * @typedef {'tree'|'radial'} Layout
  * @typedef {{enter: (session: string) => void, layout: {get: () => Layout, set: (mode: Layout) => void},
- *   step: (session: string) => import('./graph-model.js').Step|null}} On
+ *   step: (session: string) => import('./graph-model.js').Step|null,
+ *   stop?: () => {key: string, node: Node|null}}} On 进会话、画法记在哪、此刻在做哪一步、头一行右边的「全部停止」（`key` 变了才重画）
  */
 
 export class AgentsCard {
@@ -77,13 +78,19 @@ export class AgentsCard {
     if (!card) return;
     card.show(this.forest.length > 0);
     const n = graphTotals(this.forest);
-    const sig = JSON.stringify([n.all, n.running, n.waiting, n.depth, n.tokens == null ? null : short(n.tokens)]);
+    const stop = this.on.stop?.() ?? null;
+    const sig = JSON.stringify([n.all, n.running, n.waiting, n.depth, n.tokens == null ? null : short(n.tokens), stop?.key]);
     if (sig === this.sig) return;
     this.sig = sig;
     card.head(
       n.running ? h('span.dash-count', t('graph.running', { count: n.running })) : null,
       n.waiting ? h('span.dash-count.is-waiting', t('waiting', { count: n.waiting })) : null,
-      !n.running && !n.waiting && n.all ? h('span.dash-count', t('graph.all_back', { count: n.all })) : null);
+      // 都结束了：全是交回报告的写「都交回了」，有停掉、失败的写「都结束了」（2026-12-06 真用：全部停止以后原来也写「都交回了」）
+      !n.running && !n.waiting && n.all
+        ? h('span.dash-count', t(flatGraph(this.forest).every((x) => x.status === 'done') ? 'graph.all_back' : 'graph.all_ended', { count: n.all }))
+        : null,
+      stop?.node ? card.gap() : null,
+      stop?.node ?? null);
     this.footCount.textContent = n.all ? t('graph.foot', { count: n.all, depth: n.depth }) : '';
     this.footUse.textContent = n.tokens != null ? short(n.tokens) : '';
   }

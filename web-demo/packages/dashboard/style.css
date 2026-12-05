@@ -62,9 +62,10 @@
 .dash-fold-row.is-still:hover { background: none; }
 .dash-progress { width: 56px; height: 3px; overflow: hidden; border-radius: var(--r-pill); background: var(--line); }
 .dash-progress-bar { display: block; height: 100%; background: var(--accent); }
-.dash-stop-all { height: 24px; padding: 0 4px; border: 0; background: none; color: var(--text-soft); font: inherit; font-size: calc(12px * var(--text-scale)); cursor: pointer; }
-.dash-stop-all:hover:not(:disabled) { color: var(--text); }
-.dash-stop-all:disabled { color: var(--text-faint); cursor: default; }
+/* 「全部停止」是图标按钮（同 .dash-icon-btn；2026-12-06 主人：原来是字，窄栏里折成两行）：停止中转圈、灰着 */
+.dash-stop-all:disabled { cursor: default; }
+.dash-stop-all:disabled:hover { color: var(--text-faint); background: none; }
+.dash-stop-all.is-stopping .icon { animation: tl-spin calc(1s * var(--motion-scale)) linear infinite; }
 
 /* 待办 */
 .dash-todo-row { display: flex; align-items: center; gap: calc(8px * var(--space)); min-height: 30px; padding: 0 calc(12px * var(--space)); font-size: calc(13px * var(--text-scale)); }
