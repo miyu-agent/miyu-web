@@ -83,7 +83,6 @@
       "default": [
         "general",
         "user",
-        "privacy",
         "models",
         "usage",
         "presets",
@@ -171,8 +170,7 @@
         "skills": "sparkles",
         "scripts": "square-terminal",
         "mcp": "plug",
-        "market": "download",
-        "privacy": "shield"
+        "market": "download"
       },
       "name": {
         "zh": "分页的图标（Lucide 的名字；没配的用 sliders-horizontal）"

@@ -540,10 +540,10 @@ test('设置页重画以后回到原来滚到的地方：内容还没长够高�
 
 test('组不带说明（核心 SEC-8 撤掉了「受保护的命令」那一组和 groups[].description，2026-12-01）：旧核心还给的也不带；组照 schema 的先后', () => {
   const schema = {
-    pages: [{ id: 'privacy', name: '隐私与安全' }],
+    pages: [{ id: 'advanced', name: '高级' }],
     groups: [
-      { id: 'other', name: '别的', page: 'privacy', description: '旧核心给的说明' },
-      { id: 'permission', name: '权限', page: 'privacy' },
+      { id: 'other', name: '别的', page: 'advanced', description: '旧核心给的说明' },
+      { id: 'permission', name: '权限', page: 'advanced' },
     ],
     items: [
       { key: 'x.other', group: 'other', name: '别的一项', control: 'toggle', layers: ['system'] },
