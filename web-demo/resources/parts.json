@@ -6916,12 +6916,6 @@
       ".setup-tree"
     ]
   },
-  "setup.tree-col": {
-    "zh": "功能树的一列",
-    "select": [
-      ".setup-tree-col"
-    ]
-  },
   "setup.tree-empty": {
     "zh": "功能树：技能、脚本、MCP 空的那一行「还没有…」",
     "select": [

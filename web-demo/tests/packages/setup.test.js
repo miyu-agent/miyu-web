@@ -3,8 +3,9 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { personaName, presetName, presetTokens, validId, defaultUsable, presetInUse, personaInUse, dirName, readPath, remember, tilde, problemsOf, cleanPairs, halfPair, personaSave, plainPath } from '../../packages/setup/model.js';
-import { rowsOf, split, filterTree, withChanges, fallbackSections } from '../../packages/setup/feature-tree.js';
+import { filterTree, withChanges, fallbackSections } from '../../packages/setup/feature-tree.js';
 
 const list = [{ persona: 'engineer', name: null }, { persona: 'miyu', name: 'Miyu' }, { persona: 'bad', problem: 'persona.toml:2: …' }];
 
@@ -149,16 +150,12 @@ test('无工具的老会话算在哪个预设上：旧核心单拿的那一项�
   assert.equal(neither.noToolsAs(), null);
 });
 
-test('功能树两列（设计 52：照行数摊匀、先后不变）：一组不拆开，找让高的那一列最矮的分点', () => {
-  const sec = (/** @type {string} */ id, /** @type {number} */ n, tools = 0) => ({ id, kind: 'group', items: Array.from({ length: n }, (_, i) => ({ id: `${id}${i}`, tools: i === 0 ? Array.from({ length: tools }, (_, j) => ({ id: `t${j}` })) : undefined })) });
-  assert.equal(rowsOf(sec('a', 3)), 4, '头一行加功能');
-  assert.equal(rowsOf(sec('a', 2, 3)), 6, '工具各算一行');
-  assert.equal(rowsOf({ id: 'skills', kind: 'skills', items: [] }), 2, '空的组多一行「还没有…」');
-  const ids = (/** @type {any[][]} */ cols) => cols.map((c) => c.map((s) => s.id).join(''));
-  assert.deepEqual(ids(split([sec('a', 9), sec('b', 3), sec('c', 3), sec('d', 2)])), ['a', 'bcd'], '大的一组一列');
-  assert.deepEqual(ids(split([sec('a', 3), sec('b', 3), sec('c', 3), sec('d', 3)])), ['ab', 'cd']);
-  assert.deepEqual(ids(split([sec('a', 3)])), ['', 'a'], '只有一组：一列（空的那一列不画）');
-  assert.deepEqual(ids(split([])), ['', '']);
+test('功能树照宽度分列（2026-12-06 主人：「这种瘦长的布局不太合适」）：CSS 多栏一列至少 220px、最多 4 列，一组不拆开；有功能树的窗口加宽、「功能」那一格名字写在上面', () => {
+  const css = readFileSync(new URL('../../packages/setup/style.css', import.meta.url), 'utf8');
+  assert.match(css, /\.setup-tree \{ columns: 220px 4;/);
+  assert.match(css, /\.setup-feature-block \{ break-inside: avoid;/);
+  assert.match(css, /\.setup-float:has\(\.setup-tree\) \{ width: min\(1100px, 100%\); \}/);
+  assert.match(css, /\.setup-field:has\(\.setup-tree\) \{ grid-template-columns: minmax\(0, 1fr\);/);
 });
 
 test('功能树的搜索：组名对得上整组留着；功能名、编号对得上留它（连工具）；只有工具对得上的留那几件；没剩的组不要；空的原样', () => {

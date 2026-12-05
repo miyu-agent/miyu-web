@@ -5,7 +5,7 @@
 //!
 //! - 一组：头一行组名、暗字「开了几项」；`package` 的多一个总开关（拨一下这几个功能全开、全关），别的只当标题（2026-10-27 项目主人：组一关
 //!   就是二十个，误点代价大）。技能、脚本、MCP 三组空的写「还没有…」。
-//! - 组下面直接是功能，带了几件工具的工具缩进一格；一直展开。两列，照行数摊匀、先后不变（[`split`]）。
+//! - 组下面直接是功能，带了几件工具的工具缩进一格；一直展开。照宽度分 2～4 列、先后不变、一组不拆开（CSS 多栏，`style.css`）。
 
 import { h } from '../../src/lib/dom.js';
 
@@ -18,30 +18,6 @@ import { h } from '../../src/lib/dom.js';
 
 /** 空的时候写「还没有…」的三组 */
 const EMPTY_KINDS = ['skills', 'scripts', 'mcp'];
-
-/** 一组占几行：头一行，功能、工具各一行；空的组多一行「还没有…」。 @param {Section} sec */
-export const rowsOf = (sec) => 1 + (sec.items.length || 1) + sec.items.reduce((n, f) => n + (f.tools?.length ?? 0), 0);
-
-/**
- * 两列（设计 52：照行数摊匀、先后不变）：一组不拆开，找让高的那一列最矮的分点，前几组在左、剩下的在右。
- * @param {Section[]} sections @returns {[Section[], Section[]]}
- */
-export function split(sections) {
-  const rows = sections.map(rowsOf);
-  const total = rows.reduce((a, b) => a + b, 0);
-  let best = 0;
-  let tallest = Infinity;
-  let left = 0;
-  for (let k = 0; k <= rows.length; k++) {
-    const tall = Math.max(left, total - left);
-    if (tall < tallest) {
-      tallest = tall;
-      best = k;
-    }
-    left += rows[k] ?? 0;
-  }
-  return [sections.slice(0, best), sections.slice(best)];
-}
 
 /**
  * 筛（设置页的搜索框）：照组名、功能名、工具名，不分大小写；组名对得上的整组留着，功能对得上的留它（连工具），只有工具对得上的留那几件和它的功能。
@@ -96,8 +72,8 @@ export function withChanges(sections, changes) {
  * @returns {HTMLElement}
  */
 export function featureTree(o) {
-  const cols = split(o.sections).filter((col) => col.length);
-  return h('div.setup-tree', cols.map((col) => h('div.setup-tree-col', col.map((sec) => section(o, sec)))));
+  // 照宽度分 2～4 列（CSS 多栏，`style.css` 的 `.setup-tree`）：一组不拆开，各列高度自己拉平（2026-12-06 主人：「这种瘦长的布局不太合适」）
+  return h('div.setup-tree', o.sections.map((sec) => section(o, sec)));
 }
 
 /** 一组。 @param {Parameters<typeof featureTree>[0]} o @param {Section} sec */

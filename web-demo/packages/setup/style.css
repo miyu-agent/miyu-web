@@ -220,6 +220,7 @@
 .setup-float:focus { outline: none; }
 .setup-float {
   display: flex; flex-direction: column; width: min(620px, 100%); max-height: 100%; overflow: hidden;
+  transition: width calc(0.2s * var(--motion-scale)) ease;
   /* 底色同设置框（2026-10-20 项目主人：后面已经糊了，浮起来的窗不用白的，配色不容易出问题） */
   border-radius: var(--modal-radius, var(--r-14)); background: var(--modal-bg, var(--surface)); box-shadow: var(--modal-elev, var(--float-shadow));
   animation: pop-in var(--motion-in) var(--ease-out) both;
@@ -229,6 +230,12 @@
 .setup-float-title { flex: 1; margin: 0; overflow: hidden; color: var(--text); font-size: calc(15px * var(--text-scale)); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 .setup-float-body { flex: 1; min-height: 0; overflow-y: auto; padding: calc(4px * var(--space)) calc(20px * var(--space)) calc(18px * var(--space)); }
 @media (prefers-reduced-motion: reduce) { .setup-float-scrim, .setup-float { animation: none; } }
+/* 有功能树的（编辑预设、引导里看预设）：加宽，功能照宽度排开（2026-12-06 主人）；「功能」那一格名字写在上面、树占满整宽，
+   别的短的几格照旧名字在左边，一行的框不拉满整宽 */
+.setup-float:has(.setup-tree) { width: min(1100px, 100%); }
+.setup-field:has(.setup-tree) { grid-template-columns: minmax(0, 1fr); gap: calc(6px * var(--space)); }
+.setup-field:has(.setup-tree) > .setup-field-name { padding-top: 0; }
+.setup-float:has(.setup-tree) .setup-field-control > .set-input, .setup-float:has(.setup-tree) .setup-field-control > .setup-with-note > .set-input { max-width: 420px; }
 .setup-field { display: grid; grid-template-columns: 7.5em minmax(0, 1fr); align-items: start; gap: calc(12px * var(--space)); padding: calc(8px * var(--space)) 0; }
 .setup-field-name { display: grid; gap: calc(2px * var(--space)); padding-top: calc(6px * var(--space)); color: var(--text-soft); font-size: calc(13px * var(--text-scale)); }
 .setup-field.is-switch { align-items: center; }
@@ -279,10 +286,10 @@
 .setup-find .icon { width: calc(14px * var(--space)); height: calc(14px * var(--space)); flex: none; }
 .setup-find-input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--text); font: calc(13px * var(--text-scale)) var(--font-ui); }
 .setup-find-input::-webkit-search-cancel-button { display: none; }
-/* 功能树（核心设计 52 第四节）：两列，照行数分好的两摞组（feature-tree.js 的 split），一列放不下 200px 的退回一列（第二摞接在下面，先后不变） */
-.setup-tree { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0 calc(28px * var(--space)); align-items: start; }
-.setup-tree-col { display: grid; gap: calc(8px * var(--space)); min-width: 0; }
-.setup-feature-block { padding-bottom: calc(4px * var(--space)); }
+/* 功能树（核心设计 52 第四节）：照宽度分列（一列至少 220px、最多 4 列，CSS 多栏），先后照组排、一组不拆开，各列高度自己拉平
+   （2026-12-06 主人：「这种瘦长的布局不太合适」——原来窗口 620px、只分两列，50 多个开关拉得很长） */
+.setup-tree { columns: 220px 4; column-gap: calc(28px * var(--space)); }
+.setup-feature-block { break-inside: avoid; padding-bottom: calc(12px * var(--space)); }
 /* 技能、脚本、MCP 三组空的：一行暗字「还没有…」 */
 .setup-tree-empty { margin: 0 0 0 calc(14px * var(--space)); padding-left: calc(10px * var(--space)); color: var(--text-faint); font-size: calc(12.5px * var(--text-scale)); line-height: 28px; }
 /* 包名那一行（总开关）、下面的功能（缩进、暗字，2026-10-27 项目主人） */
