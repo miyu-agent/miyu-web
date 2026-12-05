@@ -1,7 +1,6 @@
 // @ts-check
-//! 下载队列的样子（蓝图 `web.md`「设置页」第 12a 条「下载队列」；2026-12-01 主人：右上角一个按钮，点了正中浮起一个窗）：对话区右上角那一排
-//! （挂载位 `stage.tools`，排在右侧边栏开关前面）一个下载图标，有在办、排着的，或者办完了还没人看过的才露；右上角一个小数字是在办加排着的
-//! 几件。点了页面正中浮起一张卡（后面淡遮罩，`Esc`、点遮罩、「关闭」收起）：在办的一行一条进度（同「下载软件」页按钮上那一条），排着的
+//! 下载队列的样子（蓝图 `web.md`「设置页」第 12a 条「下载队列」；2026-12-01 主人：一个按钮，点了正中浮起一个窗）：「下载软件」页工具栏里
+//! 一个下载图标（2026-12-06 主人：对话区右上角那一个去掉，只放在设置里），右上角一个小数字是在办加排着的几件。点了页面正中浮起一张卡（后面淡遮罩，`Esc`、点遮罩、「关闭」收起）：在办的一行一条进度（同「下载软件」页按钮上那一条），排着的
 //! 写「排队中」和「取消」，办完的写成了没有（没成的写原因）；底下「清除已完成」「关闭」。
 
 import { h, icon, replace } from '../../src/lib/dom.js';
@@ -22,28 +21,6 @@ export function barLabel(t, job, nameOf) {
   if (pct == null) return t('market.preparing');
   if (dep) return t('market.downloading_dep', { name: dep, pct });
   return pct >= 100 ? t('market.installing') : t('market.downloading', { pct });
-}
-
-/**
- * 右上角的按钮：跟着队列露、藏、换数字。
- * @param {any} ctx @param {Downloads} dl
- */
-export function downloadsButton(ctx, dl) {
-  const t = (/** @type {string} */ k, /** @type {any} */ f) => ctx.text(k, f);
-  const badge = h('span.dl-badge');
-  const button = /** @type {HTMLButtonElement} */ (h('button.icon-button.dl-toggle', { type: 'button', onclick: () => openDownloads(ctx, dl) }, icon('download'), badge));
-  const sync = () => {
-    button.hidden = !dl.active && !dl.unseen;
-    badge.hidden = !dl.count;
-    badge.textContent = String(dl.count);
-    const label = dl.count ? t('downloads.button_n', { n: dl.count }) : t('downloads.title');
-    button.title = label;
-    button.setAttribute('aria-label', label);
-    button.classList.toggle('is-busy', dl.active);
-  };
-  dl.listen((what) => { if (what === 'change') sync(); });
-  sync();
-  return button;
 }
 
 /**

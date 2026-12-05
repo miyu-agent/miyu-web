@@ -12,7 +12,6 @@ import { settingsOf, without, ACCESS } from '../../src/lib/launch.js';
 import { lanCard } from './lan-card.js';
 import { withEye } from './account.js';
 import { Downloads } from './downloads.js';
-import { downloadsButton } from './downloads-view.js';
 
 /** @param {any} ctx */
 export function apply(ctx) {
@@ -34,12 +33,24 @@ export function apply(ctx) {
     dialog.open(page, group);
   };
   ctx.effect(() => () => dialog?.close());
-  // 下载队列（`downloads.js`）：设置包自己的一份，关了设置框照样在办；进度照核心推来的记；右上角那一排一个按钮（排在右侧边栏开关前面）
+  // 下载队列（`downloads.js`）：设置包自己的一份，关了设置框照样在办；进度照核心推来的记。入口只在「下载软件」页的工具栏（2026-12-06 主人：
+  // 对话区右上角那个按钮去掉，「只放在设置里」）
   const downloads = new Downloads();
   const onProgress = (/** @type {string} */ method, /** @type {any} */ params) => { downloads.push(method, params); };
   ctx.core.onPush(onProgress);
   ctx.effect(() => () => ctx.core.pushes?.delete(onProgress));
-  ctx.slots.mount('stage.tools', { id: 'downloads', order: 5, render: () => downloadsButton(ctx, downloads) });
+  // 设置框关着时办完一件：输入框上面说一句（开着的设置里照旧看得到状态、装好的提示）
+  let ended = 0;
+  downloads.listen((what) => {
+    if (what !== 'change') return;
+    const n = downloads.finished.length;
+    const end = n > ended ? downloads.finished[0] : null;
+    ended = n;
+    if (!end || dialog?.isOpen) return;
+    const t = (/** @type {string} */ k, /** @type {any} */ f) => ctx.text(k, f);
+    const said = end.ok ? t('downloads.said', { state: t(`downloads.done_${end.kind}`), name: end.name }) : t('downloads.said_failed', { name: end.name, why: end.why ?? '' });
+    ctx.composer?.say(said, end.ok);
+  });
   // 主题那几套换了（换了壁纸、人格的头像）：开着的设置页重画「主题」一组（卡片的小样、「主色」）
   ctx.slots.watch('theme.palettes', () => {
     if (dialog?.isOpen) dialog.refreshLook?.();

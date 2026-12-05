@@ -6424,12 +6424,6 @@
       ".dl-entry"
     ]
   },
-  "dl.toggle": {
-    "zh": "下载队列：对话区右上角的下载按钮",
-    "select": [
-      ".dl-toggle"
-    ]
-  },
   "dl.badge": {
     "zh": "下载队列：按钮上在办加排着的几件",
     "select": [

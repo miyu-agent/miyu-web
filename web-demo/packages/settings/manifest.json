@@ -642,7 +642,9 @@
         "failed": "没有成功：{why}",
         "clear": "清除已完成",
         "close": "关闭",
-        "empty": "没有正在下载的软件"
+        "empty": "没有正在下载的软件",
+        "said": "{state}「{name}」",
+        "said_failed": "「{name}」没有成功：{why}"
       },
       "market": {
         "access": {"connection": "接入平台", "program": "带程序", "mcp": "MCP", "skills": "技能", "scripts": "脚本", "theme": "外观", "mascot": "吉祥物", "ui": "界面", "personas": "人格"},
@@ -1301,7 +1303,9 @@
         "failed": "Failed: {why}",
         "clear": "Clear finished",
         "close": "Close",
-        "empty": "Nothing is downloading"
+        "empty": "Nothing is downloading",
+        "said": "{state}: {name}",
+        "said_failed": "{name} did not finish: {why}"
       },
       "market": {
         "access": {"connection": "Platform", "program": "Program", "mcp": "MCP", "skills": "Skills", "scripts": "Scripts", "theme": "Look", "mascot": "Mascot", "ui": "Interface", "personas": "Personas"},
@@ -1960,7 +1964,9 @@
         "failed": "失敗しました：{why}",
         "clear": "完了したものを消す",
         "close": "閉じる",
-        "empty": "ダウンロード中のソフトウェアはありません"
+        "empty": "ダウンロード中のソフトウェアはありません",
+        "said": "{state}：{name}",
+        "said_failed": "「{name}」は完了しませんでした：{why}"
       },
       "market": {
         "access": {"connection": "接続", "program": "プログラム", "mcp": "MCP", "skills": "スキル", "scripts": "スクリプト", "theme": "外観", "mascot": "マスコット", "ui": "画面", "personas": "人格"},
