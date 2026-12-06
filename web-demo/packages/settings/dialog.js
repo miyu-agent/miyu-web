@@ -16,7 +16,7 @@ import { drawModels } from './models.js';
 import { sectionKit } from './kit.js';
 import { Extensions } from './extensions.js';
 import { PackageFeed } from './packages-feed.js';
-import { drawCorePackages, followExtension, openInfo } from './core-packages.js';
+import { drawCorePackages, followExtension, jumpToInfo } from './core-packages.js';
 import { drawBackstage } from './backstage.js';
 import { Subpage, swap } from './subpage.js';
 import { ScrollKeeper } from './keep-scroll.js';
@@ -186,32 +186,61 @@ export class SettingsDialog {
   /** 读核心的配置清单、最终值；模型列表另读（可能慢：核心要去供应商那边拉），读完了模型页跟着重画。 */
   async load() {
     const core = this.ctx.core;
-    const [schema, got, packages, skills, scripts] = await Promise.all([
+    const [, skills, scripts] = await Promise.all([
+      this.readConfig(),
+      // 技能、脚本两页（核心 X-26、X-27；没有推送，打开、改了配置时重读）：旧核心没有的是 `null`，不出那一页
+      core.request('skill.list', {}).then((r) => (Array.isArray(r?.skills) ? r : null), () => null),
+      core.request('script.list', {}).then((r) => (Array.isArray(r?.scripts) ? r : null), () => null)]);
+    this.skills = skills;
+    this.scripts = scripts;
+    this.modelsPromise = this.loadModels();
+    // 选人格、知识库的列表每次打开重读（`pickList`）
+    this.picks = new Map();
+    // 扩展、软件包的订阅（连 MCP 的列表）
+    await Promise.all([this.extensions.start(), this.feed.start()]);
+  }
+
+  /**
+   * 读配置清单、最终值、软件包列表，合成一页页（`load` 和装卸包以后的 `rereadPackages` 共用）。
+   * 装了的包带来的配置项在 `config.schema` 里，它的值在 `config.get` 里，软件包页的信息页照这两份画。
+   */
+  async readConfig() {
+    const core = this.ctx.core;
+    const [schema, got, packages] = await Promise.all([
       core.request('config.schema', {}),
       core.request('config.get', { all: true }),
       // 核心的软件包（9-1）：「默认界面」的选项照它列（读不到的旧核心是空的）
       core.request('package.list', {}).then((r) => { this.pkgGroups = Array.isArray(r?.groups) ? r.groups : []; return foldCovered(r?.packages ?? []); }, () => []),
-      // 技能、脚本两页（核心 X-26、X-27；没有推送，打开、改了配置时重读）：旧核心没有的是 `null`，不出那一页
-      core.request('skill.list', {}).then((r) => (Array.isArray(r?.skills) ? r : null), () => null),
-      core.request('script.list', {}).then((r) => (Array.isArray(r?.scripts) ? r : null), () => null),
       // 软件包自己写的图标（清单的 `icon`，F-6 上）照整套图标画
       this.ctx.icons.more()]);
     /** 能直接敲 `miyu` 打开的界面（`kind` 是 `ui`、有命令的包，核心 9-3） */
     this.heads = packages.filter((p) => p.kind === 'ui' && p.command);
     /** 核心认的软件包（「软件包」页上面那一段照它列） */
     this.packages = packages;
-    this.skills = skills;
-    this.scripts = scripts;
     this.schema = schema;
     this.got = got;
     const cfg = this.ctx.config;
     // 「读取其他目录的技能」两项画在技能页顶上（`tool-pages.js`），通用的页不列
     this.pages = buildPages(schema, got, { merge: cfg.merge, moveGroups: cfg.move_groups, hide: [...(cfg.hide_prefixes ?? []), EXTERNAL_PREFIX, ...headless(this.heads)] });
-    this.modelsPromise = this.loadModels();
-    // 选人格、知识库的列表每次打开重读（`pickList`）
-    this.picks = new Map();
-    // 扩展、软件包的订阅（连 MCP 的列表）
-    await Promise.all([this.extensions.start(), this.feed.start()]);
+  }
+
+  /**
+   * 装、升、卸了包以后重读配置清单（2026-12-07 主人：「我刚刚安装了AI生图，然后我立刻去`软件包`页，进入ai生图的详情，没有看到配置项，
+   * 刷新后才能看到。」——新包的配置项在 `config.schema` 里，核心装包时不推 `config.changed`，原来只重读了 `package.list`）。
+   * 只读配置和软件包列表，不重订推送、不重读模型（比 `reload` 轻）；读完照 `reload` 的规矩：正在改字的等焦点走了再画（第 9 条）。
+   * `draw` 是 `false` 的只读不画（下载软件页办完一件，由下载队列叫它重画，`market.js`）。设置框关着的不读（下次打开 `load` 照样读）。
+   * @param {boolean} [draw]
+   */
+  async rereadPackages(draw = true) {
+    if (!this.isOpen) return;
+    await this.readConfig();
+    if (!draw || !this.isOpen) return;
+    if (this.editing()) {
+      this.pending = true;
+      return;
+    }
+    this.drawNav();
+    this.drawBody();
   }
 
   /**
@@ -279,7 +308,7 @@ export class SettingsDialog {
     const pages = this.entries().filter((e) => pkgMatch(query, e.name, e.id))
       .map((e) => jump(e.name, '', () => { leave(); this.show(e.id); }));
     const packages = (this.packages ?? []).filter((p) => p.status && pkgMatch(query, ...pkgWords(p)))
-      .map((p) => jump(p.name ?? p.package, p.summary ?? '', () => { leave(); this.show('packages'); openInfo(this, p.package); }));
+      .map((p) => jump(p.name ?? p.package, p.summary ?? '', () => { leave(); jumpToInfo(this, p.package); }));
     const ids = new Set((this.packages ?? []).map((/** @type {any} */ p) => p.package));
     const nameOf = (/** @type {string} */ id) => (this.packages ?? []).find((/** @type {any} */ p) => p.package === id)?.name ?? id;
     /** @type {Map<string, {label: string, items: any[]}>} */

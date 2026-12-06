@@ -18,6 +18,8 @@ export class PackageFeed {
     this.live = false;
     /** 装卸包以后重读技能、脚本的那一下（`rereadTools`） @type {any} */
     this.toolsTimer = 0;
+    /** 装卸包以后重读配置清单的那一下（`rereadConfig`） @type {any} */
+    this.configTimer = 0;
   }
 
   /** 订阅：回应是整份列表，换上。 */
@@ -47,13 +49,17 @@ export class PackageFeed {
   /** 弹窗关了：不再听（订阅留着给内核，见上面），下次打开重订、拿一份新的列表。 */
   stop() {
     clearTimeout(this.toolsTimer);
+    clearTimeout(this.configTimer);
     this.live = false;
   }
 
   /** 推送：交回认不认得这条。 @param {string} method @param {any} params */
   push(method, params) {
     if (method === 'package.changed' && typeof params?.package === 'string') {
+      const before = (this.dialog.packages ?? []).find((/** @type {any} */ p) => p.package === params.package) ?? null;
       this.dialog.packages = applyPackageChange(this.dialog.packages ?? [], params.package, params.entry ?? null);
+      // 装了、卸了、升了（别的终端、命令行装的也算）：它的配置项跟着来去，重读配置清单（推来的只有列表那一项）
+      if (installChanged(before, params.entry ?? null)) this.rereadConfig();
       // 开关换了（别处、别的终端）：读到的「启用」那一项跟着换，设置页搜出来的那一行不写着旧的（核心 UX-1）
       followEnabled(this.dialog.got, params.package, params.entry?.enabled);
       this.redraw();
@@ -93,8 +99,29 @@ export class PackageFeed {
     }, TOOLS_SETTLE_MS);
   }
 
+  /**
+   * 装、卸、升级了包：重读配置清单（`dialog.rereadPackages`，一阵推来的并成一回），新包的配置项当场画得出来（2026-12-07 主人：「我刚刚
+   * 安装了AI生图，然后我立刻去`软件包`页，进入ai生图的详情，没有看到配置项，刷新后才能看到。」核心装包时不推 `config.changed`）。
+   */
+  rereadConfig() {
+    clearTimeout(this.configTimer);
+    this.configTimer = setTimeout(() => {
+      if (this.live) this.dialog.rereadPackages().catch(() => {});
+    }, TOOLS_SETTLE_MS);
+  }
+
   redraw() {
     const d = this.dialog;
     if (d.isOpen && (d.current === 'packages' || d.current === 'mcp') && !d.editing()) d.drawBody();
   }
+}
+
+/**
+ * 推来的这一项算不算装了、卸了、升了（配置项会跟着变的那几种）：原来没有的有了、有的没了（`entry` 是 `null`）、出厂的卸掉、装回
+ * （`removed`）、版本换了。只是起了停了、开关换了、MCP 服务的状态变了的不算（推得勤，不为它重读配置）。
+ * @param {any} before 列表里原来那一项（没有的是 `null`） @param {any} entry 推来的那一项（卸了的是 `null`）
+ */
+export function installChanged(before, entry) {
+  if (!before || !entry) return !before !== !entry;
+  return before.version !== entry.version || !!before.removed !== !!entry.removed;
 }

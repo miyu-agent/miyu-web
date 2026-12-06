@@ -8,11 +8,12 @@ import { leave } from '../../src/lib/motion.js';
 import { bytes, short } from '../../src/lib/format.js';
 import { pkgFace } from './logos.js';
 import { hostedByDriver, infoHosted } from '../../src/lib/packages.js';
-import { STATUS_FILTERS, QUICK_KINDS, SORTS, shownOf, sortedBy, sortsAvailable, actionOf, faceOf, needsLook, hasProgram, providesLine, percentOf, capabilityRows, newCapabilities, conflictsOf, toolRows, approveOf, accessTags, marksOf, upgradeIds, dependsOf, requiredByOf, dependState } from './market-model.js';
+import { STATUS_FILTERS, QUICK_KINDS, SORTS, shownOf, sortedBy, sortsAvailable, actionOf, faceOf, needsLook, hasProgram, providesLine, percentOf, capabilityRows, newCapabilities, conflictsOf, toolRows, approveOf, accessTags, marksOf, upgradeIds, dependsOf, requiredByOf, dependState, hasInfoPage } from './market-model.js';
 import { confirmIn } from './confirm.js';
 import { Downloads } from './downloads.js';
 import { barLabel, downloadsEntry } from './downloads-view.js';
 import { packageNames } from './model.js';
+import { jumpToInfo } from './core-packages.js';
 
 /** 搜索框停多久再筛（边打边筛；输入法选字时不筛） */
 const TYPE_MS = 120;
@@ -376,17 +377,20 @@ function run(dialog, id, kind, name, call, done) {
       return call();
     },
     // 进度条至少留一会儿、列表重读完了再换成「已安装」：太快的一闪而过、中间闪回「安装」都像在闪（2026-10-21 项目主人）
-    settle: () => Promise.all([loadMarket(dialog, false, false).catch(() => {}), relist(dialog).catch(() => {}), new Promise((r) => setTimeout(r, Math.max(0, BAR_MIN_MS - (performance.now() - started))))]).then(() => {}),
+    // 配置清单（`config.schema`）也跟着重读：新包的配置项在里面，核心装包时不推 `config.changed`（2026-12-07 主人：装完去软件包页看不到
+    // 配置项，刷新后才有）。在下载软件页的由下载队列办完时重画，在别的页的（关了详情去了软件包页）读完当场画
+    settle: () => Promise.all([loadMarket(dialog, false, false).catch(() => {}), reread(dialog), new Promise((r) => setTimeout(r, Math.max(0, BAR_MIN_MS - (performance.now() - started))))]).then(() => {}),
     done,
     problem: (err) => problemText(dialog, err),
   });
 }
 
-/** 没订着软件包推送的（成员订不了 `packages` 流，核心 U23下上）：装、卸完重读一次列表，软件包页照它 @param {any} dialog */
-async function relist(dialog) {
-  if (dialog.feed?.live) return;
-  const got = await dialog.ctx.core.request('package.list', {}).catch(() => null);
-  if (Array.isArray(got?.packages)) dialog.packages = got.packages;
+/**
+ * 装、升、卸完重读配置清单和软件包列表（`dialog.rereadPackages`）：软件包页当场有它、它的配置项也有（订没订着软件包推送都读：推送只换
+ * 列表那一项，不带配置项）。读不到的不拦着这一件办完。 @param {any} dialog
+ */
+function reread(dialog) {
+  return Promise.resolve(dialog.rereadPackages?.(dialog.current !== 'market')).catch(() => {});
 }
 
 /** 核心拒的话（蓝图第 12a 条第 8 条） @param {any} dialog @param {any} err */
@@ -595,8 +599,13 @@ function detailPage(dialog, id) {
     replace(rows, [...notices, ...items]);
   }, (err) => replace(rows, h('p.set-empty.is-bad', problemText(dialog, err))));
   const action = actionButton(dialog, p, upgradableOf(m), true);
+  // 装着的（「软件包」页能点开的）左边多一个「打开设置」，点了到软件包页它的信息页（2026-12-07 主人：「我无法跳转软件包设置页……如果能
+  // 直接跳转，能省去我去软件包页里搜索、寻找的功夫」）。刚装完那一刻也有：办完以前列表、配置清单都重读过了（`reread`）
+  const settings = hasInfoPage(dialog.packages, id)
+    ? h('button.set-btn.mk-action.is-big.mk-open-set', { type: 'button', onclick: () => jumpToInfo(dialog, id) }, t('market.open_settings'))
+    : null;
   return [head, h('section.set-group', h('h3.set-group-name', t('market.about')), rows),
-    h('div.mk-detail-foot', dlOf(dialog).problems[id] ? h('p.mk-problem', dlOf(dialog).problems[id]) : null, action)];
+    h('div.mk-detail-foot', dlOf(dialog).problems[id] ? h('p.mk-problem', dlOf(dialog).problems[id]) : null, h('div.mk-detail-actions', settings, action))];
 }
 
 /**
