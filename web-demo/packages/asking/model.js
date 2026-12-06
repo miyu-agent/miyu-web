@@ -296,7 +296,7 @@ export function reportOf(settle, asked) {
 
 /**
  * 确认还剩多久自动拒绝（核心 CD-1：`tool.approval_requested` 的 `expires_at`、视图里那一步的 `approval.expires_at`；配置
- * `permission.confirm.timeout`，出厂 5 分钟，`0` 一直等、不带这一格；todolist 第 49 条）：`4:32`，一小时以上 `1:04:32`；没带的、
+ * `permission.confirm.timeout`，`0` 一直等、不带这一格，2026-12-06 起出厂就是 `0`（原来 5 分钟）；todolist 第 49 条）：`4:32`，一小时以上 `1:04:32`；没带的、
  * 读不懂的 `null`（不画）；过了的 `0:00`（核心到点记拒绝，抽屉跟着收）。
  * @param {unknown} expiresAt @param {number} now
  * @returns {string|null}
