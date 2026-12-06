@@ -105,6 +105,21 @@ export function footerLabel(left, list) {
 }
 
 /**
+ * 框里模型按钮前面的供应商图标（2026-12-07 主人：模型挪进框里，「模型有 logo」）：同菜单里那一行的来源（`menuOf` 的 `logo`、`brand`、`pkg`），
+ * 照供应商编号找那一家。池、列表里没有这一家的、老核心不给图标的（`hasLogos` 的判法：哪一家都没有 `logo` 这一格）交 `null`，不画图标位。
+ * @param {{model: string|null, endpoint: string|null}} left 照引用、核心报的拆出来的模型名和供应商编号
+ * @param {any} list `model.list` 的回应
+ * @returns {{logo: any, brand: string, pkg: string|null}|null}
+ */
+export function modelLogo(left, list) {
+  if (!list || !left.endpoint || !left.model || left.model.startsWith('@')) return null;
+  const providers = list.providers ?? [];
+  if (!providers.some((p) => p && typeof p === 'object' && 'logo' in p)) return null;
+  const p = providers.find((x) => x?.id === left.endpoint);
+  return p ? { logo: p.logo ?? null, brand: providerName(p), pkg: p.package ?? null } : null;
+}
+
+/**
  * 这个模型的思考强度有哪几档（`model.list` 里它的 `facts.reasoning`，核心施工 8-7；能关的带 `off`，8-18）。池、列表里没有的、
  * 没写的是空的：菜单里就不画思考强度那一行（池不设思考强度，蓝图「换模型的菜单」第 2 条）。
  * @param {any} list

@@ -82,9 +82,9 @@
     "stash": "Ctrl+S で下書きを退避、空のまま押すと戻す",
     "level": "Tab で権限レベルを切り替え",
     "attach": "画像やファイルはドラッグか貼り付けで一緒に送れます",
-    "attach_touch": "クリップをタップすると画像やファイルを選んで一緒に送れます",
+    "attach_touch": "入力欄の + から「ファイルを追加」で一緒に送れます",
     "level_touch": "入力欄の下の権限レベルをタップで切り替え",
-    "model_touch": "入力欄の下のモデル名をタップでモデルや思考の度合いを変更"
+    "model_touch": "入力欄のモデル名をタップでモデルや思考の度合いを変更"
   },
   "send": "送信",
   "esc_clear_hint": "もう一度 Esc でクリア",
@@ -404,6 +404,11 @@
     },
     "media_tag": "[{kind}]",
     "media_named": "[{kind}：{name}]"
+  },
+  "plus": {
+    "tip": "その他",
+    "shell": "コマンドを実行",
+    "commands": "コマンド"
   },
   "shell": {"placeholder": "実行するコマンドを入力", "enter": "Enter でコマンドを実行", "no_attachments": "コマンドには添付できません", "running": "実行中", "exited": "終了コード {code} · {elapsed}", "signal": "シグナル {signal} · {elapsed}", "timed_out": "タイムアウト", "interrupted": "中断しました", "aborted": "コアが再起動し、終わりませんでした", "omitted": "{count} 行を省略しました"},
   "esc_interrupt_hint": "もう一度 Esc で中断",

@@ -10,14 +10,14 @@ export const KEYS = ['newline', 'history', 'history_list', 'stash', 'level'];
 
 /**
  * 手机上的说法（2026-11-14 主人：「手机版的 webui 的 tips 要和桌面端做区分」，W-1190）：桌面那条在手机上做不到、或者做法不一样的，
- * 换成手机上真有的那一种——附件没法拖，点框里的回形针选；权限级别没有 Tab，点框下面那一格换；模型点框下面的模型名换。
+ * 换成手机上真有的那一种——附件没法拖，点框里的 `+` 选「添加文件」；权限级别没有 Tab，点框下面那一格换；模型点框里的模型名换（2026-12-07 起模型、`+` 都在框里）。
  * 桌面上的模型名也点得开，桌面那套只提按键、不提它，照旧。
  */
 export const TOUCH = { attach: 'attach_touch', level: 'level_touch' };
 
 /**
  * 现在有的几条：靠软件包的照它在不在；`skills` 是这个会话有能点名的技能（核心 SN-1 起才有，W-1126），有才提 `$`；
- * `touch` 的去掉要按键的、换成手机的说法（`TOUCH`），框下面露着模型名的（`model`）多一条点它换模型。
+ * `touch` 的去掉要按键的、换成手机的说法（`TOUCH`），框里露着模型按钮的（`model`）多一条点它换模型。
  * @param {{attachments?: boolean, skills?: boolean, touch?: boolean, model?: boolean}} has @returns {string[]}
  */
 export function tipsFor(has) {

@@ -13,7 +13,7 @@
   },
   "kind": "optional",
   "description": {
-    "zh": "输入框里放图片和文件：回形针、拖进来、粘贴；分块传给核心存好（有本机路径的直接 blob.put），跟着话一起发。超过上限的在这台电脑上找到原文件、只把路径交给 AI。"
+    "zh": "输入框里放图片和文件：框里 + 菜单的「添加文件」、拖进来、粘贴；分块传给核心存好（有本机路径的直接 blob.put），跟着话一起发。超过上限的在这台电脑上找到原文件、只把路径交给 AI。"
   },
   "inject": [
     "slots",
@@ -88,7 +88,7 @@
   ],
   "text": {
     "zh": {
-      "attach": "添加附件",
+      "add_files": "添加文件",
       "remove": "移除",
       "uploading": "上传中",
       "too_big": "{name} 过大：单个最大 {mib} MiB",
@@ -115,7 +115,7 @@
       "need_local": "「{name}」只有路径，无法在这台设备上发送"
     },
     "en": {
-      "attach": "Add attachment",
+      "add_files": "Add files",
       "remove": "Remove",
       "uploading": "Uploading",
       "too_big": "{name} is too large: {mib} MiB max per file",
@@ -142,7 +142,7 @@
       "need_local": "\"{name}\" is a path-only attachment and can't be sent from this device"
     },
     "ja": {
-      "attach": "ファイルを添付",
+      "add_files": "ファイルを追加",
       "remove": "外す",
       "uploading": "アップロード中",
       "too_big": "{name} が大きすぎます：1 つ最大 {mib} MiB まで",

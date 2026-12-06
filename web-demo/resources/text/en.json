@@ -82,9 +82,9 @@
     "stash": "Ctrl+S stashes this draft; press it again in an empty box to get it back",
     "level": "Tab switches the permission level",
     "attach": "Drag or paste images and files here to send them along",
-    "attach_touch": "Tap the paperclip to pick images and files to send along",
+    "attach_touch": "Tap + in the box and choose Add files to send them along",
     "level_touch": "Tap the permission level under the box to switch it",
-    "model_touch": "Tap the model name under the box to switch models or effort"
+    "model_touch": "Tap the model name in the box to switch models or effort"
   },
   "send": "Send",
   "esc_clear_hint": "Press Esc again to clear",
@@ -404,6 +404,11 @@
     },
     "media_tag": "[{kind}]",
     "media_named": "[{kind}: {name}]"
+  },
+  "plus": {
+    "tip": "More",
+    "shell": "Run command",
+    "commands": "Commands"
   },
   "shell": {"placeholder": "Type a command to run", "enter": "Enter runs the command", "no_attachments": "Commands can't carry attachments", "running": "Running", "exited": "Exit {code} · {elapsed}", "signal": "Signal {signal} · {elapsed}", "timed_out": "Timed out", "interrupted": "Interrupted", "aborted": "Core restarted before it finished", "omitted": "{count} line(s) omitted"},
   "esc_interrupt_hint": "Press Esc again to interrupt",

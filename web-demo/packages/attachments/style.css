@@ -1,9 +1,6 @@
 /* 附件（软件包 attachments；蓝图 web.md「附件」第 1、3 条，「动效」） */
 
-/* 回形针：框里下面一排最左边；只在用手指点的设备上有（手机、平板），电脑上拖进来、粘贴就够（2026-09-30 项目主人定） */
-.attach-tools { display: inline-flex; align-items: center; }
-@media (pointer: fine) { .attach-tools { display: none; } }
-.attach-button .icon { width: calc(18px * var(--space)); height: calc(18px * var(--space)); }
+/* 选文件的入口是框里 `+` 菜单的「添加文件」（挂载位 composer.plus，2026-12-07 起；原来是只在手指点的设备上露的回形针），样子由框画 */
 
 /* 框里那一排（蓝图 web.md「附件」第 3 条，照 Claude 网页端）：一张张一样大的卡（112×104），只排一行，放不下的往右排出去、
    横着滚（一根细的滚动条）；两头有东西没露全的那一边虚化（遮罩渐隐 32px）。空着不占地方 */

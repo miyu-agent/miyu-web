@@ -82,9 +82,9 @@
     "stash": "Ctrl+S 暂存这句话，输入框为空时再按一次取回",
     "level": "Tab 换权限级别",
     "attach": "把图片、文件拖进来或粘贴进来，跟着话一起发",
-    "attach_touch": "点框里的回形针选图片、文件，跟着话一起发",
+    "attach_touch": "点框里的 + 选「添加文件」，跟着话一起发",
     "level_touch": "点框下面的「开放权限」「只读」换权限级别",
-    "model_touch": "点框下面的模型名换模型、调思考程度"
+    "model_touch": "点框里的模型名换模型、调思考程度"
   },
   "send": "发送",
   "esc_clear_hint": "再按一次 Esc 清空",
@@ -404,6 +404,11 @@
     },
     "media_tag": "[{kind}]",
     "media_named": "[{kind}：{name}]"
+  },
+  "plus": {
+    "tip": "更多",
+    "shell": "运行命令",
+    "commands": "命令"
   },
   "shell": {"placeholder": "输入要跑的命令", "enter": "回车运行命令", "no_attachments": "跑命令不能带附件", "running": "运行中", "exited": "退出码 {code} · {elapsed}", "signal": "信号 {signal} · {elapsed}", "timed_out": "超时", "interrupted": "已打断", "aborted": "核心重启，没跑完", "omitted": "已省略 {count} 行"},
   "esc_interrupt_hint": "再按一次 Esc 打断",

@@ -1,7 +1,7 @@
 // @ts-check
 //! 附件（软件包 `attachments`，蓝图 `web.md`「附件」）：输入框里放图片和文件，跟着话一起发。
 //!
-//! - 放进来：回形针按钮（挂进 `composer.bar`，只在用手指点的设备上露，`style.css`）打开选文件；把文件拖进窗口（整页盖一层，正中一个文件加号和一句话，在哪松开都收，
+//! - 放进来：框里 `+` 菜单的「添加文件」（挂进 `composer.plus`，桌面、手机都有；2026-12-07 起，原来是只在手指点的设备上露的回形针）打开选文件；把文件拖进窗口（整页盖一层，正中一个文件加号和一句话，在哪松开都收，
 //!   照 Claude 网页端）；在输入框里粘贴文件。
 //!   选文件、拖放、缩略图都经宿主（服务 `host` 的 `files`，蓝图 `web/architecture.md`「宿主」）：浏览器给内容，桌面端给路径。
 //! - 传：有本机路径的（`@` 选文件交过来的、桌面端）直接 `blob.put` 的 `path`；只有内容的（浏览器）分块传给核心
@@ -96,9 +96,8 @@ export function apply(ctx) {
     ctx.composer.focus();
   };
 
-  // 回形针：打开系统的选文件，能多选
-  const button = h('button.icon-button.attach-button', { type: 'button', title: t('attach'), 'aria-label': t('attach'), onclick: async () => take(await files.pick()) }, icon('paperclip'));
-  ctx.slots.mount('composer.bar', { id: 'attachments', order: 10, render: () => h('span.attach-tools', button) });
+  // `+` 菜单里的「添加文件」：打开系统的选文件，能多选（选文件的窗口要在点的那一下里开，`files.pick` 当场开）
+  ctx.slots.mount('composer.plus', { id: 'attachments', order: 10, icon: 'paperclip', label: t('add_files'), run: async () => take(await files.pick()) });
   ctx.slots.mount('composer.head', { id: 'attachments', order: 10, render: () => view.el });
   ctx.slots.mount('composer.payload', {
     id: 'attachments',

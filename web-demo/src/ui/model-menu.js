@@ -1,11 +1,12 @@
 // @ts-check
-//! 换模型的菜单（蓝图 `web.md`「换模型的菜单」，照 Claude 网页端的模型菜单）：从框下面那一行的模型那一截往上弹。一个列表（最多露
+//! 换模型的菜单（蓝图 `web.md`「换模型的菜单」，照 Claude 网页端的模型菜单）：从框里的模型按钮往上弹（贴着按钮，`pop-place.js`）。一个列表（最多露
 //! 几行，多的在里面滚）；最下面一个「模型 | 模型池」切换，列表左右滑着换页。选了不关，勾挪过去。列什么由
 //! `model/model-menu.js` 排。
 //!
 //! 开着时焦点还在输入框里：`↑` `↓` `Enter` `Tab` `Esc` 在整页最先接走（照选语言的浮层 `picker.js`）。进出照「动效」。
 
 import { h, icon, replace, scaleOf } from './dom.js';
+import { placeAbove } from './pop-place.js';
 import { show, hide, span, cubicBezier, parseBezier, snapToPixels } from '../lib/motion.js';
 import { res, t } from '../util/res.js';
 import { menuOf, filterRows, effortRows, effortLabel } from '../model/model-menu.js';
@@ -116,13 +117,6 @@ export class ModelMenu {
       anchor.addEventListener('pointerleave', this.hover.leave);
     }
     this.anchor = anchor;
-    // 量到的是屏幕上的像素，整页放大（`--ui-scale`）以后要换回菜单自己的 CSS 像素（`scaleOf`）
-    const parent = this.el.parentElement;
-    const scale = parent ? scaleOf(parent) : 1;
-    const box = anchor.getBoundingClientRect();
-    this.el.style.left = `${Math.max(0, (box.left - (parent?.getBoundingClientRect().left ?? 0)) / scale)}px`;
-    // 从那一截长出来：放大的原点在它的中点（蓝图「换模型的菜单」第 2 条）
-    this.el.style.setProperty('--origin', `${box.width / scale / 2}px`);
     // 鼠标在那一截上点开的算进来过；键盘、`/model` 开的没有
     this.hovered = anchor.matches(':hover');
     clearTimeout(this.leaveTimer);
@@ -148,6 +142,7 @@ export class ModelMenu {
       this.effortEl.hidden = true;
       this.el.style.width = '';
       replace(this.list, h('div.model-menu-note', t('model_menu.loading')));
+      placeAbove(this.el, anchor);
     }
     document.addEventListener('keydown', this.onKey, true);
     document.addEventListener('pointerdown', this.onDown, true);
@@ -191,6 +186,8 @@ export class ModelMenu {
     this.page = page;
     this.draw();
     this.mark(Math.max(0, this.rows.findIndex((r) => r.row.current)), true);
+    // 贴着按钮往上开、从按钮长出来（蓝图「换模型的菜单」第 2 条）：宽这时才定下来，右边放不下的往左挪
+    if (this.anchor) placeAbove(this.el, this.anchor);
     if (!this.searchEl.hidden) focusOnOpen(this.searchInput, { preventScroll: true });
   }
 

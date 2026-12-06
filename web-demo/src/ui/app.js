@@ -8,7 +8,7 @@
 //!
 //! 输入框上面的一叠（蓝图 `web.md`「命令列表」「待办」「运行状态行」）：命令列表归输入框，执行交给 `ui/commands.js`；
 //! 待办、运行状态行是软件包（`todo`、`pulse`），挂进 `composer.above`，照事件 `session.opened`、`view.changed` 画。
-//! 框里的附件是软件包（`attachments`），挂进 `composer.bar`、`composer.head`、`composer.payload`（蓝图「附件」）。
+//! 框里的附件是软件包（`attachments`），挂进 `composer.plus`（`+` 菜单里的「添加文件」）、`composer.head`、`composer.payload`（蓝图「附件」）。
 
 import { echoFor, withEcho } from '../model/echo.js';
 import { shellRows } from '../model/shell.js';
@@ -37,7 +37,7 @@ import { copy } from '../markdown/build.js';
 import { childrenFromStatus, runningDeepStatus } from '../lib/jobs.js';
 import { SessionsPage } from './sessions-page.js';
 import { listFiles } from '../core/files.js';
-import { footerOf, footerLabel, effortLevels, effortLabel, effortOf, effortChange, defaultModelChange } from '../model/model-menu.js';
+import { footerOf, footerLabel, modelLogo, effortLevels, effortLabel, effortOf, effortChange, defaultModelChange } from '../model/model-menu.js';
 import { Crumbs, BackButton } from './crumbs.js';
 import { pathOf } from '../model/tree.js';
 import { draftOf, colorOf } from '../model/project.js';
@@ -329,9 +329,11 @@ export class App {
       },
       where: () => ({ cwd: this.workdir(), home: this.home }),
     }, () => this.commands.list(), () => ctx.slots.list('composer.payload'));
-    // 框里：下面一排左边的按钮、发送左边挨着的（语音的麦克风）、写字的地方上面一排（附件这类软件包画）；跟着话一起发的不画，发的时候交出来
+    // 框里：下面一排左边的按钮、发送左边挨着的（语音的麦克风）、写字的地方上面一排（附件这类软件包画）；跟着话一起发的不画，发的时候交出来。
+    // `+` 的菜单（`composer.plus`，2026-12-07）挂的是数据 `{id, label, icon?, run}`（同 `sidebar.more`），框画成菜单项
     const failedSlot = (owner, reason) => h('div.slot-failed', t('slot_failed', { owner, reason }));
     ctx.slots.declare('composer.bar', 'list');
+    ctx.slots.declare('composer.plus', 'list');
     ctx.slots.declare('composer.send_side', 'list');
     ctx.slots.declare('composer.head', 'list');
     ctx.slots.declare('composer.payload', 'list');
@@ -339,6 +341,11 @@ export class App {
     ctx.slots.declare('composer.float', 'list');
     ctx.slots.declare('composer.takeover', 'list');
     ctx.effect(() => mountList(this.composer.tools, ctx.slots, 'composer.bar', failedSlot));
+    ctx.effect(() => {
+      const sync = () => this.composer.setPlus(ctx.slots.list('composer.plus'));
+      sync();
+      return ctx.slots.watch('composer.plus', sync);
+    });
     ctx.effect(() => mountList(this.composer.sendSide, ctx.slots, 'composer.send_side', failedSlot));
     ctx.effect(() => mountList(this.composer.head, ctx.slots, 'composer.head', failedSlot));
     ctx.effect(() => mountList(this.composer.middle, ctx.slots, 'composer.footer', failedSlot));
@@ -1542,8 +1549,10 @@ export class App {
     const ref = this.modelRef();
     const picked = this.current ? this.picked.get(this.current) : null;
     if (ref && (!this.current || picked || ref.startsWith('@'))) f.left = { ...f.left, ...footerOf(ref) };
+    // 框里模型按钮前面的供应商图标：照供应商编号找（下一步编号换成显示名）
+    const logo = modelLogo({ model: f.left.model ?? null, endpoint: f.left.endpoint ?? null }, this.models);
     // 写给人看的：显示名、供应商的显示名（重名的、找不到的照模型名）
-    f.left = { ...f.left, ...footerLabel({ model: f.left.model ?? null, endpoint: f.left.endpoint ?? null }, this.models) };
+    f.left = { ...f.left, logo, ...footerLabel({ model: f.left.model ?? null, endpoint: f.left.endpoint ?? null }, this.models) };
     // 思考强度：默认的不写（蓝图「换模型的菜单」第 1 条）
     const effort = this.effortLevel();
     f.left = { ...f.left, effort: effort === null ? null : effortLabel(effort) };

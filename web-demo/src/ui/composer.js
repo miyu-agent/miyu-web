@@ -15,8 +15,10 @@
 //! 框（`box`）上面浮着的几样挂在框上：提示、命令列表、运行状态行（`ui/pulse.js`，整页挂）；待办在框上面的流里
 //! （`ui/todo.js`，整页挂）。在回答时整块带 `is-running`：提示浮到运行状态行上面，待办下面给它空出地方（`styles/dock.css`）。
 //!
-//! 框里写字的地方上面一排（`head`）、下面一排左边（`tools`）由整页挂软件包画的东西（附件，挂载位 `composer.head`、
+//! 框里写字的地方上面一排（`head`）、下面一排左边（`tools`）由整页挂软件包画的东西（附件那一排，挂载位 `composer.head`、
 //! `composer.bar`）；跟着话一起发的（`payload`，挂载位 `composer.payload`）发的时候交出来，拒了放回去（蓝图「附件」第 4 条）。
+//! 下面一排最左边是 `+`（`ui/plus-menu.js`：附件的「添加文件」这类软件包挂进 `composer.plus` 的，加上框自己的「运行命令」「命令」），
+//! 后面是模型按钮（`ui/model-button.js`，2026-12-07 主人：模型放进框里，框下面那一行只留状态）。
 //! 框下面那一行的中间（`middle`，挂载位 `composer.footer`：后台任务的按钮）、浮在框上面的（`float`，挂载位 `composer.float`：
 //! 后台任务的浮层，和命令列表同一个位置）也由整页挂。
 
@@ -46,7 +48,9 @@ import { emptyDesk } from '../model/desk.js';
 import { tipsFor, pickTip } from '../model/tips.js';
 import { sendTooLong } from '../core/connection.js';
 import { levelNodes } from './level-glyph.js';
-import { placeModel } from './model-place.js';
+import { ModelButton } from './model-button.js';
+import { PlusMenu } from './plus-menu.js';
+import { ownItems, plusItems } from '../model/plus.js';
 import { submitShell, syncShellTag } from './composer-shell.js';
 import { shellCommand } from '../model/shell.js';
 
@@ -118,17 +122,21 @@ export class Composer {
     this.notice = h('div.composer-notice', { hidden: true });
     /** 第几句提示：等着出的被新的一句、`quiet` 顶掉了就不出 */
     this.noticeTurn = 0;
-    /** 框下面左边：级别那一格一直是这一个按钮（换级别时字卷上去、换新的，见 `drawLevel`），后面是模型 */
+    /** 框下面左边：级别那一格一直是这一个按钮（换级别时字卷上去、换新的，见 `drawLevel`） */
     this.levelRoll = h('span.level-roll');
     this.levelButton = h('button.footer-level', { type: 'button', title: t('level_tip'), onclick: () => this.on.cycleLevel() }, this.levelRoll);
     this.drawnLevel = /** @type {string|null} */ (null);
     /** 级别那一格的宽度正在缓的那一段（快速连按时停掉上一次的） */
     this.levelWidth = /** @type {Animation|null} */ (null);
-    /** 模型那一截是一个按钮：点了开换模型的菜单（蓝图「换模型的菜单」） */
-    this.modelSep = h('span.sep', { hidden: true }, ' · ');
-    this.model = h('button.footer-model', { type: 'button', hidden: true, title: t('model_menu.tip'), onclick: () => this.modelMenu.toggle(this.model) });
+    /** 框里的模型按钮：点了开换模型的菜单（蓝图「换模型的菜单」），菜单挂在框里、贴着按钮往上开 */
+    this.modelButton = new ModelButton(() => this.modelMenu.toggle(this.model));
+    this.model = this.modelButton.el;
     this.modelMenu = new ModelMenu(on.models);
-    this.left = h('span.footer-left', this.levelButton, this.modelSep, this.model);
+    /** `+` 的菜单：挂载位 `composer.plus` 挂的（`setPlus` 推进来）在前，框自己的两项在后；锁着时只有挂的 */
+    this.plusMounted = /** @type {any[]} */ ([]);
+    const own = ownItems(this);
+    this.plus = new PlusMenu(() => plusItems(this.plusMounted, own, !!this.locked));
+    this.left = h('span.footer-left', this.levelButton);
     this.right = h('span.footer-right');
     /** 右边用量前面：挂载位 `composer.status` 挂的（扩展的界面块那一小段，软件包 `widgets`，`ui/app.js` 画进来） */
     this.status = h('span.footer-status');
@@ -141,7 +149,7 @@ export class Composer {
     this.ring = null;
     /** 会话状态（明细里的已压缩、缓存断裂、花费照它） @type {any} */
     this.sessionStatus = null;
-    this.footer = h('div.composer-footer', this.left, this.middle, h('span.footer-end', this.status, this.right), this.modelMenu.el, this.contextPop.el);
+    this.footer = h('div.composer-footer', this.left, this.middle, h('span.footer-end', this.status, this.right), this.contextPop.el);
     // 从命令列表里点的、选中回车的：记成 `/名字`
     this.menu = new CommandList({
       run: (spec, words = null) => {
@@ -211,13 +219,11 @@ export class Composer {
     /** 框里头一个字是 `!`（跑命令）时露的小标签：回车是跑命令（`composer-shell.js`） */
     this.shellTag = h('span.composer-shell', { hidden: true });
     this.field = h('div.composer-field', this.backdrop, this.input);
-    this.box = h('div.composer', this.notice, this.jumpButton, this.takeoverEl, this.head, this.field, this.bar = h('div.composer-bar', h('div.composer-left', this.tools, this.stashChip, this.shellTag), this.sealButton, this.sendSide, this.sendButton), this.menu.el, this.picker.el, this.help.el, this.statusBox.el, this.historyList.el, this.sessionList.el, this.mention.el, this.skillList.el, this.float);
+    this.box = h('div.composer', this.notice, this.jumpButton, this.takeoverEl, this.head, this.field, this.bar = h('div.composer-bar', h('div.composer-left', this.plus.button, this.model, this.tools, this.stashChip, this.shellTag), this.sealButton, this.sendSide, this.sendButton), this.menu.el, this.picker.el, this.help.el, this.statusBox.el, this.historyList.el, this.sessionList.el, this.mention.el, this.skillList.el, this.float, this.plus.el, this.modelMenu.el);
     /** 只能看的会话（W-1168）：框里原来的、框下面那一行都收起，只写这一句 */
     this.watchLine = h('p.composer-watch', { hidden: true });
     this.box.append(this.watchLine);
     this.el = h('div.composer-dock', this.box, this.footer);
-    // 手机上模型挪进框里附件后面（`model-place.js`）
-    placeModel({ model: this.model, left: this.left, bar: this.bar });
     this.parts = /** @type {{key: string, text: string}[]} */ ([]);
     /** 撤销时放回框里的那句：恢复时还没动过的收回去（`tui.md`「输入框」第 7 条）。 */
     this.putBackText = /** @type {string|null} */ (null);
@@ -231,6 +237,12 @@ export class Composer {
   }
 
   focus() { this.input.focus(); }
+
+  /** 挂载位 `composer.plus` 挂的变了（整页推进来）：`+` 照新的露、开着的菜单重画。 @param {any[]} list */
+  setPlus(list) {
+    this.plusMounted = list;
+    this.plus.sync();
+  }
 
   /** 跳到底部的按钮露不露（出来、收起照「动效」）。 @param {boolean} on */
   showJump(on) {
@@ -445,6 +457,8 @@ export class Composer {
     this.input.disabled = !!text;
     this.input.placeholder = text ?? this.placeholder();
     this.syncButton();
+    // 锁着打不了字：`+` 里框自己那两项（填 `!`、`/`）跟着收起
+    this.plus.sync();
   }
 
   /** 空着时的占位字：一条小提示（`model/tips.js`，2026-10-24 项目主人定：不再写「给 X 发消息」）；还没挑的先挑一条。 */
@@ -473,7 +487,7 @@ export class Composer {
 
   /**
    * 现在有的几条：附件照软件包挂没挂上（挂载位 `composer.payload` 的 `attachments`）；有能点名的技能才提 `$`（W-1126；构造时先挑一条，那时技能表还没建）；
-   * 主要指针是手指的不出要按键的、换手机的说法（W-1082、W-1190），框下面露着模型名的多一条点它换模型
+   * 主要指针是手指的不出要按键的、换手机的说法（W-1082、W-1190），框里露着模型按钮的多一条点它换模型
    */
   tipList() {
     return tipsFor({ attachments: this.payload().some((p) => p.id === 'attachments'), skills: !!this.knownSkills?.length,
@@ -1102,32 +1116,20 @@ export class Composer {
     hide(this.notice);
   }
 
-  /**
-   * 框下面那一行：左边级别（级别的颜色，点一下换下一级）、模型（加粗）、端点；右边放得下的几格（`model/footer.js`）。
-   * @param {ReturnType<typeof import('../model/footer.js').footer>} f
-   */
   /** `/model` 不带参数：开换模型的菜单（蓝图「换模型的菜单」第 1 条）。 */
   openModelMenu() {
     if (!this.model.hidden && !this.modelMenu.isOpen) this.modelMenu.open(this.model);
   }
 
+  /**
+   * 框下面那一行（左边级别：级别的颜色，点一下换下一级；右边放得下的几格，`model/footer.js`）和框里的模型按钮（`ModelButton`：
+   * 图标、显示名、设了的思考强度；供应商不再写字，图标就是它，悬停写完整的 `供应商/模型`）。
+   * @param {ReturnType<typeof import('../model/footer.js').footer>} f
+   */
   drawFooter(f) {
-    const { level, label, model, endpoint, effort, full } = f.left;
+    const { level, label } = f.left;
     this.drawLevel(level, label);
-    const sig = `${model}|${endpoint}|${effort}|${full}`;
-    if (this.model.dataset.sig !== sig) {
-      this.model.dataset.sig = sig;
-      // 悬停写完整的 `供应商/模型`（这一截写的是显示名）
-      this.model.title = full ?? t('model_menu.tip');
-      // <模型名> <小字供应商>：模型名照正常的字色、不加粗（蓝图「换模型的菜单」第 1 条）
-      // 后面接思考强度（工作区那个蓝），默认的不写
-      // 还没有模型（引导里跳过了、配了供应商还没设默认模型）：照样画这一格，暗字「选择模型」，点了开同一个菜单（2026-12-01 主人：
-      // 原来没有模型就不画，网页上没地方选）
-      replace(this.model, model ? [h('span.footer-model-name', model), endpoint ? h('span.footer-model-prov', endpoint) : null,
-        effort ? h('span.footer-model-sep', ' · ') : null, effort ? h('span.footer-model-effort', effort) : null] : h('span.footer-model-none', t('model_menu.choose')));
-      this.model.hidden = false;
-      this.modelSep.hidden = false;
-    }
+    this.modelButton.draw(f.left);
     this.parts = f.right;
     this.ring = f.ring ?? null;
     this.sessionStatus = f.status ?? null;

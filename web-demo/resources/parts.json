@@ -3463,33 +3463,39 @@
     ]
   },
   "composer.left": {
-    "zh": "输入框：下面那一排左边（软件包的按钮、暂存的小片）",
+    "zh": "输入框：下面那一排左边（`+`、模型按钮、软件包的按钮、暂存的小片）",
     "select": [
       ".composer-left"
     ]
   },
-  "footer.model": {
-    "zh": "框下面那一行：模型",
+  "composer.plus": {
+    "zh": "输入框：下面那一排最左边的 `+`（开 `+` 的菜单）",
     "select": [
-      ".footer-model"
+      ".composer-plus"
     ]
   },
-  "footer.model-name": {
-    "zh": "框下面那一行：模型名字",
+  "composer.plus-row": {
+    "zh": "`+` 的菜单：一项（图标加名字）",
     "select": [
-      ".footer-model-name"
+      ".plus-row"
     ]
   },
-  "footer.model-prov": {
-    "zh": "框下面那一行：模型供应商",
+  "composer.model": {
+    "zh": "输入框：下面那一排的模型按钮",
     "select": [
-      ".footer-model-prov"
+      ".composer-model"
     ]
   },
-  "footer.model-effort": {
-    "zh": "框下面那一行：模型思考程度",
+  "composer.model-name": {
+    "zh": "输入框的模型按钮：模型名字",
     "select": [
-      ".footer-model-effort"
+      ".composer-model-name"
+    ]
+  },
+  "composer.model-effort": {
+    "zh": "输入框的模型按钮：思考程度",
+    "select": [
+      ".composer-model-effort"
     ]
   },
   "footer.cell": {
@@ -3762,10 +3768,10 @@
       ".model-menu-add"
     ]
   },
-  "footer.model-none": {
-    "zh": "框下面那一行：还没有模型时的「选择模型」",
+  "composer.model-none": {
+    "zh": "输入框的模型按钮：还没有模型时的「选择模型」",
     "select": [
-      ".footer-model-none"
+      ".composer-model-none"
     ]
   },
   "model.menu-note": {

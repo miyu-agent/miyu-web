@@ -39,8 +39,13 @@
 @media (pointer: coarse) { .composer-input, .composer-backdrop { font-size: max(16px, calc(14px * var(--text-scale))); } }
 .composer-block { border-radius: var(--r-4); background: color-mix(in srgb, var(--accent) 14%, transparent); color: transparent; }
 .composer-bar { display: flex; justify-content: flex-end; align-items: center; padding: calc(2px * var(--space)) calc(10px * var(--space)) calc(10px * var(--space)); }
-/* 下面一排左边：软件包挂的按钮（附件，挂载位 composer.bar）；右边预览工作区的开关、发送 */
-.composer-left { display: flex; align-items: center; gap: calc(6px * var(--space)); min-width: 0; margin-right: auto; }
+/* 下面一排左边：`+`（ui/plus-menu.js）、模型按钮（ui/model-button.js）、软件包挂的按钮（挂载位 composer.bar）、暂存、跑命令的小标签；
+   右边发送左边挨着的（麦克风）、发送 */
+.composer-left { display: flex; align-items: center; gap: calc(2px * var(--space)); min-width: 0; margin-right: auto; }
+/* `+` 和框里别的图标按钮一样（.icon-button）；开着菜单时再深一档（平常同背景、悬停深一档、选中再深一档） */
+.composer-plus[hidden] { display: none; }
+.composer-plus .icon { width: calc(18px * var(--space)); height: calc(18px * var(--space)); }
+.composer-plus.is-open { background: color-mix(in srgb, var(--text) 10%, transparent); color: var(--text); }
 .composer-tools { display: flex; align-items: center; gap: calc(2px * var(--space)); }
 /* 发送左边挨着的（挂载位 composer.send_side：语音的麦克风，W-1139）：和发送隔一点，空着不占地方 */
 .composer-send-side { display: flex; align-items: center; gap: calc(2px * var(--space)); }
@@ -79,18 +84,17 @@
 /* 好消息不画描边：底色淡淡带一点绿 */
 .composer-notice.good { background: color-mix(in srgb, color-mix(in srgb, var(--t-good) 12%, var(--surface-1)) 90%, transparent); }
 
-/* 框下面那一行：左右和框里的字对齐；等宽 13px，和收尾那一行一样（照 TUI 的终端字）；左边级别（级别的颜色、
-   加粗，点一下换下一级）· 模型（加粗）端点，右边用量，都暗 */
+/* 框下面那一行（只留状态，2026-12-07 主人：模型挪进框里）：左右和框里的字对齐；等宽 12px（照 TUI 的终端字）；左边级别（级别的颜色、
+   加粗，点一下换下一级），右边用量，都暗 */
 .composer-footer {
   display: flex; align-items: center; justify-content: space-between; gap: calc(16px * var(--space)); height: 26px; margin-top: calc(4px * var(--space)); padding: 0 var(--composer-pad-x, calc(18px * var(--space)));
   /* 12px（2026-10-20 项目主人：字号太大了；原来 13px，比上面那排按钮的 12.5px 比例字还显大一圈） */
   color: var(--t-dim); font: calc(12px * var(--text-scale)) var(--font-mono); white-space: nowrap;
 }
 .footer-left { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-/* 左边排成一行：级别、点、模型那一截；左右各留 6px 给模型那一截悬停时铺的底（不然它伸出去的那 6px 算溢出，Firefox 把整个按钮
-   换成 …，2026-10-01 项目主人撞见）；放不下时只截模型名的末尾 */
+/* 左边排成一行；左右各留 6px（原来给模型那一截悬停时铺的底，Firefox 把伸出去的那 6px 算溢出；`drawRight` 照这 6px 量） */
 .footer-left { display: flex; align-items: center; padding: 0 calc(6px * var(--space)); margin: 0 calc(-6px * var(--space)); text-overflow: clip; }
-.footer-left > .footer-level, .footer-left > .sep { flex: none; white-space: pre; }
+.footer-left > .footer-level { flex: none; white-space: pre; }
 .footer-left b { color: var(--text); font-weight: 700; }
 .footer-level { padding: 0; border: 0; background: none; font: inherit; font-weight: 700; cursor: pointer; }
 .footer-level:hover { text-decoration: underline; text-underline-offset: 3px; }
@@ -107,8 +111,8 @@
 
 @media (max-width: 836px) {
   .composer-dock { padding: 0 max(6px, calc(clamp(16px, 4vw, 28px) - 12px)) calc(8px * var(--space)); }
-  /* 框下面那一行：左边（级别、模型）先保住，照自己的字宽、不缩，右边的用量那一格照剩下的地方收（先花费、再累计，`footer.js` 的 `fit`）；
-     原来两边一起挤，模型名被截成「@…」（2026-11-11 手机上 360px 宽）。左边自己就比一整行宽的才截模型名 */
+  /* 框下面那一行：左边（级别）先保住，照自己的字宽、不缩，右边的用量那一格照剩下的地方收（先花费、再累计，`footer.js` 的 `fit`）；
+     原来两边一起挤（2026-11-11 手机上 360px 宽） */
   .footer-left { flex: 0 0 auto; max-width: 100%; }
   /* 右边有用量那一格时左边最宽给它留出圈的位置（间距加圈）：原来左边能占满整行，圈被挤出屏幕右边（2026-11-14 UI review 第 7 条） */
   .composer-footer:has(.footer-usage) .footer-left { max-width: calc(100% - 36px * var(--space)); }
@@ -187,29 +191,28 @@
 .composer-shell { min-width: 0; overflow: hidden; color: var(--accent); font-size: calc(12px * var(--text-scale)); text-overflow: ellipsis; white-space: nowrap; animation: fade-in var(--motion-in) var(--ease-out); }
 .composer-shell[hidden] { display: none; }
 
-/* 换模型的菜单（蓝图 web.md「换模型的菜单」，照 Claude 网页端的模型菜单）：入口是框下面那一行的模型那一截：
-   <模型名> <小字供应商>，模型名照正常的字色、不加粗 */
+/* 框里的模型按钮（ui/model-button.js，2026-12-07 主人：「模型有 logo，有模型名，设置了 effort 的话有 effort」）：同框里的图标按钮
+   （透明底、悬停深一档、开着菜单再深一档，不描边），图标、名字、暗字的档位、小箭头；放不下的只截名字，图标、档位、箭头不缩 */
 .composer-footer { position: relative; }
-.footer-model {
-  display: inline-flex; align-items: baseline; min-width: 0; max-width: 100%; overflow: hidden;
-  padding: 0 calc(6px * var(--space)); margin: 0 calc(-6px * var(--space)); border: 0; border-radius: var(--r-6); background: none; color: var(--t-dim); font: inherit; cursor: pointer;
-  transition: background-color calc(0.15s * var(--motion-scale)) ease;
+.composer-model {
+  display: inline-flex; flex: 0 1 auto; align-items: center; gap: calc(6px * var(--space)); min-width: 0; max-width: 100%; height: calc(32px * var(--space));
+  padding: 0 calc(8px * var(--space)); border: var(--ghost-border, 0); border-radius: var(--ghost-radius, var(--radius)); background: var(--ghost-bg, transparent);
+  color: var(--ghost-fg, var(--text-soft)); font: calc(13px * var(--text-scale)) var(--font-ui); white-space: nowrap; cursor: pointer;
+  transition: background-color calc(0.15s * var(--motion-scale)) ease, color calc(0.15s * var(--motion-scale)) ease;
 }
-.footer-model:hover, .footer-model.is-open { background: var(--surface-2); }
-.footer-model:focus { outline: none; }
-.footer-model:focus-visible { box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 45%, transparent); }
-/* 窄屏放不下不折行（2026-11-22 主人：400 宽下模型名在连字符处折成两行），截掉加省略号 */
-.footer-model-name { min-width: 0; overflow: hidden; color: var(--text); font-weight: 400; text-overflow: ellipsis; white-space: nowrap; }
-/* 还没有模型时那一格的「选择模型」：暗字（点了开换模型的菜单） */
-.footer-model-none { color: var(--text-faint); white-space: nowrap; }
-/* 手机上模型挪进框里附件后面（`ui/model-place.js`）：占附件和麦克风中间那一段，名字太长的截掉；框下面那一行权限后面的「 · 」不要 */
-.composer-left > .footer-model { flex: 0 1 auto; min-width: 0; max-width: 100%; }
-.footer-left.is-model-up > .sep { display: none; }
-.footer-model-prov { flex: none; margin-left: 0.4em; white-space: nowrap; color: var(--t-dim); font-size: calc(11px * var(--text-scale)); }
-/* 思考强度用工作区那个蓝（蓝图「换模型的菜单」第 1 条）；前面的点照框下面那一行的暗色 */
-.footer-model-sep { flex: none; white-space: pre; }
-.footer-model-effort { flex: none; color: var(--t-full); }
-/* 菜单：浮在那一截上面，和命令列表一样的底、细线、阴影；进出从那一截长出来、缩回去（原点在那一截的中点） */
+.composer-model[hidden] { display: none; }
+.composer-model:hover { background: var(--ghost-hover, color-mix(in srgb, var(--text) 6%, transparent)); color: var(--ghost-fg-hover, var(--text)); }
+.composer-model.is-open { background: color-mix(in srgb, var(--text) 10%, transparent); color: var(--text); }
+/* 键盘聚焦：不画描边，一圈淡的强调色影（同原来框下面那一截、用量那一格）；`+` 一样 */
+.composer-model:focus, .composer-plus:focus { outline: none; }
+.composer-model:focus-visible, .composer-plus:focus-visible { box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 45%, transparent); }
+.composer-model > .prov-logo { width: calc(16px * var(--space)); height: calc(16px * var(--space)); }
+.composer-model-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* 还没有模型时的「选择模型」、设了的思考强度：暗字 */
+.composer-model-none { color: var(--text-faint); }
+.composer-model-effort { flex: none; color: var(--text-faint); }
+.composer-model > .icon { width: calc(14px * var(--space)); height: calc(14px * var(--space)); color: var(--text-faint); }
+/* 菜单：浮在按钮上面（挂在框里，贴着按钮往上开，ui/pop-place.js），和命令列表一样的底、细线、阴影；进出从按钮长出来、缩回去（原点在按钮的中点） */
 .model-menu {
   /* 宽照列表最长的那个名字，最窄 --menu-min、最宽 --menu-w；打开时定下来，换页不变（model-menu.js） */
   /* 盖在吉祥物上面（吉祥物那一层是 40，packages/mascot/style.css；2026-10-02 项目主人指出原来被它挡着） */
@@ -284,7 +287,12 @@
   .model-menu-pages, .model-menu-thumb { transition: none; }
 }
 
-/* 上下文、累计那两格：点了开明细（蓝图「上下文明细、累计按用途」第 1 条），样子同模型那一截 */
+/* `+` 的菜单（ui/plus-menu.js）：照换模型的菜单（同一套类名、进出），一行一个图标加名字；窄一些 */
+.plus-menu { --menu-min: 176px; }
+.plus-row > .icon { color: var(--text-soft); }
+.plus-row.is-selected > .icon { color: var(--text); }
+
+/* 上下文、累计那两格：点了开明细（蓝图「上下文明细、累计按用途」第 1 条），悬停铺 surface-2 的底 */
 .footer-cell { margin: 0 calc(-3px * var(--space)); padding: 0 calc(3px * var(--space)); border: 0; border-radius: var(--r-6); background: none; color: inherit; font: inherit; cursor: pointer; }
 .footer-cell:hover, .footer-cell.is-open { background: var(--surface-2); }
 .footer-cell:focus { outline: none; }
@@ -417,11 +425,11 @@
 .prefix-ask-btn:focus-visible, .export-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 @keyframes prefix-ask-in { from { opacity: 0; } to { opacity: 1; } }
 
-/* 手指点的（蓝图「手机上」）：框下面那一行的级别、模型、用量那几格只有一行字高（18px 上下），手指点不准——这一行高到 36px，
+/* 手指点的（蓝图「手机上」）：框下面那一行的级别、用量那几格只有一行字高（18px 上下），手指点不准——这一行高到 36px，
    那几格上下各垫 8px（点得到的地方 34px 上下），字照旧对齐 */
 @media (pointer: coarse) {
   .composer-footer { height: 36px; }
-  .footer-level, .footer-model, .footer-usage { padding-top: 8px; padding-bottom: 8px; }
+  .footer-level, .footer-usage { padding-top: 8px; padding-bottom: 8px; }
 }
 
 /* 只能看的会话（通讯平台上的群、私聊，W-1168）：框不浮起来、框里原来的和框下面那一行都收起，只写一行暗字「只能看」 */

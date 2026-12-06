@@ -20,8 +20,8 @@ test('主要指针是手指的（手机）不出要按键的几条，剩下的�
 
 test('手机上换成手机的说法，不出桌面那一句（2026-11-14 主人：「手机版的 webui 的 tips 要和桌面端做区分」，W-1190）', () => {
   assert.deepEqual(tipsFor({ touch: true }), ['slash', 'mention', 'level_touch']);
-  assert.deepEqual(tipsFor({ touch: true, attachments: true }), ['slash', 'mention', 'level_touch', 'attach_touch'], '附件不说拖，说点回形针');
-  assert.deepEqual(tipsFor({ touch: true, model: true }), ['slash', 'mention', 'level_touch', 'model_touch'], '框下面露着模型名才提');
+  assert.deepEqual(tipsFor({ touch: true, attachments: true }), ['slash', 'mention', 'level_touch', 'attach_touch'], '附件不说拖，说点框里的 +');
+  assert.deepEqual(tipsFor({ touch: true, model: true }), ['slash', 'mention', 'level_touch', 'model_touch'], '框里露着模型按钮才提');
   const phone = tipsFor({ touch: true, attachments: true, skills: true, model: true });
   for (const desk of ['attach', 'level', 'newline', 'history', 'history_list', 'stash']) assert.ok(!phone.includes(desk), desk);
   const desk = tipsFor({ attachments: true, skills: true, model: true });
