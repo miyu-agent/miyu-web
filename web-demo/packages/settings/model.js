@@ -673,6 +673,22 @@ export function pkgGroupsOf(rows, groups, query) {
 }
 
 /**
+ * 「软件包」页的先后：照安装的时刻（`package.list` 的 `installed_at`，RFC 3339）从新到旧，最新装的在最上面；没有这一格的（出厂的）、
+ * 读不出时刻的排在后面，彼此照原来的先后（2026-12-07 主人：「如果软件包页是按照安装时间排序的，最新装的在最上面，也能更好地寻找软件包。
+ * 现在找起来是有些麻烦的」；核心 `packages.md`：头根据它排列）。不改原来的数组。
+ * @template T @param {T[]} rows @returns {T[]}
+ */
+export function byInstalled(rows) {
+  const at = (/** @type {any} */ p) => {
+    const t = typeof p?.installed_at === 'string' ? Date.parse(p.installed_at) : NaN;
+    return Number.isNaN(t) ? null : t;
+  };
+  return rows.map((p, i) => ({ p, i, t: at(p) }))
+    .sort((a, b) => (a.t === null || b.t === null ? (a.t === null ? 1 : 0) - (b.t === null ? 1 : 0) || a.i - b.i : b.t - a.t || a.i - b.i))
+    .map((x) => x.p);
+}
+
+/**
  * 池的调用方式有哪几段：照清单这一项的 `options`（核心 Q-4 上多了 `ordered` 照先后），网页认得字的才列；旧核心没给的照旧固定、轮换两段。
  * @param {{options?: {value: string}[]}|null} item `pools.<id>.strategy`
  */

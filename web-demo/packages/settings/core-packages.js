@@ -13,7 +13,7 @@ import { tilde } from '../../src/lib/format.js';
 import { h, icon, replace } from '../../src/lib/dom.js';
 import { coreRow, groupBlock, toggle, textField, findBox, shell } from './rows.js';
 import { cardsOf, sectionsOf, valueLookup } from './package-sections.js';
-import { splitKey, itemFor, pkgSwitch, pkgGroupsOf, mcpStopped, mcpNeedsLogin, packageNames, PKG_FILTERS, pkgKinds, pkgTag, pkgMatch, pkgWords, ownerOf, carriedBy, asksOwnerNumber } from './model.js';
+import { splitKey, itemFor, pkgSwitch, pkgGroupsOf, mcpStopped, mcpNeedsLogin, packageNames, PKG_FILTERS, pkgKinds, pkgTag, pkgMatch, pkgWords, ownerOf, carriedBy, asksOwnerNumber, byInstalled } from './model.js';
 import { openPage, probeSites } from './backstage.js';
 import { serverRow } from './mcp-servers.js';
 import { stateText, failed, runAction } from './extensions.js';
@@ -38,7 +38,8 @@ const BAD = new Set(['program_missing', 'depends_missing']);
  */
 export function drawCorePackages(dialog, page, web) {
   const t = (/** @type {string} */ key, /** @type {any} */ fields) => dialog.ctx.text(key, fields);
-  const packages = (dialog.packages ?? []).filter((p) => p.status);
+  // 照安装的时刻从新到旧（`byInstalled`，2026-12-07 主人：最新装的在最上面好找）；搜、筛出来的照同一个先后
+  const packages = byInstalled((dialog.packages ?? []).filter((p) => p.status));
   probeSites(dialog, packages);
   const view = (dialog.pkgView ??= { query: '', filter: 'all' });
   const ids = new Set(packages.map((p) => p.package));
@@ -216,7 +217,7 @@ function groupPage(dialog, id) {
   const g = (dialog.pkgGroups ?? []).find((/** @type {any} */ x) => x.id === id) ?? { id };
   const all = (dialog.packages ?? []).filter((/** @type {any} */ p) => Array.isArray(p.groups) && p.groups.includes(id));
   // 列的同列表：卸掉的出厂包照旧一行（开关关着），个数也照它；卸、装回照装着的、卸掉的有没有
-  const shown = all.filter((/** @type {any} */ p) => p.status);
+  const shown = byInstalled(all.filter((/** @type {any} */ p) => p.status));
   const installed = shown.filter((/** @type {any} */ p) => !p.removed);
   const removed = all.filter((/** @type {any} */ p) => p.removed);
   const name = g.name ?? id;

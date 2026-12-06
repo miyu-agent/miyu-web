@@ -8,7 +8,7 @@ import { drawMarket, marketPush } from './market.js';
 import { accessGroup, avatarGroup, relisten, LISTEN_KEYS } from './account.js';
 import { leave } from '../../src/lib/motion.js';
 import { keepTypingVisible, focusOnOpen } from '../../src/lib/touch.js';
-import { buildPages, search, pagesWithErrors, LAYER, expectFor, navGroups, pkgMatch, pkgWords, ownerOf, headless, needsRestart } from './model.js';
+import { buildPages, search, pagesWithErrors, LAYER, expectFor, navGroups, pkgMatch, pkgWords, ownerOf, headless, needsRestart, byInstalled } from './model.js';
 import { coreRow, groupBlock, banner, toggle } from './rows.js';
 import { drawLook } from './look.js';
 import { drawPackages } from './packages.js';
@@ -307,7 +307,8 @@ export class SettingsDialog {
       h('div.set-text', h('div.set-name', h('span', name)), sub ? h('p.set-desc', sub) : null), h('span.set-pkg-arrow', icon('chevron-right')));
     const pages = this.entries().filter((e) => pkgMatch(query, e.name, e.id))
       .map((e) => jump(e.name, '', () => { leave(); this.show(e.id); }));
-    const packages = (this.packages ?? []).filter((p) => p.status && pkgMatch(query, ...pkgWords(p)))
+    // 软件包照「软件包」页的先后：最新装的在前（`byInstalled`）
+    const packages = byInstalled((this.packages ?? []).filter((p) => p.status && pkgMatch(query, ...pkgWords(p))))
       .map((p) => jump(p.name ?? p.package, p.summary ?? '', () => { leave(); jumpToInfo(this, p.package); }));
     const ids = new Set((this.packages ?? []).map((/** @type {any} */ p) => p.package));
     const nameOf = (/** @type {string} */ id) => (this.packages ?? []).find((/** @type {any} */ p) => p.package === id)?.name ?? id;
