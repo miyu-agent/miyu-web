@@ -121,6 +121,69 @@ test('跑着：转圈「运行中」，照 shell.output 读到的露最后几行
   assert.equal(asked.length, 2);
 });
 
+test('同一条命令连着画三遍（重开页面时对话区会重画好几遍）：只发一次读最后几行、之后只有一条接着读的链，字画在最新的节点上', async () => {
+  /** @type {any[]} */
+  const asked = [];
+  /** @type {Array<(v: any) => void>} */
+  const pending = [];
+  const shellOutput = (/** @type {any[]} */ ...args) => {
+    asked.push(args);
+    return new Promise((resolve) => { pending.push(resolve); });
+  };
+  const it = item('for i in 1 2 3; do echo $i; sleep 1; done', { running: true }, 21);
+  const actions = on({ shellOutput });
+  // 照对话区换块的先后：先造新节点，再停换掉的那一个，旧的从页面上拿掉
+  /** @type {any[]} */
+  const nodes = [];
+  for (let i = 0; i < 3; i++) {
+    const node = /** @type {any} */ (shellNode(it, actions, media));
+    const old = nodes.at(-1);
+    if (old) {
+      stopShell(old);
+      old.isConnected = false;
+    }
+    nodes.push(node);
+  }
+  assert.deepEqual(asked, [['s1', 21, undefined, true]], '三遍只发了一次读最后几行');
+  pending.shift()?.({ output: 'line 1\nline 2\n', lines: 2, running: true, size: 14 });
+  await new Promise((r) => setTimeout(r, 0));
+  assert.deepEqual(asked.slice(1), [['s1', 21, 14, true]], '之后只有一条带 after 的');
+  const latest = nodes[2].find('user-shell-output');
+  assert.equal(latest.textContent, 'line 1\nline 2', '读到的画在最新的节点上');
+  assert.equal(latest.hidden, false);
+  // 再画一遍（第四个节点）：接过来时当场画上读到过的字，不另发
+  const fourth = /** @type {any} */ (shellNode(it, actions, media));
+  stopShell(nodes[2]);
+  nodes[2].isConnected = false;
+  assert.equal(fourth.find('user-shell-output').textContent, 'line 1\nline 2');
+  assert.equal(asked.length, 2);
+  pending.shift()?.({ output: 'line 3\n', more: false, running: false, size: 21 });
+  await new Promise((r) => setTimeout(r, 0));
+  assert.equal(fourth.find('user-shell-output').textContent, 'line 1\nline 2\nline 3');
+  assert.equal(asked.length, 2, '跑完了不再读');
+  stopShell(fourth);
+});
+
+test('停掉最新的那一个（这一条跑完了、换了会话）：那一路停下，挂着的回来丢掉；之后再画同一条重新开一路', async () => {
+  /** @type {any[]} */
+  const asked = [];
+  /** @type {Array<(v: any) => void>} */
+  const pending = [];
+  const shellOutput = (/** @type {any[]} */ ...args) => {
+    asked.push(args);
+    return new Promise((resolve) => { pending.push(resolve); });
+  };
+  const it = item('sleep 9', { running: true }, 22);
+  const first = /** @type {any} */ (shellNode(it, on({ shellOutput }), media));
+  stopShell(first);
+  pending.shift()?.({ output: 'late\n', lines: 1, running: true, size: 5 });
+  await new Promise((r) => setTimeout(r, 0));
+  assert.equal(first.find('user-shell-output').hidden, true, '停了以后回来的丢掉');
+  assert.equal(asked.length, 1);
+  shellNode(it, on({ shellOutput }), media);
+  assert.deepEqual(asked.at(-1), ['s1', 22, undefined, true], '重新开一路：读最后几行');
+});
+
 test('跑着、但没有读的回调（旧的整页）、先画的那一句（没有序号）：只转圈，不读', () => {
   let calls = 0;
   const shellOutput = () => { calls += 1; return new Promise(() => {}); };

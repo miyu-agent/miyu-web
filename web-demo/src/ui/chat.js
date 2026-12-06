@@ -239,11 +239,15 @@ export class Chat {
   redraw() {
     if (!this.last) return;
     const top = this.el.scrollTop;
-    this.dropBlocks();
+    // 还是这个会话：跑着的命令不先停，重画出来的新节点接过原来那一路读（`shell.js`），画完再停没被接走的。原来先全停，页面载入时
+    // 软件包一个个挂上来、每挂一个重画一遍，同一条命令开头同时发出好几份读最后几行（2026-12-07 实测）
+    const old = [...this.blocks.values()].map((rec) => rec.node);
+    this.blocks.clear();
     this.list.replaceChildren(this.compacting.el, this.tail);
     this.markdown = { say: this.say, hooks: richHooks(this.where, this.say, this.ext) };
     this.settled = false;
     this.render(this.last);
+    for (const node of old) stopShell(node);
     this.el.scrollTop = top;
   }
 
@@ -361,7 +365,7 @@ export class Chat {
     this.settled = true;
   }
 
-  /** 记着的块全扔掉（换会话、整个重画）：跑着的命令不再读输出（`shell.js`）。 */
+  /** 记着的块全扔掉（换会话）：跑着的命令不再读输出（`shell.js`）。整个重画不走这里，见 `redraw`。 */
   dropBlocks() {
     for (const rec of this.blocks.values()) stopShell(rec.node);
     this.blocks.clear();

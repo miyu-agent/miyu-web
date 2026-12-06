@@ -37,12 +37,24 @@ export class ShellLive {
     this.more = false;
     /** 不再读 */
     this.done = false;
+    /** 最后画上的那几行（洗过的）；还没画过是 `null`：换了节点（`handTo`）当场照它画 @type {string|null} */
+    this.shown = null;
   }
 
   /** 开始读（画出来的时候）。 */
   start() {
     if (this.done) return Promise.resolve();
     return this.follow();
+  }
+
+  /**
+   * 换一个节点画（同一条命令被重画了，新节点接过这一路，`ui/shell.js`）：之后读到的画到新的上，读到过的当场画上；挂着的那次读照旧等。
+   * @param {(text: string) => void} draw @param {() => boolean} alive
+   */
+  handTo(draw, alive) {
+    this.draw = draw;
+    this.alive = alive;
+    if (this.shown !== null) draw(this.shown);
   }
 
   /** 不再读（节点换掉、拿掉，换了会话）：已经发出去的那一条回来丢掉。 */
@@ -62,7 +74,10 @@ export class ShellLive {
         }
         if (first) this.tail.first(got.output ?? '', got.lines);
         else this.tail.add(got.output ?? '');
-        if (first || got.output) this.draw(clean(this.tail.text).replace(/\n$/, ''));
+        if (first || got.output) {
+          this.shown = clean(this.tail.text).replace(/\n$/, '');
+          this.draw(this.shown);
+        }
         // 接不上（没有 `size`）、跑完了的不再读：结果等视图里的 `shell`
         if (typeof got.size !== 'number' || got.running === false) {
           this.done = true;

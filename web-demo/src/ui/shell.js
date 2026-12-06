@@ -9,6 +9,10 @@
 //!
 //! 悬停露复制（复制命令），没有编辑（重做只认说的话）。读输出的回调由整页给（`Actions.shellOutput`），节点不摸全局；节点换掉、拿掉、
 //! 换会话时对话区调 `stopShell` 停读。
+//!
+//! 同一条命令（会话加序号）同一时刻只有一路在读：重开页面时对话区会把这一条重画好几遍，原来每画一遍起一路、换掉的那一路要等挂着的
+//! 那次读回来才停，开头同时发出好几份读最后几行、几条重叠的接着读（2026-12-07 实测）。现在新画的节点接过已有的那一路，读到的字画到
+//! 新节点上；停的只有最后接手的那个节点。
 
 import { h, icon } from './dom.js';
 import { t } from '../util/res.js';
@@ -16,8 +20,10 @@ import { foldOutput, shellStatus, shellRows } from '../model/shell.js';
 import { ShellLive } from './shell-live.js';
 import { button } from './said.js';
 
-/** 画着的节点 → 在读它输出的（`stopShell` 照它停） @type {WeakMap<Element, ShellLive>} */
-const reading = new WeakMap();
+/** 在读的：会话加序号 → 那一路和现在接着它的节点 @type {Map<string, {live: ShellLive, node: Element}>} */
+const readers = new Map();
+/** 画着的节点 → 它读的那一路的键（`stopShell` 照它找） @type {WeakMap<Element, string>} */
+const keyOf = new WeakMap();
 
 /**
  * 跑命令的那一条。
@@ -46,12 +52,24 @@ export function shellNode(it, on, media) {
     // 刚按了发送、核心还没交回来的那一句（`model/echo.js` 先画的）没有序号，不读
     const session = media.session;
     if (it.key !== 'echo' && session && on.shellOutput && it.seq > 0) {
-      const live = new ShellLive((after, wait) => /** @type {NonNullable<typeof on.shellOutput>} */ (on.shellOutput)(session, it.seq, after, wait), (text) => {
+      const read = on.shellOutput;
+      const key = `${session}\n${it.seq}`;
+      const draw = (/** @type {string} */ text) => {
         output.textContent = text;
         output.hidden = !text;
-      }, shellRows(), () => node.isConnected);
-      reading.set(node, live);
-      live.start();
+      };
+      const alive = () => node.isConnected;
+      const had = readers.get(key);
+      // 这一条已经有一路在读（被重画了）：接过来，不另起
+      if (had && !had.live.done) {
+        had.node = node;
+        had.live.handTo(draw, alive);
+      } else {
+        const live = new ShellLive((after, wait) => read(session, it.seq, after, wait), draw, shellRows(), alive);
+        readers.set(key, { live, node });
+        live.start();
+      }
+      keyOf.set(node, key);
     }
   } else fillOutput(output, s.text);
   return node;
@@ -71,8 +89,17 @@ function fillOutput(pre, text) {
   pre.append(`${fold.head}\n`, h('span.user-shell-omitted', t('shell.omitted', { count: fold.omitted })), `\n${fold.tail}`);
 }
 
-/** 节点换掉、拿掉了（这一条跑完了、换了会话）：不再读它的输出。不是跑命令的、没在读的什么都不做。 @param {Element} node */
+/**
+ * 节点换掉、拿掉了（这一条跑完了、换了会话）：不再读它的输出，挂着的那次读回来丢掉。那一路已经交给新画的节点的（同一条被重画了）
+ * 不停；不是跑命令的、没在读的什么都不做。
+ * @param {Element} node
+ */
 export function stopShell(node) {
-  reading.get(node)?.stop();
-  reading.delete(node);
+  const key = keyOf.get(node);
+  if (key === undefined) return;
+  keyOf.delete(node);
+  const rec = readers.get(key);
+  if (rec?.node !== node) return;
+  rec.live.stop();
+  readers.delete(key);
 }
