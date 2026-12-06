@@ -380,10 +380,11 @@ export class Chat {
     const sig = block.kind === 'her' ? `her${block.cont ? '+' : ''}|${look ? `${look.name}|${look.avatar ?? ''}` : '-'}` : `${line && bare ? 'bare|' : ''}${JSON.stringify(block.item)}`;
     let rec = this.blocks.get(block.key);
     if (!rec || rec.sig !== sig) {
-      const media = { session: this.where.session, lightbox: this.ext.lightbox, mine: this.mine(block.item), titleOf: this.ext.titleOf, skills: this.ext.skills?.() };
-      // 你用 `!` 跑的命令（`shell.js`）：同你的话的位置和气泡，里面是命令、输出、跑完那一行
+      // 你用 `!` 跑的命令（`shell.js`）：同你的话的位置和气泡，里面是命令、输出、跑完那一行。`media` 只有你的话那一支算（别的块
+      // 没有 `item`，原来挪到外面算，AI 的回答那一块读 `item.speaker` 抛错，整段正文停在第一条）
+      const media = () => ({ session: this.where.session, lightbox: this.ext.lightbox, mine: this.mine(block.item), titleOf: this.ext.titleOf, skills: this.ext.skills?.() });
       const node = block.kind === 'user'
-        ? (block.item.shell ? shellNode(block.item, this.on, media) : userNode(block.item, this.on, media))
+        ? (block.item.shell ? shellNode(block.item, this.on, media()) : userNode(block.item, this.on, media()))
         : block.kind === 'note' ? (block.item.slot ? slotNode(block.item, this) : noteNode(block.item, this.where, this.markdown))
           : block.kind === 'overheard' ? this.overheard(block.item) : herNode(!!block.cont, look);
       if (line) node.classList.toggle('is-bare', bare);
