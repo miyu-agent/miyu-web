@@ -8206,12 +8206,6 @@
       ".dash-graph-send"
     ]
   },
-  "dash.graph-ring": {
-    "zh": "子代理图：放射里一层一圈的虚线",
-    "select": [
-      ".dash-graph-ring"
-    ]
-  },
   "dash.graph-node": {
     "zh": "子代理图：一个子代理（点、名牌、名字都在里面）",
     "select": [
@@ -8219,7 +8213,7 @@
     ]
   },
   "dash.graph-dot": {
-    "zh": "子代理图：卡里、放射里的点",
+    "zh": "子代理图：卡里、关系图里的点",
     "select": [
       ".dash-gn-dot"
     ]
@@ -8245,20 +8239,23 @@
     ]
   },
   "dash.graph-label": {
-    "zh": "子代理图：放射里点下面的名字和用时",
+    "zh": "子代理图：关系图里点下面的名字",
     "select": [
-      ".dash-gn-label",
-      ".dash-gn-label-name",
-      ".dash-gn-label-time",
-      ".dash-gn-label-step"
+      ".dash-gn-label"
     ]
   },
   "dash.graph-tip": {
-    "zh": "子代理图：卡里悬停一个点浮出的名字",
+    "zh": "子代理图：卡里、关系图里悬停一个点浮出的名字、用量、此刻那一步",
     "select": [
       ".dash-graph-tip",
       ".dash-graph-tip-meta",
       ".dash-graph-tip-step"
+    ]
+  },
+  "dash.graph-fit": {
+    "zh": "子代理图：放大看里缩放、拖过以后右上角的「适应」",
+    "select": [
+      ".dash-graph-fit"
     ]
   },
   "dash.graph-foot": {

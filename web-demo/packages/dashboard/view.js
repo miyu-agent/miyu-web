@@ -49,7 +49,7 @@ const SHOWN_ICON = { image: 'image', pdf: 'file-text', html: 'globe', markdown: 
  *   show: (path: string) => void,
  *   dismiss: (path: string) => void,
  *   browse: () => void,
- *   layout: {get: () => 'tree'|'radial', set: (mode: 'tree'|'radial') => void},
+ *   layout: {get: () => 'tree'|'force', set: (mode: 'tree'|'force') => void},
  *   step: (session: string) => any,
  * }} On 停一个任务、在主区打开子代理的会话、读后台命令的输出、取一次编辑的差异、工作区和家目录、把点进去的那一样放进预览工作区的框、
  *   从那里回到四张卡、预览工作区开一样展示文件、从右栏拿掉一样

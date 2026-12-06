@@ -1,16 +1,16 @@
 // @ts-check
-//! 子代理那张卡（蓝图 `web.md`「仪表盘」第 4 条「子代理」，2026-12-05 主人看演示定）：卡里一棵会长的小树，放大看里树状、放射两种能切换
-//! （选了哪种记在这台设备上）。数照后台任务那棵树（只留子代理），图在 `graph.js`。
+//! 子代理那张卡（蓝图 `web.md`「仪表盘」第 4 条「子代理」，2026-12-05 主人看演示定）：卡里一棵会长的小树，放大看里树状、关系图两种能切换
+//! （选了哪种记在这台设备上；关系图 2026-12-07 换掉了放射）。数照后台任务那棵树（只留子代理），图在 `graph.js`。
 
 import { h, icon } from '../../src/lib/dom.js';
 import { jobDuration, short } from '../../src/lib/format.js';
-import { AgentGraph, stepText, waitsForKids } from './graph.js';
+import { AgentGraph, stepText, waitsForKids, fullName } from './graph.js';
 import { ROOT, agentForest, graphTotals, flatGraph, descendants, elapsedOf } from './graph-model.js';
 
 /**
  * @typedef {import('./cards.js').Card} Card
  * @typedef {import('./graph-model.js').GNode} GNode
- * @typedef {'tree'|'radial'} Layout
+ * @typedef {'tree'|'force'} Layout
  * @typedef {{enter: (session: string) => void, layout: {get: () => Layout, set: (mode: Layout) => void},
  *   step: (session: string) => import('./graph-model.js').Step|null,
  *   stop?: () => {key: string, node: Node|null}}} On 进会话、画法记在哪、此刻在做哪一步、头一行右边的「全部停止」（`key` 变了才重画）
@@ -33,7 +33,7 @@ export class AgentsCard {
     this.rootStep = null;
     this.sig = '';
     // 卡里点一个：同后台任务卡点子代理，主区进那个会话
-    this.mini = new AgentGraph('mini', { t, hover: true, pick: (_key, node) => { if (node?.session) on.enter(node.session); } });
+    this.mini = new AgentGraph('mini', { t, pick: (_key, node) => { if (node?.session) on.enter(node.session); } });
     this.footCount = h('span');
     this.footUse = h('span');
     this.foot = h('div.dash-graph-foot', this.footCount, this.footUse);
@@ -104,7 +104,7 @@ export class AgentsCard {
   }
 
   /**
-   * 放大看：头一行「子代理」、树状 | 放射、暗字总数；下面是图，最底下一行是选中的那一个
+   * 放大看：头一行「子代理」、树状 | 关系图、暗字总数；下面是图，最底下一行是选中的那一个
    * @returns {{lead: Node[], body: HTMLElement}}
    */
   openBig() {
@@ -129,7 +129,7 @@ export class AgentsCard {
         b.classList.toggle('is-on', b.dataset.mode === m);
       }
     };
-    for (const m of /** @type {Layout[]} */ (['tree', 'radial'])) {
+    for (const m of /** @type {Layout[]} */ (['tree', 'force'])) {
       buttons.push(/** @type {HTMLButtonElement} */ (h(`button.dash-seg-item${m === mode ? '.is-on' : ''}`, { type: 'button', dataset: { mode: m }, 'aria-pressed': String(m === mode), onclick: () => choose(m) }, t(`graph.${m}`))));
     }
     const seg = h('span.dash-seg', { role: 'group', 'aria-label': t('graph.layout') }, buttons);
@@ -183,7 +183,7 @@ export class AgentsCard {
     const pair = (/** @type {string} */ k, /** @type {any} */ v, mono = false) => h('span.dash-graph-pair', h('span.dash-graph-key', t(`graph.detail.${k}`)), h(mono ? 'span.dash-graph-num' : 'span', v));
     const session = node?.session ?? null;
     big.detail.replaceChildren(...[
-      h('strong.dash-graph-name', node ? node.title : t('graph.root')),
+      h('strong.dash-graph-name', fullName(t, node)),
       node ? h('span.dash-id', node.job) : null,
       pair('state', state),
       doing ? pair('doing', doing) : null,

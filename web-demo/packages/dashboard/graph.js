@@ -1,17 +1,23 @@
 // @ts-check
-//! 子代理图（蓝图 `web.md`「仪表盘」第 4 条「子代理」）：卡里一棵从上往下长的小树（`mini`），放大看里树状（`tree`）、放射（`radial`）。
-//! 点和名牌是 DOM，线和往回送的报告点是 SVG；位置、长线、送报告只在有东西在动时一帧一帧地算，静下来就停（流光、光环是 CSS 动画）。
-//! 数和位置在 `graph-model.js`。
+//! 子代理图（蓝图 `web.md`「仪表盘」第 4 条「子代理」）：卡里一棵从上往下长的小树（`mini`），放大看里树状（`tree`）、关系图（`force`，
+//! 2026-12-07 主人：放射「broken 到没边了……类似 obsidian 那样的」）。点和名牌是 DOM，线和往回送的报告点是 SVG；位置、长线、送报告、
+//! 力仿真只在有东西在动时一帧一帧地算，静下来就停（流光、光环是 CSS 动画）。树状排位置在 `graph-tree.js`，力仿真在 `graph-force.js`，
+//! 数、名字、摆在 `graph-model.js`；滚轮、拖动在 `graph-input.js`。
 
 import { h, icon } from '../../src/lib/dom.js';
 import { jobDuration, short } from '../../src/lib/format.js';
-import { ROOT, layoutGraph, edgePath, fitGraph, zoomAt, miniHeight, graphChanges, flatGraph, elapsedOf } from './graph-model.js';
+import { ROOT, fitGraph, miniHeight, graphChanges, flatGraph, elapsedOf, textWidth } from './graph-model.js';
+import { fitTree, edgePath } from './graph-tree.js';
+import { ForceSim, placeLabels } from './graph-force.js';
+import { wireInput } from './graph-input.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 /** 线长出来多久、点在线到了以后多久冒出来、报告点送回去多久（毫秒） */
 const GROW_MS = 480;
 const POP_MS = 320;
 const SEND_MS = 850;
+/** 关系图缩到这个倍数以下：名字除了悬停的都淡掉（2026-12-07 主人的方案：缩小了一片字糊在一起） */
+const FAR = 0.75;
 const ease = (/** @type {number} */ t) => 1 - Math.pow(1 - t, 3);
 const clamp = (/** @type {number} */ v) => Math.max(0, Math.min(1, v));
 
@@ -22,15 +28,25 @@ export function stepText(t, step) {
 }
 
 /**
+ * 图上写的名字：起了名字的照截过的那一截，没起的（标题空、是会话编号）写「子代理 N」；根写「主会话」
+ * @param {(key: string, fields?: any) => string} t @param {import('./graph-model.js').GNode|null} node
+ */
+export const nodeName = (t, node) => (node ? node.name ?? t('graph.nth', { n: node.n }) : t('graph.root'));
+/** 全名（悬停提示、最底下一行） @param {(key: string, fields?: any) => string} t @param {import('./graph-model.js').GNode|null} node */
+export const fullName = (t, node) => (node?.title ? node.title : nodeName(t, node));
+
+/**
  * @typedef {import('./graph-model.js').GNode} GNode
+ * @typedef {import('./graph-model.js').View} View
+ * @typedef {{pos: Map<string, {x: number, y: number, parent: string|null, edge: import('./graph-tree.js').Edge|null}>, box: {x0: number, y0: number, x1: number, y1: number}}} Placed
  * @typedef {{el: HTMLElement, base: SVGPathElement|null, flow: SVGPathElement|null, x: number, y: number, born: number,
- *   st: string, tm: string, tk: string, sp: string, node: GNode|null}} Item
+ *   st: string, tm: string, tk: string, sp: string, nm: string, node: GNode|null}} Item
  */
 
 export class AgentGraph {
   /**
-   * @param {'mini'|'tree'|'radial'} mode
-   * @param {{t: (key: string, fields?: any) => string, pick: (key: string, node: GNode|null) => void, hover?: boolean}} opts
+   * @param {'mini'|'tree'|'force'} mode
+   * @param {{t: (key: string, fields?: any) => string, pick: (key: string, node: GNode|null) => void}} opts
    */
   constructor(mode, opts) {
     this.mode = mode;
@@ -41,14 +57,16 @@ export class AgentGraph {
     this.layer = h('div.dash-graph-nodes');
     this.world = h('div.dash-graph-world', this.svg, this.layer);
     this.host = h(`div.dash-graph.is-${mode}`, { role: 'group', 'aria-label': opts.t('agents') }, this.world);
-    this.tip = opts.hover ? h('div.dash-graph-tip', { role: 'tooltip' }) : null;
-    this.el = h('div.dash-graph-wrap', this.host, this.tip);
+    // 悬停一个点浮出的提示：卡里、关系图（名牌上写不下的用量、状态、此刻那一步在这里看）
+    this.tip = h('div.dash-graph-tip', { role: 'tooltip' });
+    // 「适应」：滚轮缩放、拖过以后不再照这一页自动摆，点了回到自动（双击空白处一样）
+    this.fitButton = mode === 'mini' ? null
+      : h('button.dash-graph-fit', { type: 'button', hidden: true, onclick: () => this.refit() }, icon('target'), opts.t('graph.fit'));
+    this.el = h('div.dash-graph-wrap', this.host, this.tip, this.fitButton);
     /** @type {Map<string, Item>} */
     this.items = new Map();
     /** @type {{key: string, dot: SVGCircleElement, start: number}[]} */
     this.sending = [];
-    /** @type {SVGCircleElement[]} */
-    this.rings = [];
     /** @type {GNode[]} */
     this.forest = [];
     /** 根（这个会话）：在回答、在等人、闲着 @type {'running'|'waiting'|'idle'} */
@@ -57,28 +75,35 @@ export class AgentGraph {
     this.rootStep = null;
     /** 上一回每个子代理的样子（认新派的、刚交回的） @type {Map<string, string>} */
     this.before = new Map();
-    /** 镜头（照这一块的大小摆，缓过去）；`null` 是下一帧直接摆好 @type {{s: number, x: number, y: number}|null} */
+    /** 镜头（缓过去）；`null` 是下一帧直接摆好 @type {View|null} */
     this.cam = null;
-    this.pan = { x: 0, y: 0 };
-    /** 放大看里滚轮缩放过的倍数（乘在照大小摆的上面） */
-    this.zoom = 1;
-    /** 上一帧摆的时候照的那一块（滚轮照它算指针底下那一点） @type {{box: any, w: number, h: number}|null} */
+    /** 人滚轮缩放、拖过以后定下来的镜头；`null` 是照这一页自动摆 @type {View|null} */
+    this.view = null;
+    /** 上一帧画成的镜头和这一块多大（滚轮、拖动照它算） @type {{cam: View, w: number, h: number}|null} */
     this.frameBox = null;
     this.snap = false;
     /** 下一回画的都直接放好，不长、不送（头一回、换了会话、换了画法） */
     this.warm = true;
     /** @type {string|null} */
     this.selected = null;
+    /** 指针停在哪一个上（关系图露它和它父子的名字） @type {string|null} */
+    this.hovered = null;
+    /** 关系图的力仿真 @type {ForceSim|null} */
+    this.sim = null;
+    /** 关系图里正拖着一个点（不浮提示）、刚拖过（松手那一下不算点） */
+    this.dragging = false;
+    this.dragged = false;
+    /** 看的是哪个会话（换了照新的直接摆好） @type {string|null|undefined} */
+    this.owner = undefined;
+    /** 树状排好的（森林的形状、这一块多大没变的不重排） @type {{sig: string, w: number, h: number, L: Placed}|null} */
+    this.cache = null;
     this.raf = 0;
     this.last = 0;
     this.height = 0;
     this.still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.sized = typeof ResizeObserver === 'function' ? new ResizeObserver(() => this.kick()) : null;
     this.sized?.observe(this.host);
-    if (mode !== 'mini') {
-      this.dragToPan();
-      this.wheelToZoom();
-    }
+    if (mode !== 'mini') wireInput(this);
   }
 
   /**
@@ -101,13 +126,11 @@ export class AgentGraph {
     this.kick();
   }
 
-  /** 换画法（放大看里树状、放射）：照新的位置直接摆好 @param {'tree'|'radial'} mode */
+  /** 换画法（放大看里树状、关系图）：照新的位置直接摆好，回到自动摆 @param {'tree'|'force'} mode */
   setMode(mode) {
     if (mode === this.mode) return;
     this.host.classList.replace(`is-${this.mode}`, `is-${mode}`);
     this.mode = mode;
-    this.pan = { x: 0, y: 0 };
-    this.zoom = 1;
     this.clear(true);
     this.kick();
   }
@@ -118,21 +141,35 @@ export class AgentGraph {
     this.kick();
   }
 
+  /** 回到照这一页自动摆（「适应」、双击空白处） */
+  refit() {
+    this.view = null;
+    this.kick();
+  }
+
+  /** 人动了镜头（滚轮、拖空白处）：从这一刻起照人摆的 @param {View} view */
+  setView(view) {
+    this.view = view;
+    if (this.fitButton) this.fitButton.hidden = false;
+    this.kick();
+  }
+
   /** 拿掉画着的（`keepData` 的留着数，换画法用） @param {boolean} [keepData] */
   clear(keepData = false) {
     for (const it of this.items.values()) { it.el.remove(); it.base?.remove(); it.flow?.remove(); }
     this.items.clear();
     for (const s of this.sending) s.dot.remove();
     this.sending = [];
-    for (const r of this.rings) r.remove();
-    this.rings = [];
     this.cam = null;
+    this.view = null;
+    this.sim = null;
+    this.cache = null;
+    this.hovered = null;
     this.warm = true;
+    this.showTip(null, null);
     if (!keepData) {
       this.before = new Map();
       this.selected = null;
-      this.pan = { x: 0, y: 0 };
-      this.zoom = 1;
     }
   }
 
@@ -167,6 +204,30 @@ export class AgentGraph {
     this.sending.push({ key, dot, start: performance.now() });
   }
 
+  /**
+   * 这一帧每个点该在哪：树状、卡里照这一块的宽高排（形状、大小没变的用上回的）；关系图走一步力仿真（头一回、减少动态效果的直接走到收敛）
+   * @param {number} w @param {number} hh @param {boolean} warm @returns {{L: Placed, busy: boolean}}
+   */
+  place(w, hh, warm) {
+    if (this.mode === 'force') {
+      this.sim ??= new ForceSim();
+      const sim = this.sim;
+      sim.sync(this.forest);
+      if (warm || this.still) sim.run();
+      else if (!sim.settled) sim.tick();
+      /** @type {Placed['pos']} */
+      const pos = new Map();
+      for (const n of sim.nodes.values()) pos.set(n.key, { x: n.x, y: n.y, parent: n.parent, edge: null });
+      return { L: { pos, box: sim.box() }, busy: !sim.settled };
+    }
+    const sig = shapeOf(this.forest);
+    const c = this.cache;
+    if (c && c.sig === sig && c.w === w && (this.mode === 'mini' || c.h === hh)) return { L: c.L, busy: false };
+    const L = fitTree(this.forest, this.mode, w, hh);
+    this.cache = { sig, w, h: hh, L };
+    return { L, busy: false };
+  }
+
   /** @param {number} now */
   frame(now) {
     this.raf = 0;
@@ -174,7 +235,9 @@ export class AgentGraph {
     this.last = now;
     const w = this.host.clientWidth;
     if (!this.host.isConnected || !w) return;
-    const L = layoutGraph(this.forest, this.mode);
+    const warm = this.warm || this.still;
+    this.warm = false;
+    const { L, busy } = this.place(w, this.host.clientHeight, warm);
     if (this.mode === 'mini') {
       const hgt = miniHeight(L.box, w);
       if (hgt !== this.height) {
@@ -182,39 +245,45 @@ export class AgentGraph {
         this.host.style.height = `${hgt}px`;
       }
     }
-    const warm = this.warm || this.still;
-    this.warm = false;
     const k = warm ? 1 : 1 - Math.pow(0.0008, dt);
-    let moving = false;
-    // 镜头：居中、缩到放得下（放大看最多缩到九成，拖过的接着拖过的）
-    // 卡里的高在过渡（照目标高摆，不跟着缩放抖）
+    let moving = busy;
+    // 镜头：人动过的照人摆的，不然照这一块居中、缩放到放得下（卡里的高在过渡：照目标高摆，不跟着缩放抖）
     const hh = this.mode === 'mini' ? this.height : this.host.clientHeight;
-    this.frameBox = { box: L.box, w, h: hh };
-    const goal = fitGraph(L.box, w, hh, this.mode, this.pan, this.zoom);
+    const goal = this.view ?? fitGraph(L.box, w, hh, this.mode);
+    if (this.fitButton && !this.view) this.fitButton.hidden = true;
     if (!this.cam) this.cam = { ...goal };
     for (const key of /** @type {const} */ (['s', 'x', 'y'])) {
-      const step = this.snap && key !== 's' ? 1 : k;
+      const step = this.snap ? 1 : k;
       this.cam[key] += (goal[key] - this.cam[key]) * step;
       if (Math.abs(goal[key] - this.cam[key]) > (key === 's' ? 0.001 : 0.3)) moving = true;
     }
     this.snap = false;
+    this.frameBox = { cam: { ...this.cam }, w, h: hh };
     this.world.style.transform = `translate(${this.cam.x.toFixed(1)}px, ${this.cam.y.toFixed(1)}px) scale(${this.cam.s.toFixed(4)})`;
-    this.drawRings(L.depth);
+    const force = this.mode === 'force';
+    if (force) {
+      this.host.classList.toggle('is-far', this.cam.s < FAR);
+      // 名字不跟着缩放：放大、缩远都是 12px（点照常跟着缩放），名字多的时候不挤
+      this.host.style.setProperty('--ls', (1 / this.cam.s).toFixed(3));
+    }
     // 选中的那一个到根的那一串
     const hot = new Set();
     const nodes = new Map(flatGraph(this.forest).map((n) => [n.key, n]));
     for (let key = this.selected; key != null; key = L.pos.get(key)?.parent ?? null) hot.add(key);
+    const named = force ? this.namedKeys(L, nodes, /** @type {View} */ (this.cam)) : null;
     const wall = Date.now();
     for (const [key, p] of L.pos) {
       const node = key === ROOT ? null : nodes.get(key) ?? null;
       let it = this.items.get(key);
       if (!it) {
         const from = p.parent != null ? this.items.get(p.parent) : null;
-        it = this.make(key, node, !warm && from ? { x: from.x, y: from.y } : p, warm ? -Infinity : now);
+        it = this.make(key, node, !warm && from && !force ? { x: from.x, y: from.y } : p, warm ? -Infinity : now);
       }
       it.node = node;
-      it.x += (p.x - it.x) * k;
-      it.y += (p.y - it.y) * k;
+      // 关系图的点照力仿真的位置（它自己一步步挪）；树状缓过去
+      const kk = force ? 1 : k;
+      it.x += (p.x - it.x) * kk;
+      it.y += (p.y - it.y) * kk;
       if (Math.abs(p.x - it.x) > 0.3 || Math.abs(p.y - it.y) > 0.3) moving = true;
       const age = now - it.born;
       if (age < GROW_MS + POP_MS) moving = true;
@@ -231,13 +300,16 @@ export class AgentGraph {
           const mark = stateIcon(st);
           box.replaceChildren(...(mark ? [mark] : []));
         }
-        this.label(it, node);
       }
       this.text(it, node, wall);
       it.el.classList.toggle('is-picked', this.selected === key);
+      if (named) {
+        it.el.classList.toggle('is-named', named.has(key));
+        it.el.classList.toggle('is-hover', this.hovered === key);
+      }
       if (it.base && it.flow && p.parent != null) {
         const from = /** @type {Item} */ (this.items.get(p.parent));
-        const d = edgePath(this.mode, from, it, p.parent);
+        const d = edgePath(this.mode, from, it, p.edge);
         it.base.setAttribute('d', d);
         it.flow.setAttribute('d', d);
         const g = ease(clamp(age / GROW_MS));
@@ -245,6 +317,7 @@ export class AgentGraph {
         const edge = g >= 1 ? st : 'growing';
         if (it.base.dataset.st !== edge) { it.base.dataset.st = edge; it.flow.dataset.st = edge; }
         it.base.classList.toggle('is-hot', hot.has(key));
+        if (named) it.base.classList.toggle('is-near', this.hovered != null && (key === this.hovered || p.parent === this.hovered));
       }
     }
     // 不在了的（撤销、换了会话以后的残留）拿掉
@@ -279,27 +352,59 @@ export class AgentGraph {
   }
 
   /**
-   * 一个点（卡里）、一块名牌（树状）、一个点加名字（放射）都在这一个节点里，照画法露哪样
+   * 关系图上露名字的：根、在跑的、等人的、选中的，指针停着的那一个和它的父、它派的（2026-12-07 主人的方案）；照这个先后一个个放，
+   * 和已经放下的叠在一起的不露（二十个在跑的名字全写出来叠成一团），指针停着的那几个总是在最前面
+   * @param {Placed} L @param {Map<string, GNode>} nodes @param {View} cam
+   */
+  namedKeys(L, nodes, cam) {
+    /** @type {string[]} */
+    const order = [];
+    const hv = this.hovered;
+    if (hv != null) {
+      order.push(hv);
+      const up = L.pos.get(hv)?.parent;
+      if (up != null) order.push(up);
+      for (const [key, p] of L.pos) if (p.parent === hv) order.push(key);
+    }
+    if (this.selected != null) order.push(this.selected);
+    order.push(ROOT);
+    for (const n of nodes.values()) if (n.status === 'waiting') order.push(n.key);
+    for (const n of nodes.values()) if (n.status === 'running') order.push(n.key);
+    const t = this.opts.t;
+    const seen = new Set();
+    const wants = [];
+    for (const key of order) {
+      const p = L.pos.get(key);
+      if (seen.has(key) || !p) continue;
+      seen.add(key);
+      const name = nodeName(t, key === ROOT ? null : nodes.get(key) ?? null);
+      // 名字 12px（不跟着缩放）：中日文一个字约 12px、英文约 6.5px，左右各垫 4px；摆在点下面（同 `style.css`，根的点大一点）
+      wants.push({ key, x: cam.x + p.x * cam.s, y: cam.y + (p.y + (key === ROOT ? 13 : 9)) * cam.s, w: textWidth(name) * 6.2 + 8 });
+    }
+    return placeLabels(wants, 17);
+  }
+
+  /**
+   * 一个点（卡里、关系图）、一块名牌（树状）都在这一个节点里，照画法露哪样
    * @param {string} key @param {GNode|null} node @param {{x: number, y: number}} at @param {number} born
    */
   make(key, node, at, born) {
     const t = this.opts.t;
     const kind = node ? (node.fork ? 'git-fork' : 'bot') : 'messages-square';
-    const name = node ? node.title : t('graph.root');
     const el = h(`div.dash-gn${node ? '' : '.is-root'}`, {
-      role: 'button', tabindex: this.mode === 'mini' ? '-1' : '0',
-      onclick: () => this.opts.pick(key, node),
+      role: 'button', tabindex: this.mode === 'mini' ? '-1' : '0', dataset: { key },
+      onclick: () => { if (!this.dragged) this.opts.pick(key, node); },
       onkeydown: (/** @type {KeyboardEvent} */ e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); this.opts.pick(key, node); } },
-      onmouseenter: () => this.showTip(key, el),
-      onmouseleave: () => this.showTip(null, el),
+      onmouseenter: () => this.hover(key, el),
+      onmouseleave: () => this.hover(null, el),
     },
     h('span.dash-gn-dot'),
-    h('span.dash-gn-chip', icon(kind), h('span.dash-gn-txt', h('span.dash-gn-name', name), h('span.dash-gn-step'),
+    h('span.dash-gn-chip', icon(kind), h('span.dash-gn-txt', h('span.dash-gn-name'), h('span.dash-gn-step'),
       h('span.dash-gn-meta', h('span.dash-gn-state'), h('span.dash-gn-time'), h('span.dash-gn-tok', { hidden: true })))),
-    h('span.dash-gn-label', h('span.dash-gn-label-name', node ? node.title : t('graph.root')), h('span.dash-gn-label-step'), h('span.dash-gn-label-time')));
+    h('span.dash-gn-label'));
     this.layer.append(el);
     /** @type {Item} */
-    const it = { el, base: null, flow: null, x: at.x, y: at.y, born, st: '', tm: '', tk: '', sp: '', node };
+    const it = { el, base: null, flow: null, x: at.x, y: at.y, born, st: '', tm: '', tk: '', sp: '', nm: '', node };
     if (key !== ROOT) {
       it.base = /** @type {SVGPathElement} */ (document.createElementNS(NS, 'path'));
       it.base.setAttribute('class', 'dash-graph-line');
@@ -313,15 +418,27 @@ export class AgentGraph {
     return it;
   }
 
-  /** 读屏念的：名字、状态 @param {Item} it @param {GNode|null} node */
-  label(it, node) {
+  /** 名字（变了才写；子代理自己改了标题的跟着改）、读屏念的 @param {Item} it @param {GNode|null} node */
+  name(it, node) {
     const t = this.opts.t;
-    const name = node ? node.title : t('graph.root');
-    it.el.setAttribute('aria-label', `${name} · ${t(`graph.status.${it.st}`)}`);
+    const nm = nodeName(t, node);
+    const full = fullName(t, node);
+    const sig = `${nm}\n${full}\n${it.st}`;
+    if (sig === it.nm) return;
+    it.nm = sig;
+    const a = it.el.querySelector('.dash-gn-name');
+    if (a) {
+      a.textContent = nm;
+      /** @type {HTMLElement} */ (a).title = full;
+    }
+    const b = it.el.querySelector('.dash-gn-label');
+    if (b) b.textContent = nm;
+    it.el.setAttribute('aria-label', `${full} · ${t(`graph.status.${it.st}`)}`);
   }
 
-  /** 用时、用量（变了才写） @param {Item} it @param {GNode|null} node @param {number} now */
+  /** 用时、用量、此刻那一步（变了才写） @param {Item} it @param {GNode|null} node @param {number} now */
   text(it, node, now) {
+    this.name(it, node);
     let tm = '';
     let tk = '';
     if (node) {
@@ -329,11 +446,6 @@ export class AgentGraph {
       tm = ms != null ? jobDuration(ms / 1000) : '';
       tk = node.tokens != null ? short(node.tokens) : '';
     } else tm = this.opts.t('graph.count', { count: flatGraph(this.forest).length });
-    // 放射的点下面：用时、用量一行（2026-12-05 主人：「卡片上是不是可以显示 token 信息」）
-    if (tm !== it.tm || tk !== it.tk) {
-      const b = it.el.querySelector('.dash-gn-label-time');
-      if (b) b.textContent = node && tk ? `${tm} · ${tk}` : tm;
-    }
     if (tm !== it.tm) {
       it.tm = tm;
       const a = it.el.querySelector('.dash-gn-time');
@@ -354,89 +466,59 @@ export class AgentGraph {
       : stepText(t, this.rootStep) || (this.rootStatus === 'idle' ? t('graph.status.idle') : '');
     if (sp !== it.sp) {
       it.sp = sp;
-      for (const el of it.el.querySelectorAll('.dash-gn-step, .dash-gn-label-step')) {
+      const el = it.el.querySelector('.dash-gn-step');
+      if (el) {
         el.textContent = sp;
         /** @type {HTMLElement} */ (el).title = sp;
       }
     }
   }
 
-  /** 放射：一层一圈虚线 @param {number} depth */
-  drawRings(depth) {
-    const want = this.mode === 'radial' ? depth : 0;
-    while (this.rings.length > want) /** @type {SVGCircleElement} */ (this.rings.pop()).remove();
-    while (this.rings.length < want) {
-      const c = /** @type {SVGCircleElement} */ (document.createElementNS(NS, 'circle'));
-      c.setAttribute('class', 'dash-graph-ring');
-      c.setAttribute('r', String((this.rings.length + 1) * 128));
-      this.svg.prepend(c);
-      this.rings.push(c);
+  /** 指针移到一个上、移开（关系图露它和父子的名字；卡里、关系图浮出提示） @param {string|null} key @param {HTMLElement} el */
+  hover(key, el) {
+    if (this.mode === 'force' && this.hovered !== key) {
+      this.hovered = key;
+      this.kick();
     }
+    this.showTip(key, el);
   }
 
-  /** 卡里悬停一个点：浮出「名字 编号 · 用时」 @param {string|null} key @param {HTMLElement} el */
+  /**
+   * 悬停提示（卡里、关系图）：全名，暗字「编号 · 用时 · 用量」，下面一行此刻在做的那一步（没在做的写状态）
+   * @param {string|null} key @param {HTMLElement|null} el
+   */
   showTip(key, el) {
     const tip = this.tip;
-    if (!tip) return;
-    if (key == null) { tip.classList.remove('is-on'); return; }
+    if (key == null || !el || this.mode === 'tree' || this.dragging) { tip.classList.remove('is-on'); return; }
     const it = this.items.get(key);
     const node = it?.node ?? null;
     const meta = [node?.job, it?.tm, it?.tk].filter(Boolean).join(' · ');
-    tip.replaceChildren(...[node ? node.title : this.opts.t('graph.root'), h('span.dash-graph-tip-meta', meta ? ` ${meta}` : ''),
-      it?.sp ? h('span.dash-graph-tip-step', it.sp) : null].filter((x) => x != null));
+    const t = this.opts.t;
+    const line = it?.sp || (it?.st ? t(`graph.status.${it.st}`) : '');
+    tip.replaceChildren(...[fullName(t, node), h('span.dash-graph-tip-meta', meta ? ` ${meta}` : ''),
+      line ? h('span.dash-graph-tip-step', line) : null].filter((x) => x != null));
     const r = el.getBoundingClientRect();
     const box = this.el.getBoundingClientRect();
-    // 贴着卡片左右边的点：浮出来的不伸出卡片（左右各留 4px）
+    // 屏幕上量的和 `left`、`offsetWidth` 不是一个尺度（界面整体放大时，右栏有 `zoom`）：换回这一块自己的 px
+    const wide = this.el.offsetWidth || box.width;
+    const k = box.width / wide || 1;
+    // 贴着边的点：浮出来的不伸出这一块（左右各留 4px）
     const half = tip.offsetWidth / 2;
-    const x = r.left - box.left;
-    tip.style.left = `${Math.max(half + 4, Math.min(box.width - half - 4, x))}px`;
-    tip.style.top = `${r.top - box.top - 10}px`;
+    const x = (r.left + r.width / 2 - box.left) / k;
+    tip.style.left = `${Math.max(half + 4, Math.min(wide - half - 4, x))}px`;
+    tip.style.top = `${(r.top - box.top) / k - 6}px`;
     tip.classList.add('is-on');
   }
-
-  /** 放大看里滚轮缩放（触控板捏合也是带 Ctrl 的滚轮）：照指针底下那一点缩放；双击空白处回到刚打开时的大小和位置 */
-  wheelToZoom() {
-    this.host.addEventListener('wheel', (e) => {
-      const at = this.frameBox;
-      if (!at || this.mode === 'mini') return;
-      e.preventDefault();
-      const r = this.host.getBoundingClientRect();
-      // 一格滚轮（按行算的）约 1.08 倍；触控板一点点地来
-      const step = e.deltaMode === 1 ? e.deltaY * 0.05 : e.deltaY * 0.0015;
-      const next = zoomAt(at.box, at.w, at.h, /** @type {'tree'|'radial'} */ (this.mode), { zoom: this.zoom, pan: this.pan }, { x: e.clientX - r.left, y: e.clientY - r.top }, Math.exp(-step));
-      this.zoom = next.zoom;
-      this.pan = next.pan;
-      this.kick();
-    }, { passive: false });
-    this.host.addEventListener('dblclick', (e) => {
-      if (/** @type {HTMLElement} */ (e.target).closest('.dash-gn')) return;
-      this.zoom = 1;
-      this.pan = { x: 0, y: 0 };
-      this.kick();
-    });
-  }
-
-  /** 放大看里按住空白处拖着看（树比这一页大的时候） */
-  dragToPan() {
-    /** @type {{x: number, y: number, px: number, py: number}|null} */
-    let drag = null;
-    this.host.addEventListener('pointerdown', (e) => {
-      if (/** @type {HTMLElement} */ (e.target).closest('.dash-gn')) return;
-      drag = { x: e.clientX, y: e.clientY, px: this.pan.x, py: this.pan.y };
-      this.host.setPointerCapture(e.pointerId);
-      this.host.classList.add('is-dragging');
-    });
-    this.host.addEventListener('pointermove', (e) => {
-      if (!drag) return;
-      this.pan = { x: drag.px + e.clientX - drag.x, y: drag.py + e.clientY - drag.y };
-      this.snap = true;
-      this.kick();
-    });
-    const end = () => { drag = null; this.host.classList.remove('is-dragging'); };
-    this.host.addEventListener('pointerup', end);
-    this.host.addEventListener('pointercancel', end);
-  }
 }
+
+/** 森林的形状（谁挂在谁下面、先后）：没变的不重排 @param {GNode[]} forest */
+const shapeOf = (forest) => {
+  /** @type {string[]} */
+  const out = [];
+  const walk = (/** @type {GNode[]} */ xs, /** @type {string} */ p) => { for (const x of xs) { out.push(`${x.key}<${p}`); walk(x.kids, x.key); } };
+  walk(forest, ROOT);
+  return out.join('|');
+};
 
 /** 自己没在做事、派的子代理还在跑：在等它们交回 @param {GNode} node */
 export const waitsForKids = (node) => !node.step && node.kids.some((k) => k.status === 'running' || k.status === 'waiting');

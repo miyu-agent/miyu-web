@@ -257,7 +257,7 @@ body.is-dragging-card, body.is-dragging-card * { cursor: grabbing !important; us
 .dash-set-icon .icon { width: 14px; height: 14px; }
 .dash-set-source { margin-left: 6px; color: var(--text-faint); font-size: calc(12.5px * var(--text-scale)); }
 
-/* ── 子代理图（蓝图「仪表盘」第 4 条「子代理」，`graph.js`）：卡里一棵从上往下长的小树，放大看里树状、放射 ── */
+/* ── 子代理图（蓝图「仪表盘」第 4 条「子代理」，`graph.js`）：卡里一棵从上往下长的小树，放大看里树状、关系图 ── */
 .dash-graph-wrap { position: relative; }
 .dash-graph { position: relative; overflow: hidden; }
 .dash-graph.is-mini { height: 64px; margin: 0 calc(8px * var(--space)); transition: height calc(0.35s * var(--motion-scale)) ease; }
@@ -278,7 +278,6 @@ body.is-dragging-card, body.is-dragging-card * { cursor: grabbing !important; us
 @keyframes dash-graph-flow-mini { to { stroke-dashoffset: -9.1; } }
 /* 交回报告：一个 online 小点顺着线送回去 */
 .dash-graph-send { fill: var(--online); }
-.dash-graph-ring { fill: none; stroke: color-mix(in srgb, var(--accent) 30%, var(--line-strong)); stroke-width: 1.2; stroke-dasharray: 4 6; }
 /* 一个子代理：点（卡里、放射）、名牌（树状）、名字（放射）都在这一个节点里；新冒出来的从小放大（`--pop`） */
 .dash-gn { position: absolute; top: 0; left: 0; cursor: pointer; }
 .dash-gn:focus { outline: none; }
@@ -297,15 +296,19 @@ body.is-dragging-card, body.is-dragging-card * { cursor: grabbing !important; us
 @keyframes dash-graph-got { 35% { transform: scale(1.2); filter: drop-shadow(0 0 8px var(--online)); } }
 .dash-gn-chip, .dash-gn-label { display: none; }
 /* 卡里悬停一个点：浮出名字、编号、用时 */
-.dash-graph-tip { position: absolute; z-index: 3; padding: 5px 9px; border-radius: var(--r-8); background: var(--surface-1); box-shadow: var(--float-shadow); font-size: calc(12px * var(--text-scale)); white-space: nowrap; transform: translate(-50%, -100%); opacity: 0; pointer-events: none; transition: opacity calc(0.12s * var(--motion-scale)) ease; }
+.dash-graph-tip { position: absolute; z-index: 3; padding: 5px 9px; border-radius: var(--r-8); background: var(--surface-1); box-shadow: var(--float-shadow); font-size: calc(12px * var(--text-scale)); width: max-content; max-width: calc(100% - 8px); box-sizing: border-box; transform: translate(-50%, -100%); opacity: 0; pointer-events: none; transition: opacity calc(0.12s * var(--motion-scale)) ease; }
 .dash-graph-tip.is-on { opacity: 1; }
-.dash-graph-tip-step { display: block; max-width: 260px; overflow: hidden; color: var(--text-soft); font-size: calc(11.5px * var(--text-scale)); text-overflow: ellipsis; }
-.dash-graph-tip-meta { color: var(--text-faint); font-family: var(--font-mono); font-size: calc(11px * var(--text-scale)); }
+.dash-graph-tip-step { display: block; max-width: 260px; overflow: hidden; white-space: nowrap; color: var(--text-soft); font-size: calc(11.5px * var(--text-scale)); text-overflow: ellipsis; }
+.dash-graph-fit { position: absolute; top: calc(10px * var(--space)); right: calc(10px * var(--space)); z-index: 2; display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 calc(10px * var(--space)); border: 0; border-radius: var(--r-6); background: var(--surface-2); color: var(--text); font: calc(12.5px * var(--text-scale)) var(--font-ui); cursor: pointer; }
+.dash-graph-fit:hover { background: var(--surface-3); }
+.dash-graph-fit[hidden] { display: none; }
+.dash-graph-fit .icon { width: 14px; height: 14px; }
+.dash-graph-tip-meta { color: var(--text-faint); white-space: nowrap; font-family: var(--font-mono); font-size: calc(11px * var(--text-scale)); }
 .dash-graph-foot { display: flex; justify-content: space-between; gap: 8px; padding: 4px calc(12px * var(--space)) 0; color: var(--text-faint); font-family: var(--font-mono); font-size: calc(11.5px * var(--text-scale)); }
 /* 放大看那一页：图占满，最底下一行是选中的那一个；按住空白处拖着看 */
 .dash-graph-big { display: flex; flex-direction: column; height: 100%; min-height: 0; color: var(--text); font-family: var(--font-ui); }
 .dash-graph-big > .dash-graph-wrap { display: flex; flex: 1; min-height: 0; }
-.dash-graph-big .dash-graph { flex: 1; min-height: 0; cursor: grab; touch-action: none; }
+.dash-graph-big .dash-graph { flex: 1; min-height: 0; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
 .dash-graph-big .dash-graph.is-dragging { cursor: grabbing; }
 /* 树状：两行的名牌（第一行图标、名字；第二行状态、用时、用量） */
 .dash-graph.is-tree .dash-gn-dot { display: none; }
@@ -339,16 +342,22 @@ body.is-dragging-card, body.is-dragging-card * { cursor: grabbing !important; us
 .dash-graph.is-tree .dash-gn.is-picked .dash-gn-chip { box-shadow: var(--card-shadow), inset 0 0 0 2px var(--accent); }
 .dash-graph.is-tree .dash-gn:focus-visible .dash-gn-chip { box-shadow: var(--card-shadow), inset 0 0 0 2px color-mix(in srgb, var(--accent) 55%, transparent); }
 /* 放射：点下面写名字和用时 */
-.dash-graph.is-radial .dash-gn-dot { top: -6px; left: -6px; width: 12px; height: 12px; }
-.dash-graph.is-radial .dash-gn.is-root .dash-gn-dot { top: -10px; left: -10px; width: 20px; height: 20px; }
-.dash-graph.is-radial .dash-gn-label { position: absolute; top: 13px; left: 0; display: block; padding: 0 4px; border-radius: var(--r-4); background: color-mix(in srgb, var(--surface-1) 85%, transparent); font-size: calc(12px * var(--text-scale)); line-height: 1.35; text-align: center; white-space: nowrap; transform: translateX(-50%); }
-.dash-graph.is-radial .dash-gn.is-root .dash-gn-label { top: 16px; }
-.dash-gn-label-name { font-weight: 500; }
-.dash-graph.is-radial .dash-gn.is-root .dash-gn-label-name { font-weight: 600; }
-.dash-gn-label-step { display: block; max-width: 150px; overflow: hidden; color: var(--text-soft); font-size: calc(11px * var(--text-scale)); text-overflow: ellipsis; }
-.dash-gn-label-step:empty { display: none; }
-.dash-gn-label-time { display: block; color: var(--text-faint); font-family: var(--font-mono); font-size: calc(10.5px * var(--text-scale)); }
-.dash-graph.is-radial .dash-gn.is-picked .dash-gn-label-name { color: var(--accent); }
+/* 关系图（2026-12-07 换掉放射：主人「类似 obsidian 那样的」）：小圆点（根大一点）、直线；名字只露根、在跑的、悬停的和它的父子，缩远了除了悬停的都淡掉 */
+.dash-graph.is-force .dash-graph-line { stroke-width: 1.2; }
+.dash-graph.is-force .dash-graph-line.is-near { stroke: var(--text-faint); stroke-width: 1.6; }
+.dash-graph.is-force .dash-graph-line.is-hot { stroke: var(--accent); stroke-width: 2; }
+.dash-graph.is-force .dash-gn-dot { top: -6px; left: -6px; width: 12px; height: 12px; }
+.dash-graph.is-force .dash-gn.is-root .dash-gn-dot { top: -10px; left: -10px; width: 20px; height: 20px; }
+.dash-graph.is-force .dash-gn.is-hover { z-index: 2; }
+.dash-graph.is-force .dash-gn.is-hover .dash-gn-dot { box-shadow: 0 0 0 4px color-mix(in srgb, var(--text) 14%, transparent); }
+.dash-graph.is-force .dash-gn.is-root.is-hover .dash-gn-dot { box-shadow: inset 0 0 0 2px var(--text-faint), 0 0 0 4px color-mix(in srgb, var(--text) 14%, transparent); }
+.dash-graph.is-force .dash-gn.is-picked .dash-gn-dot { box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 35%, transparent); }
+.dash-graph.is-force .dash-gn-label { position: absolute; top: 9px; left: 0; display: block; padding: 0 4px; border-radius: var(--r-4); background: color-mix(in srgb, var(--surface-1) 85%, transparent); color: var(--text-soft); font-size: calc(12px * var(--text-scale)); line-height: 1.35; white-space: nowrap; opacity: 0; pointer-events: none; transform: translateX(-50%) scale(var(--ls, 1)); transform-origin: 50% 0; transition: opacity calc(0.15s * var(--motion-scale)) ease; }
+.dash-graph.is-force .dash-gn.is-root .dash-gn-label { top: 13px; color: var(--text); font-weight: 600; }
+.dash-graph.is-force .dash-gn.is-named .dash-gn-label { opacity: 1; }
+.dash-graph.is-force.is-far .dash-gn.is-named:not(.is-hover) .dash-gn-label { opacity: 0; }
+.dash-graph.is-force .dash-gn.is-hover .dash-gn-label { color: var(--text); }
+.dash-graph.is-force .dash-gn.is-picked .dash-gn-label { color: var(--accent); }
 /* 最底下一行：选中的那一个 */
 .dash-graph-detail { display: flex; flex: none; flex-wrap: wrap; align-items: center; gap: 6px 18px; min-height: 52px; box-sizing: border-box; padding: calc(10px * var(--space)) calc(14px * var(--space)); border-top: 1px solid var(--line); color: var(--text-soft); font-size: calc(12.5px * var(--text-scale)); }
 .dash-graph-name { color: var(--text); font-size: calc(13px * var(--text-scale)); }
