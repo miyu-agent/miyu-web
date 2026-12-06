@@ -219,7 +219,7 @@ export function approvalHead(body, home, text) {
 }
 
 /**
- * 了结以后正文末尾留什么：提问一道一块、记下是谁问的（没有短名的写问题；没答的 `answer` 是 `null`）；确认不论允许、不允许都不留（`null`：
+ * 了结以后正文末尾留什么：提问一道一块（问题原文和回答）、记下是谁问的（没答的 `answer` 是 `null`）；确认不论允许、不允许都不留（`null`：
  * 不允许的那一步工具行已经是红的、点开看得到，2026-10-10 项目主人：不需要「不允许」这样的输出）；取消的一行。
  * @param {Drawer} d
  * @param {Result} result
@@ -233,8 +233,11 @@ export function report(d, result) {
     rows: d.questions.map((q, i) => {
       // 核心记下的回答里空的格不写（只写了自己的字的没有 `picked`，这道没答的是 `{}`；`sessions.md` 的 `answers`：几格都可不写）
       const got = result.answers[i] ?? {};
-      const parts = [...(got.picked ?? []), ...(got.text ? [got.text] : [])];
-      return { label: q.header || q.question, answer: parts.length || got.notes ? { text: parts.join('、'), notes: got.notes ?? null } : null };
+      // 自己写的几行照原样留着（画的时候照原样分行），只去掉头尾的空白
+      const parts = [...(got.picked ?? []), ...(got.text?.trim() ? [got.text.trim()] : [])];
+      // 写问题原文，不写短名（2026-12-07 主人：「选择了回答之后显示的不是问题和回答」——原来写 `header`，问的那一整句没了，只剩
+      // 「规则范围：不写」）；问题是空的才退回短名
+      return { question: q.question?.trim() || q.header || '', answer: parts.length || got.notes ? { text: parts.join('、'), notes: got.notes ?? null } : null };
     }),
   };
 }

@@ -613,6 +613,18 @@
       ".asked-text"
     ]
   },
+  "asking.asked-question": {
+    "zh": "确认和提问：答完的提问的问题原文",
+    "select": [
+      ".asked-question"
+    ]
+  },
+  "asking.asked-reply": {
+    "zh": "确认和提问：答完的提问那一行「→ 回答」（连前面的箭头）",
+    "select": [
+      ".asked-reply"
+    ]
+  },
   "asking.asked-answer": {
     "zh": "确认和提问：答完的提问的回答",
     "select": [

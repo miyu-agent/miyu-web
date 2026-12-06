@@ -107,10 +107,10 @@ test('扩展的守卫要问人（核心 HK-1）：问题行写是哪个包、哪
 test('了结以后留下的：提问一道一块、记下是谁问的，多选用「、」接、补充接在后面、没答的写未回答；确认允许的不留、不允许的带理由；取消的一行', () => {
   const d = openAsk(ask('demo_ask_2'));
   assert.deepEqual(report(d, { kind: 'ask', answers: [{ picked: ['输入框', '时间线'], notes: '先小改' }, { picked: [] }] }), {
-    type: 'answered', who: null, rows: [{ label: '范围', answer: { text: '输入框、时间线', notes: '先小改' } }, { label: '测试', answer: null }],
+    type: 'answered', who: null, rows: [{ question: '这次重构先动哪几块？', answer: { text: '输入框、时间线', notes: '先小改' } }, { question: '改完要跑哪一档测试？', answer: null }],
   });
   const other = openAsk(ask('demo_ask_3'));
-  assert.deepEqual(report(other, { kind: 'ask', answers: [{ picked: [], text: '都不用' }] }).rows, [{ label: other.questions[0].question, answer: { text: '都不用', notes: null } }]);
+  assert.deepEqual(report(other, { kind: 'ask', answers: [{ picked: [], text: '都不用' }] }).rows, [{ question: other.questions[0].question, answer: { text: '都不用', notes: null } }]);
   assert.equal(report(other, { kind: 'ask', answers: [{ picked: [] }] }).who, '子代理 查资料', '子代理、后台命令问的记下是谁');
   const a = openApproval(approval('demo_approve_1'));
   assert.equal(report(a, { kind: 'approve', decision: 'once' }), null);
@@ -156,13 +156,29 @@ test('脚本里调的确认（核心 M-7 上；BS-1中上 起装包在命令里�
 test('留下的照了结的那一条和问的那一条算：答了的卡片（题目照问的那一条）、确认了的（允许、不允许）都不留、问过没答就取消的一行', () => {
   const asked = { seq: 79, kind: 'question.asked', body: { call_id: 'c1', questions: [{ header: 'build', question: '删掉还是保留？', options: [{ label: '删掉' }, { label: '保留' }] }] } };
   const answered = reportOf({ seq: 80, kind: 'question.answered', body: { call_id: 'c1', answers: [{ picked: ['保留'], notes: '下次再说' }] } }, asked);
-  assert.deepEqual([answered?.type, answered?.rows], ['answered', [{ label: 'build', answer: { text: '保留', notes: '下次再说' } }]]);
+  assert.deepEqual([answered?.type, answered?.rows], ['answered', [{ question: '删掉还是保留？', answer: { text: '保留', notes: '下次再说' } }]]);
   const req = { seq: 81, kind: 'tool.approval_requested', body: { call_id: 'a', access: 'write' } };
   const denied = reportOf({ seq: 82, kind: 'tool.approval_decided', body: { call_id: 'a', decision: 'deny', reason: '别覆盖' } }, req);
   assert.equal(denied, null);
   assert.equal(reportOf({ seq: 85, kind: 'tool.approval_decided', body: { call_id: 'a', decision: 'once' } }, req), null, '允许了的不留');
   const cancelled = reportOf({ seq: 87, kind: 'tool.result', body: { call_id: 'c1', status: 'cancelled' } }, asked);
   assert.deepEqual([cancelled?.type, cancelled?.kind], ['cancelled', 'ask']);
+});
+
+test('答完留下的写问题原文和回答，不写短名（2026-12-07 主人：「选择了回答之后显示的不是问题和回答」，原来只剩「规则范围：不写」）；问题是空的才退回短名', () => {
+  const long = '这条规则只对这个项目生效，还是写进全局配置，以后每个项目都照它办？写进全局的话以后要改得去配置文件里改。';
+  const asked = { seq: 1, kind: 'question.asked', body: { call_id: 'c1', questions: [
+    { header: '规则范围', question: long, options: [{ label: '只这个项目' }, { label: '不写' }] },
+    { header: '提交', question: '  改完要我顺手提交吗？\n', options: [{ label: '要' }, { label: '不要' }] },
+    { header: '只有短名', question: '', options: [{ label: '好' }] },
+  ] } };
+  const got = reportOf({ seq: 2, kind: 'question.answered', body: { call_id: 'c1', answers: [{ picked: ['不写'] }, { picked: ['要'] }, { picked: ['好'] }] } }, asked);
+  assert.deepEqual(got?.rows.map((/** @type {any} */ r) => [r.question, r.answer?.text]), [
+    [long, '不写'],
+    ['改完要我顺手提交吗？', '要'],
+    ['只有短名', '好'],
+  ], '一问一答排，长的问题整句留着、不截');
+  assert.ok(got?.rows.every((/** @type {any} */ r) => !('label' in r)), '不再带短名那一格');
 });
 
 test('核心记下的回答里空的格不写：只写了自己的字的没有 picked、没答的那道是空的，留下的卡片照样画（发版前 check：此区块出错 got.picked is not iterable）', () => {
@@ -173,9 +189,9 @@ test('核心记下的回答里空的格不写：只写了自己的字的没有 p
   ] } };
   const got = reportOf({ seq: 2, kind: 'question.answered', body: { call_id: 'c1', answers: [{ text: '都不要' }, {}, { notes: '回头说' }] } }, asked);
   assert.deepEqual(got?.rows, [
-    { label: 'a', answer: { text: '都不要', notes: null } },
-    { label: 'b', answer: null },
-    { label: 'c', answer: { text: '', notes: '回头说' } },
+    { question: '用哪个？', answer: { text: '都不要', notes: null } },
+    { question: '还有吗？', answer: null },
+    { question: '备注？', answer: { text: '', notes: '回头说' } },
   ]);
 });
 
