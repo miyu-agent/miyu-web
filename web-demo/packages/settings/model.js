@@ -672,6 +672,36 @@ export function pkgGroupsOf(rows, groups, query) {
   };
 }
 
+/** 一个包安装的时刻（毫秒）；没有 `installed_at`（出厂的）、读不出时刻的是 `null` @param {any} p @returns {number|null} */
+export function installedTime(p) {
+  const t = typeof p?.installed_at === 'string' ? Date.parse(p.installed_at) : NaN;
+  return Number.isNaN(t) ? null : t;
+}
+
+/**
+ * 「软件包」页列表一行一行的先后（`pkgGroupsOf` 分好的）：自己装的（有安装时刻的）整段在最上面，照安装时刻新到旧；再是内置分组（基础系统、
+ * 任务和定时……），分组之间照原来的先后；最后是没进分组的出厂包。2026-12-07 主人照推荐定（问「要不要把你自己装的包整段挪到内置分组上面」，
+ * 选「自己装的挪到最上面」），取代 2026-10-27「分组排最前」。`rows` 已经照 `byInstalled` 排过。
+ * @template T, G @param {{rows: T[], groups: G[]}} split @returns {({row: T}|{group: G})[]}
+ */
+export function pkgListing(split) {
+  const mine = split.rows.filter((p) => installedTime(p) !== null);
+  const rest = split.rows.filter((p) => installedTime(p) === null);
+  return [...mine.map((row) => ({ row })), ...split.groups.map((group) => ({ group })), ...rest.map((row) => ({ row }))];
+}
+
+/**
+ * 「软件包」页的先后：照安装的时刻（`package.list` 的 `installed_at`，RFC 3339）从新到旧，最新装的在最上面；没有这一格的（出厂的）、
+ * 读不出时刻的排在后面，彼此照原来的先后（2026-12-07 主人：「如果软件包页是按照安装时间排序的，最新装的在最上面，也能更好地寻找软件包。
+ * 现在找起来是有些麻烦的」；核心 `packages.md`：头根据它排列）。不改原来的数组。
+ * @template T @param {T[]} rows @returns {T[]}
+ */
+export function byInstalled(rows) {
+  return rows.map((p, i) => ({ p, i, t: installedTime(p) }))
+    .sort((a, b) => (a.t === null || b.t === null ? (a.t === null ? 1 : 0) - (b.t === null ? 1 : 0) || a.i - b.i : b.t - a.t || a.i - b.i))
+    .map((x) => x.p);
+}
+
 /**
  * 池的调用方式有哪几段：照清单这一项的 `options`（核心 Q-4 上多了 `ordered` 照先后），网页认得字的才列；旧核心没给的照旧固定、轮换两段。
  * @param {{options?: {value: string}[]}|null} item `pools.<id>.strategy`

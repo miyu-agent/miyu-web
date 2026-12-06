@@ -712,6 +712,9 @@ a.set-row.is-anchor { color: inherit; text-decoration: none; }
 .mk-value code { font: calc(12px * var(--text-scale)) var(--font-mono); }
 .mk-with { display: grid; gap: calc(2px * var(--space)); justify-items: end; }
 .mk-detail-foot { display: grid; justify-items: end; gap: calc(6px * var(--space)); margin-top: calc(16px * var(--space)); }
+/* 底下右边一排：装着的「打开设置」在左、大按钮在右（2026-12-07 主人）；同设置里别的按钮，不描边，底色、悬停深一档 */
+.mk-detail-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: calc(8px * var(--space)); }
+.mk-open-set { padding: 0 calc(16px * var(--space)); }
 /* 全部升级的确认：同设置里别的小窗（后面淡遮罩，点遮罩、Esc、「取消」收起） */
 .mk-ask { position: absolute; z-index: 5; inset: 0; display: grid; place-items: center; padding: calc(24px * var(--space)); background: color-mix(in srgb, var(--surface) 55%, transparent); animation: fade-in var(--motion-in) var(--ease-out) both; }
 .mk-ask.is-leaving { animation: fade-out var(--motion-out) var(--ease-in) both; }

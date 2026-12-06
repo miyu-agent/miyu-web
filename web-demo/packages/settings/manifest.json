@@ -759,6 +759,7 @@
         "uninstall": "卸载",
         "uninstall_ask": "确认卸载「{name}」吗？",
         "uninstalled": "已卸载：{name}",
+        "open_settings": "打开设置",
         "kinds_none": "还没有分了种类的软件"
       },
       "account": {
@@ -1420,6 +1421,7 @@
         "uninstall": "Uninstall",
         "uninstall_ask": "Uninstall \"{name}\"?",
         "uninstalled": "Uninstalled {name}",
+        "open_settings": "Open settings",
         "kinds_none": "No packages have kinds yet"
       },
       "account": {
@@ -2081,6 +2083,7 @@
         "uninstall": "アンインストール",
         "uninstall_ask": "「{name}」をアンインストールしますか？",
         "uninstalled": "アンインストールしました：{name}",
+        "open_settings": "設定を開く",
         "kinds_none": "種類のあるソフトはまだありません"
       },
       "account": {

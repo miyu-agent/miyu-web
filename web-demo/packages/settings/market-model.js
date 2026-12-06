@@ -357,3 +357,12 @@ export function dependState(dep, list, mine) {
   if (dep.min && have && versionBelow(have, dep.min)) return mine ? { state: 'old', have } : { state: 'upgrade', have, to: q?.version ?? dep.min };
   return { state: 'ok' };
 }
+
+/**
+ * 下载软件页的详情要不要出「打开设置」：这个软件在「软件包」页能点开（装着，`package.list` 里有、带状态；2026-12-07 主人）。
+ * 照设置框读到的软件包列表认，不照软件源那一行的 `installed`：刚装完时两份都重读过，没读到列表的不出，免得点进去写「没有这个软件包」。
+ * @param {any[]|null|undefined} packages 设置框的 `packages` @param {string} id
+ */
+export function hasInfoPage(packages, id) {
+  return (Array.isArray(packages) ? packages : []).some((p) => p?.package === id && !!p.status);
+}

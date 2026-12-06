@@ -13,7 +13,7 @@ import { tilde } from '../../src/lib/format.js';
 import { h, icon, replace } from '../../src/lib/dom.js';
 import { coreRow, groupBlock, toggle, textField, findBox, shell } from './rows.js';
 import { cardsOf, sectionsOf, valueLookup } from './package-sections.js';
-import { splitKey, itemFor, pkgSwitch, pkgGroupsOf, mcpStopped, mcpNeedsLogin, packageNames, PKG_FILTERS, pkgKinds, pkgTag, pkgMatch, pkgWords, ownerOf, carriedBy, asksOwnerNumber } from './model.js';
+import { splitKey, itemFor, pkgSwitch, pkgGroupsOf, mcpStopped, mcpNeedsLogin, packageNames, PKG_FILTERS, pkgKinds, pkgTag, pkgMatch, pkgWords, ownerOf, carriedBy, asksOwnerNumber, byInstalled, pkgListing } from './model.js';
 import { openPage, probeSites } from './backstage.js';
 import { serverRow } from './mcp-servers.js';
 import { stateText, failed, runAction } from './extensions.js';
@@ -38,7 +38,8 @@ const BAD = new Set(['program_missing', 'depends_missing']);
  */
 export function drawCorePackages(dialog, page, web) {
   const t = (/** @type {string} */ key, /** @type {any} */ fields) => dialog.ctx.text(key, fields);
-  const packages = (dialog.packages ?? []).filter((p) => p.status);
+  // 照安装的时刻从新到旧（`byInstalled`，2026-12-07 主人：最新装的在最上面好找）；搜、筛出来的照同一个先后
+  const packages = byInstalled((dialog.packages ?? []).filter((p) => p.status));
   probeSites(dialog, packages);
   const view = (dialog.pkgView ??= { query: '', filter: 'all' });
   const ids = new Set(packages.map((p) => p.package));
@@ -85,9 +86,9 @@ export function drawCorePackages(dialog, page, web) {
   const update = async () => {
     const mine = ++round;
     const rows = packages.filter((p) => (view.filter === 'all' || pkgKinds(p, carried).includes(view.filter)) && pkgMatch(view.query, ...pkgWords(p)));
-    // 组里的包（基础系统）没在搜的时候收成一行，排在最前（2026-10-27 项目主人）
+    // 组里的包（基础系统）没在搜的时候收成一行；自己装的整段排在分组上面（`pkgListing`，2026-12-07 主人选的，原来分组排最前）
     const split = pkgGroupsOf(rows, dialog.pkgGroups, view.query);
-    replace(list, [...split.groups.map((g) => groupRow(dialog, g.group, g.members.length)), ...split.rows.map((p) => packageRow(dialog, p))]);
+    replace(list, pkgListing(split).map((x) => ('group' in x ? groupRow(dialog, x.group.group, x.group.members.length) : packageRow(dialog, x.row))));
     coreGroup.hidden = !rows.length;
     const plain = view.filter === 'all' && !view.query.trim();
     for (const g of rest) g.hidden = !plain;
@@ -216,7 +217,7 @@ function groupPage(dialog, id) {
   const g = (dialog.pkgGroups ?? []).find((/** @type {any} */ x) => x.id === id) ?? { id };
   const all = (dialog.packages ?? []).filter((/** @type {any} */ p) => Array.isArray(p.groups) && p.groups.includes(id));
   // 列的同列表：卸掉的出厂包照旧一行（开关关着），个数也照它；卸、装回照装着的、卸掉的有没有
-  const shown = all.filter((/** @type {any} */ p) => p.status);
+  const shown = byInstalled(all.filter((/** @type {any} */ p) => p.status));
   const installed = shown.filter((/** @type {any} */ p) => !p.removed);
   const removed = all.filter((/** @type {any} */ p) => p.removed);
   const name = g.name ?? id;
@@ -299,21 +300,11 @@ function infoPage(dialog, id) {
   if (!p) return [h('p.set-empty', t('pkg.gone'))];
   const missing = p.status === 'program_missing';
   const site = !!dialog.sites?.get(id);
-  // 它的设置项：照每一项归哪个包（`ownerOf`），一组一块；组就是这个包的写「设置」，别的组（联网搜索的「API 密钥和地址」）照组名。
-  // 名字后面写「默认 / 已改」（W-1141）；核心给了 `sections` 的照它一组一张卡（`package-sections.js`）
-  const ids = new Set((dialog.packages ?? []).map((/** @type {any} */ x) => x.package));
-  const valueOf = valueLookup(dialog.pages);
+  // 有自己网页的，设置在它自己的网页里，这里不接
   const row = (/** @type {any} */ item) => coreRow(dialog, item, { mark: true });
-  const groups = site ? [] : ((dialog.pages ?? []).find((/** @type {any} */ x) => x.id === 'packages')?.groups ?? [])
-    .flatMap((/** @type {any} */ g) => {
-      // 它的「启用」不画（顶上那块已经有开关，核心 UX-1）
-      const items = ownSettings(g.items, id, (/** @type {any} */ item) => ownerOf(item, ids));
-      const cards = cardsOf(items, sectionsOf(g), valueOf);
-      if (!cards) return [{ name: g.id === id ? t('pkg.settings') : g.name, rows: items.map(row).filter(Boolean) }];
-      // 没分组的那一张：这个包自己的组不写组名（W-1141），别的组（「API 密钥和地址」）照旧写它的组名
-      return cards.map((c) => ({ name: c.id === null ? (g.id === id ? null : g.name) : c.name, rows: c.items.map(row).filter(Boolean) }));
-    })
-    .filter((/** @type {any} */ x) => x.rows.length);
+  const groups = (site ? [] : settingGroups(dialog, id))
+    .map((x) => ({ name: x.name, rows: x.items.map(row).filter(Boolean) }))
+    .filter((x) => x.rows.length);
   const ext = dialog.extensions;
   const head = dialog.extensions.entries.has(id)
     // 扩展的状态跟着推送换（`extensions.js` 照它重画这一块）
@@ -328,6 +319,39 @@ function infoPage(dialog, id) {
     // 带 `owner_builtin` 的平台（核心 SG-2，现在只有 voice）主人不用填号：不画
     !site && !missing && asksOwnerNumber(p.connection) ? ownerAccounts(dialog, p.connection.platform) : null,
   ].filter(Boolean);
+}
+
+/**
+ * 信息页里一个包的设置项：照每一项归哪个包（`ownerOf`），一组一块；组就是这个包的写「设置」，别的组（联网搜索的「API 密钥和地址」）照组名。
+ * 名字后面写「默认 / 已改」（W-1141）；核心给了 `sections` 的照它一组一张卡（`package-sections.js`）。照 `dialog.pages`（`config.schema`
+ * 合成的）取，所以装了包要重读清单才有（`dialog.rereadPackages`，2026-12-07 主人：装完进详情看不到配置项，刷新后才有）。
+ * @param {any} dialog @param {string} id
+ * @returns {{name: string|null, items: any[]}[]}
+ */
+export function settingGroups(dialog, id) {
+  const t = (/** @type {string} */ key) => dialog.ctx.text(key);
+  const ids = new Set((dialog.packages ?? []).map((/** @type {any} */ x) => x.package));
+  const valueOf = valueLookup(dialog.pages);
+  return ((dialog.pages ?? []).find((/** @type {any} */ x) => x.id === 'packages')?.groups ?? [])
+    .flatMap((/** @type {any} */ g) => {
+      // 它的「启用」不画（顶上那块已经有开关，核心 UX-1）
+      const items = ownSettings(g.items, id, (/** @type {any} */ item) => ownerOf(item, ids));
+      const cards = cardsOf(items, sectionsOf(g), valueOf);
+      if (!cards) return [{ name: g.id === id ? t('pkg.settings') : g.name, items }];
+      // 没分组的那一张：这个包自己的组不写组名（W-1141），别的组（「API 密钥和地址」）照旧写它的组名
+      return cards.map((c) => ({ name: c.id === null ? (g.id === id ? null : g.name) : c.name, items: c.items }));
+    })
+    .filter((x) => x.items.length);
+}
+
+/**
+ * 从别处直接到「软件包」页这个包的信息页：设置页的搜索点了软件包、下载软件页详情里的「打开设置」（2026-12-07 主人：「如果能直接跳转，
+ * 能省去我去软件包页里搜索、寻找的功夫」）。先换到软件包页（收掉开着的那一层），再滑进信息页。
+ * @param {any} dialog @param {string} id
+ */
+export function jumpToInfo(dialog, id) {
+  dialog.show('packages');
+  openInfo(dialog, id);
 }
 
 /**
