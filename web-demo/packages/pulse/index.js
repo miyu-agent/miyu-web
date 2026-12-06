@@ -5,7 +5,7 @@
 //! 提示浮在它上面：写一个页面变量 `--pulse-lines`（它占几行）。停用了回答时那一行没有，排着的话照样发。
 
 import { PulseLine } from './line.js';
-import { entriesBeat, statusRetry, localWords } from './model.js';
+import { entriesBeat, statusRetry, localWords, shellRunning } from './model.js';
 
 /** @param {any} ctx */
 export function apply(ctx) {
@@ -35,6 +35,8 @@ export function apply(ctx) {
       // 排着的 `!` 命令写成「! 命令」（同终端「↳ ! 命令」）
       queued: v.queued.map((q) => ({ seq: q.seq, text: q.shell ? `! ${q.text}` : q.text, own: q.own !== false })),
       waiting: wait,
+      // 你用 `!` 跑的命令还在跑：模型还没开始想，写「运行命令…」（2026-12-07 实测：原来写「思考中」，数的是命令跑的时间）
+      shell: shellRunning(v.entries ?? []) ? ctx.text('running_shell') : null,
       // 等你的那几段不算用时（核心会话状态的 `waited_ms`、`waiting_since`，2026-11-12 项目主人）
       waited: typeof st?.waited_ms === 'number' ? st.waited_ms : 0,
       waitingSince: st?.waiting_since ? Date.parse(st.waiting_since) : null,

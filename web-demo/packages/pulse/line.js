@@ -14,10 +14,11 @@ import { clock } from '../../src/lib/format.js';
 import { Pulse, dotCount, retryLine, ranMs } from './model.js';
 
 /**
- * @typedef {{id: string, start: number, beat: unknown, retry: {attempt: number, limit: number, message: string, failover?: boolean, due?: number}|null, queued: {seq: number, text: string, own?: boolean}[], waiting?: string|null, waited?: number, waitingSince?: number|null}} PulseState
+ * @typedef {{id: string, start: number, beat: unknown, retry: {attempt: number, limit: number, message: string, failover?: boolean, due?: number}|null, queued: {seq: number, text: string, own?: boolean}[], waiting?: string|null, shell?: string|null, waited?: number, waitingSince?: number|null}} PulseState
  *   在跑的那一轮（会话加回合、开始的时刻）、这一轮出过的事的记号（`entriesBeat`）、在等的重试、排着的话（蓝图「排队的消息」）；`waiting` 是
  *   在等你确认、回答时写的那几个字（「等你回答」：静止的，不扫流光、不轮点、不写用时）；`waited`、`waitingSince`
- *   是核心会话状态的 `waited_ms`、`waiting_since`（等人的那几段不算用时，`ranMs`）
+ *   是核心会话状态的 `waited_ms`、`waiting_since`（等人的那几段不算用时，`ranMs`）；`shell` 是你用 `!` 跑的命令还在跑时写的那几个字
+ *   （「运行命令…」：模型还没开始想，不挑词、不轮点，照样扫流光、写用时）
  */
 
 export class PulseLine {
@@ -86,6 +87,20 @@ export class PulseLine {
       return;
     }
     if (this.drawn === -1) this.drawn = null;
+    // 你用 `!` 跑的命令还在跑：一行「运行命令…」加用时（命令跑完、模型开始答，换成挑的词，流光从头扫）
+    if (s.shell) {
+      if (this.drawn !== -2) {
+        this.drawn = -2;
+        const shine = h('span.pulse-shine', s.shell, this.clock);
+        this.shine.replaceWith(shine);
+        this.shine = shine;
+      }
+      setText(this.clock, clock(ran / 1000));
+      setText(this.retry, '');
+      this.drawQueue(s.queued);
+      return;
+    }
+    if (this.drawn === -2) this.drawn = null;
     const word = this.pulse.word({ id: s.id, start: now - ran }, s.beat, now, this.config.words);
     const { dot_mark: mark, dot_count: count, sweep_seconds: sweep } = this.config;
     if (this.pulse.shown !== this.drawn) {
@@ -102,12 +117,16 @@ export class PulseLine {
     // 重试：还在等的倒数（一秒走一格），换了端点当场再来的（`failover`，核心施工 8-9）写「换端点重试」；只有一行，放不下的截掉
     const retry = retryLine(s.retry, now);
     setText(this.retry, retry ? this.t(retry.key, retry.fields) : '');
-    // 排着的话：`↳ ` 加这句话，换行压成空格，放不下截掉加 `…`
-    const queued = JSON.stringify(s.queued);
+    this.drawQueue(s.queued);
+  }
+
+  /** 排着的话：`↳ ` 加这句话，换行压成空格，放不下截掉加 `…`。 @param {PulseState['queued']} list */
+  drawQueue(list) {
+    const queued = JSON.stringify(list);
     if (queued !== this.drawnQueue) {
       this.drawnQueue = queued;
       // 能撤回的：一行一个按钮，悬停铺一层淡底、行末露「撤回」（蓝图「排队的消息」第 4a 条，同终端）；别处来的只画字（WD-2）
-      this.queue.replaceChildren(...s.queued.map((q) => {
+      this.queue.replaceChildren(...list.map((q) => {
         const parts = [h('span.pulse-arrow', '↳ '), h('span.pulse-queued-text', q.text.replace(/\s+/g, ' ').trim())];
         if (!this.withdraw || q.own === false) return h('div.pulse-queued', ...parts);
         return h('button.pulse-queued.is-withdrawable', { type: 'button', title: this.t('withdraw_tip'), onclick: () => this.withdraw?.(q.seq) },
