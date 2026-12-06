@@ -600,9 +600,10 @@ function detailPage(dialog, id) {
   }, (err) => replace(rows, h('p.set-empty.is-bad', problemText(dialog, err))));
   const action = actionButton(dialog, p, upgradableOf(m), true);
   // 装着的（「软件包」页能点开的）左边多一个「打开设置」，点了到软件包页它的信息页（2026-12-07 主人：「我无法跳转软件包设置页……如果能
-  // 直接跳转，能省去我去软件包页里搜索、寻找的功夫」）。刚装完那一刻也有：办完以前列表、配置清单都重读过了（`reread`）
+  // 直接跳转，能省去我去软件包页里搜索、寻找的功夫」）。刚装完那一刻也有：办完以前列表、配置清单都重读过了（`reread`）。前面一个齿轮，
+  // 和旁边同样灰底的「已安装」分得开（2026-12-07 主人照推荐定）
   const settings = hasInfoPage(dialog.packages, id)
-    ? h('button.set-btn.mk-action.is-big.mk-open-set', { type: 'button', onclick: () => jumpToInfo(dialog, id) }, t('market.open_settings'))
+    ? h('button.set-btn.mk-action.is-big.mk-open-set', { type: 'button', onclick: () => jumpToInfo(dialog, id) }, icon('settings'), t('market.open_settings'))
     : null;
   return [head, h('section.set-group', h('h3.set-group-name', t('market.about')), rows),
     h('div.mk-detail-foot', dlOf(dialog).problems[id] ? h('p.mk-problem', dlOf(dialog).problems[id]) : null, h('div.mk-detail-actions', settings, action))];

@@ -135,7 +135,7 @@ test('详情里的「打开设置」：软件包页能点开的才有；点了�
 
   const market = read('market.js');
   assert.match(market, /hasInfoPage\(dialog\.packages, id\)/);
-  assert.match(market, /onclick: \(\) => jumpToInfo\(dialog, id\)/);
+  assert.match(market, /onclick: \(\) => jumpToInfo\(dialog, id\) \}, icon\('settings'\), t\('market\.open_settings'\)\)/, '前面一个齿轮，和「已安装」分得开');
   assert.match(market, /t\('market\.open_settings'\)/);
   assert.match(market, /settle: \(\) => Promise\.all\(\[loadMarket\(dialog, false, false\)[^\n]*reread\(dialog\)/, '装、升、卸办完以前重读配置清单');
   const texts = JSON.parse(read('manifest.json')).text;

@@ -13,7 +13,7 @@ import { tilde } from '../../src/lib/format.js';
 import { h, icon, replace } from '../../src/lib/dom.js';
 import { coreRow, groupBlock, toggle, textField, findBox, shell } from './rows.js';
 import { cardsOf, sectionsOf, valueLookup } from './package-sections.js';
-import { splitKey, itemFor, pkgSwitch, pkgGroupsOf, mcpStopped, mcpNeedsLogin, packageNames, PKG_FILTERS, pkgKinds, pkgTag, pkgMatch, pkgWords, ownerOf, carriedBy, asksOwnerNumber, byInstalled } from './model.js';
+import { splitKey, itemFor, pkgSwitch, pkgGroupsOf, mcpStopped, mcpNeedsLogin, packageNames, PKG_FILTERS, pkgKinds, pkgTag, pkgMatch, pkgWords, ownerOf, carriedBy, asksOwnerNumber, byInstalled, pkgListing } from './model.js';
 import { openPage, probeSites } from './backstage.js';
 import { serverRow } from './mcp-servers.js';
 import { stateText, failed, runAction } from './extensions.js';
@@ -86,9 +86,9 @@ export function drawCorePackages(dialog, page, web) {
   const update = async () => {
     const mine = ++round;
     const rows = packages.filter((p) => (view.filter === 'all' || pkgKinds(p, carried).includes(view.filter)) && pkgMatch(view.query, ...pkgWords(p)));
-    // 组里的包（基础系统）没在搜的时候收成一行，排在最前（2026-10-27 项目主人）
+    // 组里的包（基础系统）没在搜的时候收成一行；自己装的整段排在分组上面（`pkgListing`，2026-12-07 主人选的，原来分组排最前）
     const split = pkgGroupsOf(rows, dialog.pkgGroups, view.query);
-    replace(list, [...split.groups.map((g) => groupRow(dialog, g.group, g.members.length)), ...split.rows.map((p) => packageRow(dialog, p))]);
+    replace(list, pkgListing(split).map((x) => ('group' in x ? groupRow(dialog, x.group.group, x.group.members.length) : packageRow(dialog, x.row))));
     coreGroup.hidden = !rows.length;
     const plain = view.filter === 'all' && !view.query.trim();
     for (const g of rest) g.hidden = !plain;
