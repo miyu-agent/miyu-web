@@ -3322,6 +3322,38 @@
       ".user-actions"
     ]
   },
+  "user.shell": {
+    "zh": "你用 ! 跑的命令：气泡",
+    "select": [
+      ".user-shell"
+    ]
+  },
+  "user.shell-command": {
+    "zh": "你用 ! 跑的命令：命令那一行",
+    "select": [
+      ".user-shell-command",
+      ".user-shell-mark"
+    ]
+  },
+  "user.shell-output": {
+    "zh": "你用 ! 跑的命令：输出",
+    "select": [
+      ".user-shell-output",
+      ".user-shell-omitted"
+    ]
+  },
+  "user.shell-status": {
+    "zh": "你用 ! 跑的命令：运行中、退出码那一行",
+    "select": [
+      ".user-shell-status"
+    ]
+  },
+  "composer.shell": {
+    "zh": "输入框：跑命令的小标签",
+    "select": [
+      ".composer-shell"
+    ]
+  },
   "turn.actions": {
     "zh": "AI 的一轮",
     "select": [

@@ -14,6 +14,7 @@ import { richHooks } from './rich.js';
 import { Follow } from './follow.js';
 import { Deferred } from './defer.js';
 import { userNode, endNode } from './said.js';
+import { shellNode, stopShell } from './shell.js';
 import { noteNode } from './notes.js';
 import { overheardNode } from './overheard.js';
 import { CompactingRow } from './compacting.js';
@@ -196,7 +197,7 @@ export class Chat {
     this.ghost = null;
     this.deferred.clear();
     if (animate && old.length && !reduced() && this.el.isConnected) this.ghost = this.fadeOut(old);
-    this.blocks.clear();
+    this.dropBlocks();
     this.anchored.clear();
     this.unfolded.clear();
     this.list.replaceChildren(this.compacting.el, this.tail);
@@ -238,7 +239,7 @@ export class Chat {
   redraw() {
     if (!this.last) return;
     const top = this.el.scrollTop;
-    this.blocks.clear();
+    this.dropBlocks();
     this.list.replaceChildren(this.compacting.el, this.tail);
     this.markdown = { say: this.say, hooks: richHooks(this.where, this.say, this.ext) };
     this.settled = false;
@@ -337,6 +338,7 @@ export class Chat {
     }
     for (const [key, rec] of this.blocks) {
       if (keep.has(key)) continue;
+      stopShell(rec.node);
       rec.node.remove();
       this.blocks.delete(key);
     }
@@ -359,6 +361,12 @@ export class Chat {
     this.settled = true;
   }
 
+  /** 记着的块全扔掉（换会话、整个重画）：跑着的命令不再读输出（`shell.js`）。 */
+  dropBlocks() {
+    for (const rec of this.blocks.values()) stopShell(rec.node);
+    this.blocks.clear();
+  }
+
   /** 这一句是不是你说的：只有主人一个人（核心 SU-6上），人说的都是你。 */
   mine(item) {
     const s = item.speaker;
@@ -372,11 +380,15 @@ export class Chat {
     const sig = block.kind === 'her' ? `her${block.cont ? '+' : ''}|${look ? `${look.name}|${look.avatar ?? ''}` : '-'}` : `${line && bare ? 'bare|' : ''}${JSON.stringify(block.item)}`;
     let rec = this.blocks.get(block.key);
     if (!rec || rec.sig !== sig) {
+      const media = { session: this.where.session, lightbox: this.ext.lightbox, mine: this.mine(block.item), titleOf: this.ext.titleOf, skills: this.ext.skills?.() };
+      // 你用 `!` 跑的命令（`shell.js`）：同你的话的位置和气泡，里面是命令、输出、跑完那一行
       const node = block.kind === 'user'
-        ? userNode(block.item, this.on, { session: this.where.session, lightbox: this.ext.lightbox, mine: this.mine(block.item), titleOf: this.ext.titleOf, skills: this.ext.skills?.() })
+        ? (block.item.shell ? shellNode(block.item, this.on, media) : userNode(block.item, this.on, media))
         : block.kind === 'note' ? (block.item.slot ? slotNode(block.item, this) : noteNode(block.item, this.where, this.markdown))
           : block.kind === 'overheard' ? this.overheard(block.item) : herNode(!!block.cont, look);
       if (line) node.classList.toggle('is-bare', bare);
+      // 换掉的那一条要是跑着的命令（跑完了、变了样）：不再读它的输出
+      if (rec) stopShell(rec.node);
       rec?.node.replaceWith(node);
       // 记下这是哪一块：钉在它后面的照它找（`anchor`）
       node.dataset.block = block.key;

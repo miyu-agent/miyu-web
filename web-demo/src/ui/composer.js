@@ -47,6 +47,8 @@ import { tipsFor, pickTip } from '../model/tips.js';
 import { sendTooLong } from '../core/connection.js';
 import { levelNodes } from './level-glyph.js';
 import { placeModel } from './model-place.js';
+import { submitShell, syncShellTag } from './composer-shell.js';
+import { shellCommand } from '../model/shell.js';
 
 /** 空会话里打了、带着字就先开会话的核心命令（`commands.json` 的 `opens_session`） */
 const opensSession = () => new Set((res.commands.opens_session ?? []).map((/** @type {string} */ n) => n.toLowerCase()));
@@ -206,8 +208,10 @@ export class Composer {
     /** Ctrl+S 暂存着的（`model/stash.js`）：只在这个页面里；存着时框下面那一排左边一个保存图标，悬停看那句，点了取回 */
     this.stashed = /** @type {import('../model/stash.js').Draft|null} */ (null);
     this.stashChip = h('button.composer-stash', { type: 'button', hidden: true, onclick: () => { this.toggleStash(); this.input.focus(); } }, icon('save'));
+    /** 框里头一个字是 `!`（跑命令）时露的小标签：回车是跑命令（`composer-shell.js`） */
+    this.shellTag = h('span.composer-shell', { hidden: true });
     this.field = h('div.composer-field', this.backdrop, this.input);
-    this.box = h('div.composer', this.notice, this.jumpButton, this.takeoverEl, this.head, this.field, this.bar = h('div.composer-bar', h('div.composer-left', this.tools, this.stashChip), this.sealButton, this.sendSide, this.sendButton), this.menu.el, this.picker.el, this.help.el, this.statusBox.el, this.historyList.el, this.sessionList.el, this.mention.el, this.skillList.el, this.float);
+    this.box = h('div.composer', this.notice, this.jumpButton, this.takeoverEl, this.head, this.field, this.bar = h('div.composer-bar', h('div.composer-left', this.tools, this.stashChip, this.shellTag), this.sealButton, this.sendSide, this.sendButton), this.menu.el, this.picker.el, this.help.el, this.statusBox.el, this.historyList.el, this.sessionList.el, this.mention.el, this.skillList.el, this.float);
     /** 只能看的会话（W-1168）：框里原来的、框下面那一行都收起，只写这一句 */
     this.watchLine = h('p.composer-watch', { hidden: true });
     this.box.append(this.watchLine);
@@ -332,6 +336,7 @@ export class Composer {
       for (const p of this.payload()) p.settle?.();
     }
     this.menu.update(this.input.value);
+    if (this.shellTag) syncShellTag(this);
     this.grow();
     this.drawBlocks();
     this.syncButton();
@@ -484,6 +489,11 @@ export class Composer {
   async submit() {
     if (this.locked) return this.say(this.locked);
     const text = this.input.value;
+    // 头一个字是 `!` 的是跑命令（`composer-shell.js`）：不认斜杠命令、不当话发
+    if (shellCommand(text) !== null) {
+      await submitShell(this, text);
+      return;
+    }
     // 空会话才看「要等会话的」那几个名字：刚开出会话、核心的命令表还没照它重问回来时，它们照列表里没有的交核心
     const line = read(this.specs(), text, this.on.session() ? undefined : this.on.laterCommands?.(), opensSession(), emptyNone());
     if (line.kind === 'command') {

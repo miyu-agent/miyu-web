@@ -6,7 +6,7 @@
 //! 回应里没有 `size`（V-6 上以前的核心）的只读开头那一次。
 
 import { h } from '../../src/lib/dom.js';
-import { Tail } from './tail.js';
+import { Tail } from '../../src/lib/tail.js';
 
 /** JSON-RPC 的「没有这个方法」：连的核心比施工 7-4 补旧，没有 `job.output` */
 const NO_METHOD = -32601;

@@ -21,10 +21,11 @@ import { fitText } from '../model/entries.js';
 import { skillPieces } from '../model/skills.js';
 
 /**
- * @typedef {{copy: (text: string) => void, edit: (text: string) => void, copyTurn: (turn: number) => void, redo: () => void, openJobs: () => void, openSession: (id: string) => void, compacted?: (session: string|null) => void, reveal?: (path: string) => void, revealFile?: (path: string) => void, turnTools?: (turn: number) => Node[]}} Actions
+ * @typedef {{copy: (text: string) => void, edit: (text: string) => void, copyTurn: (turn: number) => void, redo: () => void, openJobs: () => void, openSession: (id: string) => void, compacted?: (session: string|null) => void, reveal?: (path: string) => void, revealFile?: (path: string) => void, turnTools?: (turn: number) => Node[], shellOutput?: (session: string, message: number, after: number|undefined, wait: boolean) => Promise<any>}} Actions
  *   复制一段字；照改过的话重做最新的一轮；复制她这一轮说的全部正文；原样重做最新的一轮；打开后台任务的浮层；看另一个会话；
  *   在右栏打开她展示过的那一样；只给路径的附件点了在文件管理器里打开它所在的文件夹（`revealFile`，第 10 条）；收尾那一行软件包挂的
- *   按钮（挂载位 `turn.actions`，朗读这类，W-1128）
+ *   按钮（挂载位 `turn.actions`，朗读这类，W-1128）；读你用 `!` 跑的命令到这时为止的输出（`shellOutput`，核心 `shell.output`：
+ *   不带 `after` 的读最后几行，带的读那个字节往后的、`wait` 的没有新的等着；`shell.js`）
  * @typedef {{session: string|null, lightbox: () => any, mine?: boolean, titleOf?: (id: string) => string|null, skills?: Set<string>}} Media
  *   附件的地址照哪个会话取、现在的灯箱、是不是你说的、一个会话的标题（「来自「标题」」用）、能点名的技能（气泡里 `$名字` 着色，W-1124）
  * @typedef {{kind: 'image'|'file', blob: string, media_type: string, width: number|null, height: number|null, name: string|null, path?: string, path_only?: boolean, size?: number|null}} Attachment
@@ -258,7 +259,7 @@ function speakerNode(speaker, on, media) {
     h('span.user-speaker-text', text), icon('arrow-up-right'));
 }
 
-/** 一个图标按钮：名字写在 `title`、`aria-label` 里。 */
-function button(name, label, onclick) {
+/** 一个图标按钮：名字写在 `title`、`aria-label` 里（跑命令的那一条 `shell.js` 也用）。 */
+export function button(name, label, onclick) {
   return h('button.msg-action', { type: 'button', title: label, 'aria-label': label, onclick }, icon(name));
 }

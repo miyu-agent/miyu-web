@@ -3,7 +3,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Tail } from '../../packages/jobs/tail.js';
+import { Tail } from '../../src/lib/tail.js';
 
 test('第一次照核心的 lines；接上的段数换行；上一段末尾没有换行的那一行不再加一', () => {
   const tail = new Tail(200);

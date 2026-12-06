@@ -8,8 +8,9 @@
 //! - 没发成的由调用的一方拿掉（字照旧放回框里）。
 
 /**
- * @typedef {{session: string|null, text: string, base: number}} Echo
- *   `base` 是按发送那一刻正文里你说的、和这一句一字不差的有几条（多出一条就是核心交回来了）
+ * @typedef {{session: string|null, text: string, base: number, shell?: boolean}} Echo
+ *   `base` 是按发送那一刻正文里你说的、和这一句一字不差的有几条（多出一条就是核心交回来了）；`shell` 是用 `!` 跑的命令（`text` 是命令），
+ *   先画成跑着的那种（`ui/shell.js`）
  */
 
 /** 正文里你说的、和 `text` 一字不差的几条 @param {any[]} items @param {string} text */
@@ -18,12 +19,12 @@ const countSaid = (items, text) => items.filter((it) => it.type === 'user' && (!
 /**
  * 按发送时要不要先画：交回要记下的，不画的交 `null`。
  * @param {string} text @param {string|null} session 正在看的会话（新会话是 `null`） @param {boolean} running 这个会话在回答
- * @param {any[]} items 这个会话这时的正文条目
+ * @param {any[]} items 这个会话这时的正文条目 @param {boolean} [shell] 是用 `!` 跑的命令
  * @returns {Echo|null}
  */
-export function echoFor(text, session, running, items) {
+export function echoFor(text, session, running, items, shell = false) {
   if (typeof text !== 'string' || !text.trim() || running) return null;
-  return { session, text, base: countSaid(items, text) };
+  return { session, text, base: countSaid(items, text), ...(shell ? { shell: true } : {}) };
 }
 
 /**
@@ -34,6 +35,7 @@ export function echoFor(text, session, running, items) {
 export function withEcho(items, echo, current) {
   if (!echo || (echo.session !== null && echo.session !== current)) return { items, done: false };
   if (echo.session !== null && countSaid(items, echo.text) > echo.base) return { items, done: true };
-  const item = { type: 'user', key: 'echo', seq: Number.MAX_SAFE_INTEGER, turn: null, text: echo.text, attachments: [], media: [], speaker: { kind: 'person', name: '' }, opens: false };
+  const item = { type: 'user', key: 'echo', seq: Number.MAX_SAFE_INTEGER, turn: null, text: echo.text, attachments: [], media: [], speaker: { kind: 'person', name: '' }, opens: false,
+    shell: echo.shell ? { running: true, exit: null, signal: null, text: '', omitted: null, duration_ms: null, reason: null } : null };
   return { items: [...items, item], done: false };
 }

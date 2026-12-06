@@ -3,7 +3,7 @@
 //! 形状和原来照事件算的一样（`ui/chat.js`、`ui/timeline.js`、`ui/said.js`、`ui/notes.js` 不用管条目是哪来的）。纯函数。
 //!
 //! - `user` 是你的话：`queued` 的不进正文（画在运行状态行下面），`withdrawn` 的不画；开这一轮的那一句（这一轮第一条她的条目前面最后
-//!   一条你的话）记 `opens`，编辑只在它上面。
+//!   一条你的话）记 `opens`，编辑只在它上面。带 `shell` 的是你用 `!` 跑的命令（`model/shell.js`）。
 //! - `reply` 是她的回答，`open` 的照在收的画。
 //! - `group` 连它的 `thought`、`tool` 是时间线的一段：收起那一行照核心给的 `summary`（界面语言是自动的照 `summary_en`）；一步的标题照
 //!   `title`（`ui/steps.js` 经 `model/words.js` 的 `row`）、改了多少行照 `diff`、用时照 `took_ms`。
@@ -17,6 +17,7 @@ import { short, hitRate, seconds, hhmm } from './format.js';
 import { shownOf } from './artifacts.js';
 import { nestedTail } from '../lib/nested.js';
 import { voiceItem } from './voice.js';
+import { shellOf } from './shell.js';
 import { speakerOf, pokeNote, peerNote, changeNote, modelNote, compactedNote, failureText, recapNote, compactFailedNote, workspaceNote } from './notes.js';
 
 /**
@@ -228,6 +229,9 @@ function userItem(e, jobs, opts) {
     speaker,
     opens: false,
     level: levelName(e.level),
+    // 人用 `!` 跑的命令（核心 SH-1，视图的 `shell`）：`text` 是那一行命令；跑着是 `running`，跑完带退出码、输出、用时（`model/shell.js`，
+    // 2026-12-06 主人：「`!` 运行命令要有一块持续刷新的输出预览」）；不是跑命令的是 `null`
+    shell: shellOf(e.shell),
   };
 }
 
