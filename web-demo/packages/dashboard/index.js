@@ -65,7 +65,8 @@ export function apply(ctx) {
       return currentStep(v?.status, v?.list);
     },
     layout: {
-      get: () => (ctx.storage.get(LAYOUT, 'tree') === 'radial' ? 'radial' : 'tree'),
+      // 放射 2026-12-07 换成了关系图：原来选了放射的照关系图
+      get: () => (['force', 'radial'].includes(ctx.storage.get(LAYOUT, 'tree')) ? 'force' : 'tree'),
       set: (mode) => ctx.storage.set(LAYOUT, mode),
     },
   });

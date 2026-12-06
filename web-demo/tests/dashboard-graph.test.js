@@ -6,8 +6,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { taskTree, tokensOf, currentStep } from '../packages/dashboard/model.js';
 import {
-  ROOT, TREE, RADIAL, radialAngles, agentForest, statusOf, layoutGraph, graphChanges, graphTotals, fitGraph, zoomAt, ZOOM, miniHeight, descendants, elapsedOf,
+  ROOT, agentForest, statusOf, graphChanges, graphTotals, fitGraph, zoomAt, ZOOM, FIT, miniHeight, descendants, elapsedOf,
 } from '../packages/dashboard/graph-model.js';
+import { TREE, layoutTree } from '../packages/dashboard/graph-tree.js';
 
 const AT = '2026-10-23T10:00:00Z';
 const job = (id, what, state, extra = {}) => ({ job: id, what, title: `t${id}`, state, started: AT, ...extra });
@@ -60,54 +61,44 @@ test('画成什么样：等人确认、在问人、停在半路的都是 waiting
   for (const s of ['stopped', 'undone', 'restarted', 'aborted', 'timed_out']) assert.equal(statusOf({ state: s }), 'stopped', s);
 });
 
-test('排位置：父的排在子的前面；卡里从上往下一层 44px，树状也从上往下一层 112px、兄弟隔 172px，放射根在正中、一层一圈 128px', () => {
+test('排位置：父的排在子的前面；卡里从上往下一层 44px，树状也从上往下一层 112px、兄弟隔 172px；不给宽的一层排成一行', () => {
   const forest = agentForest(sample());
-  for (const mode of /** @type {const} */ (['mini', 'tree', 'radial'])) {
-    const L = layoutGraph(forest, mode);
+  for (const mode of /** @type {const} */ (['mini', 'tree'])) {
+    const L = layoutTree(forest, mode);
     const keys = [...L.pos.keys()];
     assert.equal(keys[0], ROOT, mode);
     for (const [key, p] of L.pos) if (p.parent != null) assert.ok(keys.indexOf(p.parent) < keys.indexOf(key), `${mode}：${key} 的父排在前面`);
     assert.equal(L.depth, 2);
     assert.equal(L.leaves, 2);
   }
-  const mini = layoutGraph(forest, 'mini');
+  const mini = layoutTree(forest, 'mini');
   assert.equal(mini.pos.get('main:j1')?.y, 44);
   assert.equal(mini.pos.get('s1:j1')?.y, 88);
   // 有孩子的在孩子正上方；根在两个叶子中间
   assert.equal(mini.pos.get('main:j1')?.x, mini.pos.get('s1:j1')?.x);
   assert.equal(mini.pos.get(ROOT)?.x, ((mini.pos.get('main:j1')?.x ?? 0) + (mini.pos.get('main:j2')?.x ?? 0)) / 2);
-  const tree = layoutGraph(forest, 'tree');
+  const tree = layoutTree(forest, 'tree');
   assert.equal(tree.pos.get('s1:j1')?.y, 2 * TREE.row, '2026-12-05 主人：树状改成竖着的');
   assert.equal(tree.pos.get('main:j1')?.x, tree.pos.get('s1:j1')?.x, '有孩子的在孩子正上方');
   assert.ok(TREE.row - 2 * TREE.half >= 40, '上下两层名牌之间留得出线拐弯的地方');
+  assert.ok(TREE.wrap - 2 * TREE.half >= 30, '换了行的上下两行之间也留得出一条横线');
   assert.ok(TREE.col - TREE.rootChip >= 0 && TREE.col - TREE.chip >= 16, '兄弟的名牌不挨在一起');
-  const radial = layoutGraph(forest, 'radial');
-  assert.ok(radial.box.x0 <= -2 * RADIAL.ring && radial.box.y1 >= 2 * RADIAL.ring, '最外那一圈虚线算在占的地方里');
-  assert.deepEqual([radial.pos.get(ROOT)?.x, radial.pos.get(ROOT)?.y], [0, 0]);
-  const p = radial.pos.get('main:j2');
-  assert.ok(p && Math.abs(Math.hypot(p.x, p.y) - RADIAL.ring) < 1e-9);
 });
 
-test('放射：第一层平分整圈、从正上方起；再往下的围着父的方向扇开，相邻两个隔一段固定的弧，不被拉到圆的另一头（2026-12-05 主人：放射做得不好）', () => {
-  const kid = (key, kids = []) => /** @type {any} */ ({ key, kids });
-  const forest = [kid('a'), kid('b', [kid('b1'), kid('b2')]), kid('c')];
-  const A = radialAngles(forest);
-  const deg = (/** @type {string} */ k) => Math.round(((A.get(k) ?? 0) * 180) / Math.PI);
-  assert.deepEqual(['a', 'b', 'c'].map(deg), [-90, 30, 150]);
-  // 孙代理照父的方向左右各半步，一步是 110px 的弧（在第二圈 256px 上约 24.6°）
-  const step = RADIAL.arc / (2 * RADIAL.ring);
-  assert.ok(Math.abs((A.get('b2') ?? 0) - (A.get('b1') ?? 0) - step) < 1e-9);
-  assert.ok(Math.abs(((A.get('b1') ?? 0) + (A.get('b2') ?? 0)) / 2 - (A.get('b') ?? 0)) < 1e-9);
-  // 很多个挤在一个父下面的，不超出父分到的那一段
-  const many = radialAngles([kid('x', Array.from({ length: 20 }, (_, i) => kid(`x${i}`))), kid('y')]);
-  const spread = (many.get('x19') ?? 0) - (many.get('x0') ?? 0);
-  assert.ok(spread <= Math.PI + 1e-9, `${spread}`);
-});
-
-test('放射的小树放大到撑满这一页（最多 1.5 倍）；树状照旧最大 1 倍', () => {
-  const box = { x0: -100, y0: -100, x1: 100, y1: 100 };
-  assert.equal(fitGraph(box, 1000, 1000, 'radial').s, RADIAL.grow);
-  assert.equal(fitGraph(box, 1000, 1000, 'tree').s, 1);
+test('摆：居中、缩放到整张放得下；树状小的最多 1 倍、关系图最多 1.5 倍（少的时候别放得过大），大的最小缩到 0.3', () => {
+  const small = { x0: -100, y0: -100, x1: 100, y1: 100 };
+  assert.equal(fitGraph(small, 1000, 1000, 'force').s, FIT.force.max);
+  assert.equal(fitGraph(small, 1000, 1000, 'tree').s, 1);
+  const wide = { x0: 0, y0: 0, x1: 1000, y1: 100 };
+  assert.ok(fitGraph(wide, 300, 200, 'mini').s < 0.3);
+  const f = fitGraph(wide, 600, 600, 'tree');
+  assert.ok(Math.abs(f.s - (600 - 2 * FIT.tree.pad) / 1000) < 1e-9, '2026-12-07：放不下的缩放到铺满，不再停在九成');
+  assert.ok(Math.abs(f.x + 500 * f.s - 300) < 1e-9 && Math.abs(f.y + 50 * f.s - 300) < 1e-9, '居中');
+  assert.equal(fitGraph({ x0: 0, y0: 0, x1: 100000, y1: 10 }, 600, 600, 'tree').s, ZOOM.min);
+  assert.equal(miniHeight({ x0: -12, y0: -12, x1: 12, y1: 12 }, 260), 64, '只有根的最矮');
+  assert.equal(miniHeight({ x0: -12, y0: -12, x1: 60, y1: 100 }, 260), 136, '放得下的照原样高');
+  assert.equal(miniHeight({ x0: 0, y0: 0, x1: 472, y1: 112 }, 260), 80, '子代理多、照宽缩一半的高也跟着缩一半（2026-12-05 真用：原来照层数留高，空一大片）');
+  assert.equal(miniHeight({ x0: 0, y0: 0, x1: 40, y1: 400 }, 260), 232);
 });
 
 test('这一回和上一回比：没见过的是新派的，在跑、等人的变成做完的是刚交回报告的；本来就做完的不算', () => {
@@ -129,36 +120,17 @@ test('数：几个、几个在跑、几个等人、几层、总用量（一个�
   assert.equal(elapsedOf({ ...forest[0], since: 1000 }, 6000), 5000, '跑着的照 now - since');
 });
 
-test('摆：卡里缩到放得下；放大看最多缩到九成，拖过的接着拖过的；卡里的高照缩完以后实际多高，最矮 64、最高 232', () => {
-  const box = { x0: 0, y0: 0, x1: 1000, y1: 100 };
-  assert.ok(fitGraph(box, 300, 200, 'mini').s < 0.3);
-  assert.equal(fitGraph(box, 300, 200, 'tree').s, 0.9);
-  const a = fitGraph(box, 2000, 600, 'tree');
-  const b = fitGraph(box, 2000, 600, 'tree', { x: 30, y: -10 });
-  assert.equal(a.s, 1);
-  assert.deepEqual([b.x - a.x, b.y - a.y], [30, -10]);
-  assert.equal(miniHeight({ x0: -12, y0: -12, x1: 12, y1: 12 }, 260), 64, '只有根的最矮');
-  assert.equal(miniHeight({ x0: -12, y0: -12, x1: 60, y1: 100 }, 260), 136, '放得下的照原样高');
-  assert.equal(miniHeight({ x0: 0, y0: 0, x1: 472, y1: 112 }, 260), 80, '子代理多、照宽缩一半的高也跟着缩一半（2026-12-05 真用：原来照层数留高，空一大片）');
-  assert.equal(miniHeight({ x0: 0, y0: 0, x1: 40, y1: 400 }, 260), 232);
-});
-
 test('滚轮缩放：指针底下那一点不动；实际倍数夹在 0.3～2.5 里；原地缩回去回到原样', () => {
-  const box = { x0: 0, y0: -100, x1: 600, y1: 100 };
-  const view = { zoom: 1, pan: { x: 0, y: 0 } };
+  const view = { s: 0.8, x: 40, y: -20 };
   const at = { x: 120, y: 80 };
-  const g0 = fitGraph(box, 800, 600, 'tree');
-  const world = { x: (at.x - g0.x) / g0.s, y: (at.y - g0.y) / g0.s };
-  const next = zoomAt(box, 800, 600, 'tree', view, at, 1.5);
-  const g1 = fitGraph(box, 800, 600, 'tree', next.pan, next.zoom);
-  assert.ok(Math.abs(world.x * g1.s + g1.x - at.x) < 1e-9 && Math.abs(world.y * g1.s + g1.y - at.y) < 1e-9, '指针底下那一点没挪');
-  assert.equal(g1.s, 1.5);
-  const big = zoomAt(box, 800, 600, 'tree', view, at, 100);
-  assert.equal(fitGraph(box, 800, 600, 'tree', big.pan, big.zoom).s, ZOOM.max);
-  const small = zoomAt(box, 800, 600, 'tree', view, at, 0.001);
-  assert.ok(Math.abs(fitGraph(box, 800, 600, 'tree', small.pan, small.zoom).s - ZOOM.min) < 1e-9);
-  const back = zoomAt(box, 800, 600, 'tree', next, at, 1 / 1.5);
-  assert.ok(Math.abs(back.zoom - 1) < 1e-9 && Math.abs(back.pan.x) < 1e-9 && Math.abs(back.pan.y) < 1e-9, '原地缩回去回到原样');
+  const world = { x: (at.x - view.x) / view.s, y: (at.y - view.y) / view.s };
+  const next = zoomAt(view, at, 1.5);
+  assert.ok(Math.abs(world.x * next.s + next.x - at.x) < 1e-9 && Math.abs(world.y * next.s + next.y - at.y) < 1e-9, '指针底下那一点没挪');
+  assert.ok(Math.abs(next.s - 1.2) < 1e-9);
+  assert.equal(zoomAt(view, at, 100).s, ZOOM.max);
+  assert.equal(zoomAt(view, at, 0.001).s, ZOOM.min);
+  const back = zoomAt(next, at, 1 / 1.5);
+  assert.ok(Math.abs(back.s - view.s) < 1e-9 && Math.abs(back.x - view.x) < 1e-9 && Math.abs(back.y - view.y) < 1e-9, '原地缩回去回到原样');
 });
 
 test('出厂的卡片先后：子代理排在后台任务后面；三种语言都有这张卡的字', () => {
