@@ -119,16 +119,16 @@ test('同一家里重了的显示名', () => {
   assert.deepEqual([...duplicates(['a', 'b'])], []);
 });
 
-test('别的头的项不列：键名以 hide 里的开头的（tui.），连它的问题也不挂；不认识的键照样提示', () => {
+test('别的头的项不列：键名以 hide 里的开头的（tui.），连它的问题也不挂；不认识的键不提示（2026-12-07 主人：「应该是不再显示」），整份写坏了照提示', () => {
   const extra = {
     ...schema,
     groups: [...schema.groups, { id: 'tui', name: '终端界面', page: 'general' }],
     items: [...schema.items, { key: 'tui.startup', type: 'option', control: 'select', name: '启动时打开', description: '', page: 'general', group: 'tui', layers: ['system'], applies: 'head_start' }],
   };
-  const withBad = { items: got.items, problems: [{ key: 'tui.startup', level: 'error', message: '写错了' }, { key: 'tui.gone', code: 'unknown_key', level: 'warning', message: '配置项 tui.gone 不存在' }] };
+  const withBad = { items: got.items, problems: [{ key: 'tui.startup', level: 'error', message: '写错了' }, { key: 'tui.gone', code: 'unknown_key', level: 'warning', message: '配置项 tui.gone 不存在' }, { code: 'syntax', level: 'error', message: '第 3 行写坏了' }] };
   const shown = buildPages(extra, withBad, { hide: ['tui.'] });
   assert.deepEqual(shown[0].groups.map((g) => g.id), ['display']);
-  assert.deepEqual(shown.flatMap((p) => p.problems).map((p) => p.key), ['tui.gone'], '别的头的项的问题不挂；改了名留下的旧键要提示');
+  assert.deepEqual(shown.flatMap((p) => p.problems).map((p) => p.message), ['第 3 行写坏了'], '别的头的项的问题不挂；不认识的键（撤掉的设置、卸掉的包留下的）不提示；整份写坏了照提示');
   assert.deepEqual(buildPages(extra, withBad)[0].groups.map((g) => g.id), ['display', 'tui'], '不写 hide 的照列');
 });
 

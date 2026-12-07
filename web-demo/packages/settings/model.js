@@ -51,9 +51,11 @@ export function buildPages(schema, got, opts = {}) {
     const nameEn = typeof (/** @type {any} */ (g).name_en) === 'string' ? /** @type {any} */ (g).name_en : '';
     if (items.length) byPage.get(merge[home] ?? home)?.groups.push({ id: g.id, name: g.name, items, ...(nameEn ? { name_en: nameEn } : {}), ...(Array.isArray(sections) && sections.length ? { sections } : {}) });
   }
-  // 对不上清单里哪一项的（整份写坏了、不认识的键、只属于带占位那几项的不算）：放那一页顶上。别的头的项连它的问题一起不列，
-  // 不认识的键不管叫什么都要提示（改了名的旧键 `tui.startup` 留在文件里，人得看得到去删）
-  const loose = problems.filter((x) => !x.key || (!known.has(x.key) && !templateOf(x.key, schema.items)));
+  // 对不上清单里哪一项的（整份写坏了这类、只属于带占位那几项的不算）：放那一页顶上。别的头的项连它的问题一起不列。
+  // 不认识的键（核心的 `unknown_key`：撤掉的设置、卸掉的包留在文件里的那几行）不提示（2026-12-07 主人：「配置项 X 不存在。已忽略
+  // 这一行」删不掉、越堆越多，「应该是不再显示」；原来 10 月定的是不管叫什么都要提示）。核心本来就忽略这几行，`miyu config check`
+  // 照样列得出来。
+  const loose = problems.filter((x) => x.code !== 'unknown_key' && (!x.key || (!known.has(x.key) && !templateOf(x.key, schema.items))));
   (byPage.get(fallback) ?? pages.at(-1))?.problems.push(...loose);
   return pages.filter((p) => p.groups.length || p.problems.length);
 }
