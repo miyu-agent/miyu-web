@@ -96,3 +96,9 @@ test('先画的那一句（`model/echo.js`）：跑命令的画成跑着的那�
   const back = withEcho([{ type: 'user', text: 'ls', speaker: { kind: 'person' }, shell: { running: true } }], echo, 's1');
   assert.equal(back.done, true);
 });
+
+test('提问抽屉占着框时，框下面那一行（权限级别、用量）也让开、点不到（2026-12-07 主人：跟终端一致，抽屉开着时藏掉）', async () => {
+  const { readFileSync } = await import('node:fs');
+  const css = readFileSync(new URL('../styles/composer.css', import.meta.url), 'utf8');
+  assert.match(css, /\.composer-dock:has\(> \.composer\.is-taken\) > \.composer-footer \{ visibility: hidden; pointer-events: none; \}/);
+});
