@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ROOT, agentForest, isPlaceholder, clipName, textWidth, fitGraph, FIT, NAME_WIDTH } from '../packages/dashboard/graph-model.js';
 import { TREE, MINI, layoutTree, fitTree, packRows, chipWidth } from '../packages/dashboard/graph-tree.js';
-import { ForceSim, placeLabels } from '../packages/dashboard/graph-force.js';
+import { ForceSim } from '../packages/dashboard/graph-force.js';
 
 const T0 = Date.parse('2026-12-07T10:00:00Z');
 /** 任务树里的一个子代理（同 `taskTree` 交出来的样子） */
@@ -199,15 +199,4 @@ test('名字：一整句话的截到约 16 个汉字那么宽（中日文按字�
   const forest = agentForest([agent('main', 1, [], { title: long })]);
   assert.equal(forest[0].title, long);
   assert.equal(forest[0].name, c);
-});
-
-test('关系图的名字：照先后一个个放，和已经放下的叠在一起的不露；排在前面的（悬停的）总能露', () => {
-  const wants = [
-    { key: 'hover', x: 100, y: 100, w: 80 },
-    { key: 'clash', x: 120, y: 105, w: 80 },
-    { key: 'far', x: 300, y: 100, w: 80 },
-    { key: 'below', x: 100, y: 118, w: 80 },
-  ];
-  assert.deepEqual([...placeLabels(wants, 17)], ['hover', 'far', 'below']);
-  assert.deepEqual([...placeLabels([wants[1], wants[0]], 17)], ['clash'], '先放的占住');
 });

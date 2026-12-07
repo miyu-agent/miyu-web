@@ -8,7 +8,8 @@ import { h, icon } from '../../src/lib/dom.js';
 import { jobDuration, short } from '../../src/lib/format.js';
 import { ROOT, fitGraph, miniHeight, graphChanges, flatGraph, elapsedOf, textWidth } from './graph-model.js';
 import { fitTree, edgePath } from './graph-tree.js';
-import { ForceSim, placeLabels } from './graph-force.js';
+import { ForceSim } from './graph-force.js';
+import { placeLabels } from './graph-labels.js';
 import { wireInput } from './graph-input.js';
 
 const NS = 'http://www.w3.org/2000/svg';
@@ -40,7 +41,8 @@ export const fullName = (t, node) => (node?.title ? node.title : nodeName(t, nod
  * @typedef {import('./graph-model.js').View} View
  * @typedef {{pos: Map<string, {x: number, y: number, parent: string|null, edge: import('./graph-tree.js').Edge|null}>, box: {x0: number, y0: number, x1: number, y1: number}}} Placed
  * @typedef {{el: HTMLElement, base: SVGPathElement|null, flow: SVGPathElement|null, x: number, y: number, born: number,
- *   st: string, tm: string, tk: string, sp: string, nm: string, node: GNode|null}} Item
+ *   st: string, tm: string, tk: string, sp: string, nm: string, node: GNode|null, lw: number, lh: number, lp: string}} Item
+ *   `lw`、`lh` 是关系图上名字量出来多宽多高（名字变了重量，0 是还没量），`lp` 是名字摆在哪（变了才写）
  */
 
 export class AgentGraph {
@@ -270,7 +272,7 @@ export class AgentGraph {
     const hot = new Set();
     const nodes = new Map(flatGraph(this.forest).map((n) => [n.key, n]));
     for (let key = this.selected; key != null; key = L.pos.get(key)?.parent ?? null) hot.add(key);
-    const named = force ? this.namedKeys(L, nodes, /** @type {View} */ (this.cam)) : null;
+    const named = force ? this.namedSpots(L, nodes, /** @type {View} */ (this.cam), w, hh) : null;
     const wall = Date.now();
     for (const [key, p] of L.pos) {
       const node = key === ROOT ? null : nodes.get(key) ?? null;
@@ -304,8 +306,17 @@ export class AgentGraph {
       this.text(it, node, wall);
       it.el.classList.toggle('is-picked', this.selected === key);
       if (named) {
-        it.el.classList.toggle('is-named', named.has(key));
+        const spot = named.get(key);
+        it.el.classList.toggle('is-named', !!spot);
         it.el.classList.toggle('is-hover', this.hovered === key);
+        // 摆在哪（离点的中心多远，屏幕上的 px）：不露了的留在原处淡掉
+        const lp = spot ? `${spot.x.toFixed(1)}|${spot.y.toFixed(1)}` : it.lp;
+        if (spot && lp !== it.lp) {
+          it.lp = lp;
+          const label = /** @type {HTMLElement|null} */ (it.el.querySelector('.dash-gn-label'));
+          label?.style.setProperty('--lx', `${spot.x.toFixed(1)}px`);
+          label?.style.setProperty('--ly', `${spot.y.toFixed(1)}px`);
+        }
       }
       if (it.base && it.flow && p.parent != null) {
         const from = /** @type {Item} */ (this.items.get(p.parent));
@@ -352,11 +363,12 @@ export class AgentGraph {
   }
 
   /**
-   * 关系图上露名字的：根、在跑的、等人的、选中的，指针停着的那一个和它的父、它派的（2026-12-07 主人的方案）；照这个先后一个个放，
-   * 和已经放下的叠在一起的不露（二十个在跑的名字全写出来叠成一团），指针停着的那几个总是在最前面
-   * @param {Placed} L @param {Map<string, GNode>} nodes @param {View} cam
+   * 关系图上露哪几个名字、各摆在哪（`graph-labels.js`）：指针停着的那一个和它的父、它派的，选中的，根，等人的，在跑的，再是结束了的
+   * （2026-12-07 网页验收：结束了的原来只在指针停在它、它父子身上时露，同一个绿点的名字时有时无——现在同样的状态同样露，放得下就露）；
+   * 照这个先后一个个放，靠边的往里挪，压到别的名字、别的圆点上的换到上面、右边、左边，都放不下的不露。指针停着的那一个总是露。
+   * @param {Placed} L @param {Map<string, GNode>} nodes @param {View} cam @param {number} w @param {number} hh 这一块多宽多高
    */
-  namedKeys(L, nodes, cam) {
+  namedSpots(L, nodes, cam, w, hh) {
     /** @type {string[]} */
     const order = [];
     const hv = this.hovered;
@@ -370,18 +382,36 @@ export class AgentGraph {
     order.push(ROOT);
     for (const n of nodes.values()) if (n.status === 'waiting') order.push(n.key);
     for (const n of nodes.values()) if (n.status === 'running') order.push(n.key);
+    for (const n of nodes.values()) if (n.status !== 'waiting' && n.status !== 'running') order.push(n.key);
     const t = this.opts.t;
+    // 圆点在这一块里的位置和半径（同 `style.css`：点 12px、根 20px，跟着缩放）
+    const at = (/** @type {string} */ key, /** @type {{x: number, y: number}} */ p) => ({ x: cam.x + p.x * cam.s, y: cam.y + p.y * cam.s, r: (key === ROOT ? 10 : 6) * cam.s });
+    const dots = [...L.pos].map(([key, p]) => at(key, p));
     const seen = new Set();
     const wants = [];
     for (const key of order) {
       const p = L.pos.get(key);
       if (seen.has(key) || !p) continue;
       seen.add(key);
-      const name = nodeName(t, key === ROOT ? null : nodes.get(key) ?? null);
-      // 名字 12px（不跟着缩放）：中日文一个字约 12px、英文约 6.5px，左右各垫 4px；摆在点下面（同 `style.css`，根的点大一点）
-      wants.push({ key, x: cam.x + p.x * cam.s, y: cam.y + (p.y + (key === ROOT ? 13 : 9)) * cam.s, w: textWidth(name) * 6.2 + 8 });
+      const size = this.labelSize(key, nodeName(t, key === ROOT ? null : nodes.get(key) ?? null));
+      wants.push({ key, ...at(key, p), ...size, must: key === hv });
     }
-    return placeLabels(wants, 17);
+    return placeLabels(wants, dots, { w, h: hh });
+  }
+
+  /**
+   * 名字多宽多高（屏幕上的 px：名字不跟着缩放）：量一次记着，名字变了重量；还没画出来的照字数估（中日文一个字约 12px、英文约 6.2px，
+   * 左右各垫 4px，一行 17px）
+   * @param {string} key @param {string} name
+   */
+  labelSize(key, name) {
+    const it = this.items.get(key);
+    if (it && !it.lw) {
+      const label = /** @type {HTMLElement|null} */ (it.el.querySelector('.dash-gn-label'));
+      it.lw = label?.offsetWidth ?? 0;
+      it.lh = label?.offsetHeight ?? 0;
+    }
+    return it?.lw ? { w: it.lw, h: it.lh || 17 } : { w: textWidth(name) * 6.2 + 8, h: 17 };
   }
 
   /**
@@ -404,7 +434,7 @@ export class AgentGraph {
     h('span.dash-gn-label'));
     this.layer.append(el);
     /** @type {Item} */
-    const it = { el, base: null, flow: null, x: at.x, y: at.y, born, st: '', tm: '', tk: '', sp: '', nm: '', node };
+    const it = { el, base: null, flow: null, x: at.x, y: at.y, born, st: '', tm: '', tk: '', sp: '', nm: '', node, lw: 0, lh: 0, lp: '' };
     if (key !== ROOT) {
       it.base = /** @type {SVGPathElement} */ (document.createElementNS(NS, 'path'));
       it.base.setAttribute('class', 'dash-graph-line');
@@ -432,7 +462,10 @@ export class AgentGraph {
       /** @type {HTMLElement} */ (a).title = full;
     }
     const b = it.el.querySelector('.dash-gn-label');
-    if (b) b.textContent = nm;
+    if (b && b.textContent !== nm) {
+      b.textContent = nm;
+      it.lw = 0;
+    }
     it.el.setAttribute('aria-label', `${full} · ${t(`graph.status.${it.st}`)}`);
   }
 

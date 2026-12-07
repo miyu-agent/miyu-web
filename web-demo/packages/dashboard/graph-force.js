@@ -243,22 +243,3 @@ function hash(s) {
 
 /** 两个点叠在同一处时推开的方向（固定的一点点，不用随机数） @param {number} i @param {number} j */
 const jitter = (i, j) => (((i * 7919 + j * 104729) % 13) - 6 || 1) * 1e-3;
-
-
-/**
- * 关系图上哪几个名字露出来：照先后（悬停的、它的父子、选中的、根、等人的、在跑的）一个个放，和已经放下的叠在一起的不露
- * （2026-12-07 主人看 20 个子代理的放射图：名字全写出来叠成一团）。坐标是屏幕上的，`w` 是名字多宽，名字摆在点的正下方。
- * @param {{key: string, x: number, y: number, w: number}[]} wants @param {number} h 名字一行多高 @returns {Set<string>}
- */
-export function placeLabels(wants, h) {
-  /** @type {{x0: number, y0: number, x1: number, y1: number}[]} */
-  const taken = [];
-  const out = new Set();
-  for (const a of wants) {
-    const r = { x0: a.x - a.w / 2, y0: a.y, x1: a.x + a.w / 2, y1: a.y + h };
-    if (taken.some((b) => r.x0 < b.x1 && b.x0 < r.x1 && r.y0 < b.y1 && b.y0 < r.y1)) continue;
-    taken.push(r);
-    out.add(a.key);
-  }
-  return out;
-}
