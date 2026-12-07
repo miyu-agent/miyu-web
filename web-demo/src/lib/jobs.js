@@ -4,8 +4,8 @@
 
 /**
  * @typedef {{job: string, what: string, title: string, session: string|null, state: string, since: number|null, ended: number|null,
- *   duration: number|null, code: number|null, signal: number|null, command: string|null, nested: any, fork: boolean}} Task 一个任务（后台命令带着命令本身；
- *   子代理的是 `null`；`nested` 是脚本里经 `miyu call` 调的工具，核心 M-5 上：个数和最近一个）
+ *   duration: number|null, code: number|null, signal: number|null, command: string|null, nested: any, fork: boolean, n: number|null}} Task 一个任务（后台命令带着命令本身；
+ *   子代理的是 `null`；`nested` 是脚本里经 `miyu call` 调的工具，核心 M-5 上：个数和最近一个；`n` 是子代理在这个会话里第几个派出去的，后台命令 `null`）
  */
 
 /** 在跑的有几个。 */
@@ -42,8 +42,12 @@ export function tasksFromStatus(jobs) {
       code: j.exit_code ?? null, signal: j.signal ?? null, command: j.command ?? null, nested: j.nested ?? null,
       // 分叉出来的子代理（核心照 A-F 给 `what: agent` 的那一项加 `fork: true`；没有这一格的照普通子代理）
       fork: j.what === 'agent' && j.fork === true,
+      n: /** @type {number|null} */ (null),
     };
   });
+  // 子代理是这个会话第几个派出去的（没起名字的写「子代理 N」，`agentName`）；后台命令是 `null`
+  const nums = agentNumbers(list);
+  for (const x of list) x.n = nums.get(x.job) ?? null;
   const by = (/** @type {string} */ state) => list.filter((x) => (state === 'running' ? x.state === 'running' : x.state !== 'running')).sort(newerFirst);
   return [...by('running'), ...by('done')];
 }
@@ -65,7 +69,7 @@ export function childrenFromStatus(jobs) {
   return tasksFromStatus(jobs)
     .filter((x) => x.what === 'agent' && x.session)
     .sort((a, b) => compareJobs(b.job, a.job))
-    .map((x) => ({ session: /** @type {string} */ (x.session), job: x.job, title: x.title, running: x.state === 'running', paused: false }));
+    .map((x) => ({ session: /** @type {string} */ (x.session), job: x.job, title: x.title, n: x.n, running: x.state === 'running', paused: false }));
 }
 
 /**
@@ -81,3 +85,49 @@ export function runningDeepStatus(id, statusOf, seen = new Set()) {
   const tasks = tasksFromStatus(status.jobs);
   return running(tasks) + tasks.reduce((n, x) => n + (x.what === 'agent' && x.session ? runningDeepStatus(x.session, statusOf, seen) : 0), 0);
 }
+
+// ── 子代理叫什么（蓝图 `web.md`「仪表盘」第 4 条「子代理」的名字规则） ──
+// 起了名字的照它的标题；没起的（标题空、就是任务编号、就是会话编号）写「子代理 N」，N 是它在派它的那个会话里第几个派出去的子代理（从 1 起，
+// 照派出去的先后）。左栏、后台任务卡、后台任务浮层、子代理图、正文里的回报那一行、时间线派子代理那一步都照这一个规则（2026-12-07
+// 网页验收：同一个没名字的子代理左栏是空白、后台任务卡写「j18 · j18」、子代理图写「子代理 15」）。「子代理 N」那句字由调用的一方给。
+
+/**
+ * 标题算不算没起名字：空的、就是任务编号（`j3`）、就是会话编号（`01a2477c-5ca7-…`，场所的支线没有标题时任务表里只有它）。
+ * 2026-12-07 主人看 20 个子代理的图：有的名字是会话编号「01a24…」。
+ * @param {any} title @param {string} job @param {any} session
+ */
+export function isPlaceholder(title, job, session) {
+  const s = typeof title === 'string' ? title.trim() : '';
+  if (!s || s === job || s === session || JOB_ID.test(s)) return true;
+  // 整个的、截过的（`01a2477c-5ca7…`）、不带横线的一长串十六进制
+  return /^[0-9a-f]{8}(-[0-9a-f]{1,12})+…?$/i.test(s) || /^[0-9a-f]{8}…$/i.test(s) || /^[0-9a-f]{24,}$/i.test(s);
+}
+
+/** 真起了的标题（去掉两头空白）；没起名字的空串 @param {any} title @param {string} job @param {any} session */
+export const realTitle = (title, job, session) => (isPlaceholder(title, job, session) ? '' : String(title).trim());
+
+/**
+ * 先派的在前：两个都是任务编号的照编号，不然照开始的时刻（没有时刻的排后面）
+ * @param {{job: string, since?: number|null}} a @param {{job: string, since?: number|null}} b
+ */
+export function sentFirst(a, b) {
+  if (JOB_ID.test(a.job) && JOB_ID.test(b.job)) return compareJobs(a.job, b.job);
+  return (a.since ?? Infinity) - (b.since ?? Infinity) || 0;
+}
+
+/**
+ * 一个会话的任务表里每个子代理是第几个派出去的（后台命令不算）：`任务编号 → N`
+ * @param {Iterable<{job: string, what: string, since?: number|null}>} jobs
+ * @returns {Map<string, number>}
+ */
+export function agentNumbers(jobs) {
+  const agents = [...jobs].filter((x) => x?.what === 'agent').map((x) => ({ job: String(x.job ?? ''), since: typeof x.since === 'number' ? x.since : null }));
+  agents.sort(sentFirst);
+  return new Map(agents.map((x, i) => [x.job, i + 1]));
+}
+
+/**
+ * 一个子代理写成什么：起了名字的照标题（整个的，截不截由画的一方定），没起的照 `nth(N)`（「子代理 N」；N 不知道的给 `null`）
+ * @param {{title?: any, job: string, session?: any, n?: number|null}} x @param {(n: number|null) => string} nth
+ */
+export const agentName = (x, nth) => realTitle(x.title, x.job, x.session) || nth(x.n ?? null);

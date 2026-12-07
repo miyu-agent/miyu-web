@@ -9,6 +9,7 @@ import { res, t } from '../util/res.js';
 import { toolDuration } from './format.js';
 import { fromArgs, compare } from './diff.js';
 import { nestedTail } from '../lib/nested.js';
+import { agentName } from '../lib/jobs.js';
 
 /** 留言发给父会话时 `to` 写的（`tools/send_message.md`） */
 const PARENT = 'parent';
@@ -128,7 +129,9 @@ function titled(step, kind, base) {
     return { ...base, icon, name, took, timer, failed: bad, nested: nestedTail(step.nested) };
   }
   if (kind === 'agent') {
-    const subject = step.job ? t('timeline.agent_subject', { job: step.job, title: object ?? '' }) : t('timeline.agent_pending', { title: object ?? '' });
+    // 派出去了的照共用的名字规则（没起名字的写「子代理 N」，同右栏、左栏；2026-12-07 网页验收）
+    const named = step.job ? agentName({ title: object, job: step.job, n: step.agentN ?? null }, (n) => (n == null ? '' : t('notes.agent_nth', { n }))) : '';
+    const subject = step.job ? (named ? t('timeline.agent_subject', { job: step.job, title: named }) : step.job) : t('timeline.agent_pending', { title: object ?? '' });
     return { ...base, icon, name, subject, failed: bad };
   }
   if (kind === 'message') return { ...base, icon, name, subject: object, said: delivered(step) ? null : said, failed: bad };

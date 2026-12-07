@@ -8,6 +8,7 @@
 import { h, icon, replace } from '../../src/lib/dom.js';
 import { unfold } from '../../src/lib/motion.js';
 import { jobDuration } from '../../src/lib/format.js';
+import { agentName } from '../../src/lib/jobs.js';
 import { Split } from '../../src/lib/split.js';
 import { fileFilter } from '../../src/lib/fuzzy.js';
 import { rowsOf, counts, stoppable, agentsOnly, todoView, splitPath, diffRows } from './model.js';
@@ -289,7 +290,7 @@ export class Dashboard {
     card.show(tree.length > 0);
     const rows = rowsOf(tree, { collapsed: this.collapsed, expanded: this.expanded, doneOpen: this.doneOpen });
     const n = counts(tree);
-    const sig = JSON.stringify([rows.map((r) => (r.type === 'task' ? [r.node.key, r.node.state, r.node.title, r.node.attention, r.depth, r.last, r.guides, r.open, r.hasKids]
+    const sig = JSON.stringify([rows.map((r) => (r.type === 'task' ? [r.node.key, r.node.state, r.node.title, r.node.n, r.node.attention, r.depth, r.last, r.guides, r.open, r.hasKids]
       : r.type === 'less' ? [r.type, r.parent] : [r.type, r.count, r.type === 'more' ? r.running : r.open])), n, [...this.stopping], this.stoppingAll, this.data.current]);
     if (sig === this.sigs.tasks) return;
     this.sigs.tasks = sig;
@@ -360,8 +361,10 @@ export class Dashboard {
     },
     lines(r.guides, r.depth, r.last),
     h('span.dash-lead', kind, twisty),
-    // 有标题的写标题（正文字体），没有的才写等宽的命令行
-    h('span.dash-name', agent || x.title ? h('span', x.title || x.job) : h('span.dash-command', x.command || x.job), h('span.dash-sep', ' · '), h('span.dash-id', x.job)),
+    // 有标题的写标题（正文字体），没有的才写等宽的命令行；子代理照共用的名字规则，没起名字的写「子代理 N」（同子代理图、左栏，
+    // 2026-12-07 网页验收：原来写「j18 · j18」）
+    h('span.dash-name', agent ? h('span', agentName(x, (n) => t('graph.nth', { n: n ?? '' }).trim())) : x.title ? h('span', x.title) : h('span.dash-command', x.command || x.job),
+      h('span.dash-sep', ' · '), h('span.dash-id', x.job)),
     h(`span.dash-state.is-${stateKey}`, { role: 'img', 'aria-label': label, title: label }, stateIcon(stateKey)),
     h('span.dash-time', running && x.since != null ? { dataset: { since: String(x.since) } } : null, elapsed),
     stop);
@@ -744,7 +747,7 @@ export class Dashboard {
     const all = (/** @type {Node[]} */ xs) => xs.flatMap((x) => [x, ...all(x.kids)]);
     const nodes = all(tree);
     const rows = rowsOf(tree, { collapsed: this.collapsed, expanded: new Set(nodes.map((x) => x.key)), doneOpen: true }).filter((r) => r.type === 'task');
-    const sig = JSON.stringify([rows.map((r) => r.type === 'task' ? [r.node.key, r.node.state, r.node.title, r.node.attention, r.depth, r.last, r.guides, r.open, r.hasKids] : r.type), [...this.stopping], this.data.current]);
+    const sig = JSON.stringify([rows.map((r) => r.type === 'task' ? [r.node.key, r.node.state, r.node.title, r.node.n, r.node.attention, r.depth, r.last, r.guides, r.open, r.hasKids] : r.type), [...this.stopping], this.data.current]);
     if (sig === big.sig) return;
     big.sig = sig;
     const now = Date.now();

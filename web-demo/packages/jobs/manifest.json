@@ -54,6 +54,7 @@
   "text": {
     "zh": {
       "pill": "{count} 个后台任务",
+      "agent_nth": "子代理 {n}",
       "open": "查看后台任务",
       "stop": "停止",
       "states": {
@@ -102,6 +103,7 @@
     },
     "en": {
       "pill": "Background tasks: {count}",
+      "agent_nth": "Subagent {n}",
       "open": "View background tasks",
       "stop": "Stop",
       "states": {
@@ -150,6 +152,7 @@
     },
     "ja": {
       "pill": "バックグラウンドタスク {count} 件",
+      "agent_nth": "サブエージェント {n}",
       "open": "バックグラウンドタスクを見る",
       "stop": "停止",
       "states": {

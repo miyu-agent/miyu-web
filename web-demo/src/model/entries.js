@@ -18,7 +18,8 @@ import { shownOf } from './artifacts.js';
 import { nestedTail } from '../lib/nested.js';
 import { voiceItem } from './voice.js';
 import { shellOf } from './shell.js';
-import { speakerOf, pokeNote, peerNote, changeNote, modelNote, compactedNote, failureText, recapNote, compactFailedNote, workspaceNote } from './notes.js';
+import { speakerOf, pokeNote, peerNote, changeNote, modelNote, compactedNote, failureText, recapNote, compactFailedNote, workspaceNote, agentLabel } from './notes.js';
+import { agentNumbers, realTitle } from '../lib/jobs.js';
 
 /**
  * 记下的级别读成现在的两样（LV-3，2026-11-09 项目主人定：级别只剩「只读」「开放权限」）：`full` 是 `full`，别的都按只读
@@ -125,7 +126,7 @@ export function itemsOf(entries, status, opts = {}) {
       }
       case 'group':
         spoke.add(e.turn);
-        items.push(segmentOf(e, byId), ...cancelledApprovals(e, byId), ...shownItems(e, byId));
+        items.push(segmentOf(e, byId, jobs), ...cancelledApprovals(e, byId), ...shownItems(e, byId));
         break;
       case 'end':
         items.push(endItem(e, status));
@@ -198,11 +199,18 @@ function currentTurn(entries) {
  * @param {any[]} entries @param {any} status
  */
 function jobsOf(entries, status) {
-  /** @type {Map<string, {what: string, title: string, session: string|null, command: string|null}>} */
+  /** @type {Map<string, {what: string, title: string, session: string|null, command: string|null, since: number|null, n: number|null}>} */
   const jobs = new Map();
-  for (const j of status?.jobs ?? []) jobs.set(j.job, { what: j.what, title: j.title ?? '', session: j.session ?? null, command: j.command ?? null });
+  for (const j of status?.jobs ?? []) {
+    const since = j.started ? Date.parse(j.started) : null;
+    jobs.set(j.job, { what: j.what, title: j.title ?? '', session: j.session ?? null, command: j.command ?? null, since: Number.isFinite(since) ? since : null, n: null });
+  }
+  // 子代理是这个会话第几个派出去的（没起名字的写「子代理 N」，同右栏、子代理图，`lib/jobs.js` 的 `agentNumbers`）：只数任务表里的，
+  // 同右栏那几张卡数的一样；只在条目里见到的不知道是第几个（写「子代理」）
+  const nums = agentNumbers([...jobs].map(([job, j]) => ({ ...j, job })));
+  for (const [job, j] of jobs) j.n = nums.get(job) ?? null;
   for (const e of entries) {
-    if (e.kind === 'tool' && e.job && !jobs.has(e.job)) jobs.set(e.job, { what: e.name === 'subagent' ? 'agent' : 'command', title: e.title?.object ?? '', session: null, command: null });
+    if (e.kind === 'tool' && e.job && !jobs.has(e.job)) jobs.set(e.job, { what: e.name === 'subagent' ? 'agent' : 'command', title: e.title?.object ?? '', session: null, command: null, since: null, n: null });
   }
   return jobs;
 }
@@ -268,7 +276,7 @@ function markOpeners(items) {
  * 时间线的一段：照它的 `steps` 找出每一步（`thought`、`tool`），换成 `ui/steps.js` 画的那一种；收起那一行照核心给的。
  * @param {any} g @param {Map<string, any>} byId
  */
-function segmentOf(g, byId) {
+function segmentOf(g, byId, jobs = null) {
   const en = res.language?.summary === 'en';
   const parts = (en ? g.summary_en : g.summary) ?? g.summary ?? [];
   return {
@@ -276,13 +284,16 @@ function segmentOf(g, byId) {
     key: g.id,
     turn: g.turn ?? null,
     finished: !g.open,
-    steps: (g.steps ?? []).map((/** @type {string} */ id) => byId.get(id)).filter(Boolean).map(stepOf),
+    steps: (g.steps ?? []).map((/** @type {string} */ id) => byId.get(id)).filter(Boolean).map((/** @type {any} */ e) => stepOf(e, jobs)),
     summary: { failed: !!g.failed, spans: parts.map((/** @type {any} */ p) => ({ text: p.text, tone: p.tone ?? 'base' })) },
   };
 }
 
-/** 一步：思考、工具。 @param {any} e */
-export function stepOf(e) {
+/**
+ * 一步：思考、工具。`jobs` 给了的，派子代理那一步带上它是这个会话第几个派出去的子代理（`agentN`，没起名字的写「子代理 N」，同右栏）
+ * @param {any} e @param {Map<string, {n?: number|null}>|null} [jobs]
+ */
+export function stepOf(e, jobs = null) {
   const start = e.at ? Date.parse(e.at) : null;
   if (e.kind === 'thought') {
     const end = !e.open && start != null && e.took_ms != null ? start + e.took_ms : null;
@@ -328,6 +339,7 @@ export function stepOf(e) {
     progress: e.state === 'running' && typeof e.progress === 'string' && e.progress.trim() ? e.progress.trim() : null,
     // 读的是技能的 SKILL.md（视图条目的 `skill`，`{name, title}`）：那一行写「使用技能 · 显示名」
     skill: e.skill && typeof e.skill.name === 'string' ? { name: e.skill.name, title: typeof e.skill.title === 'string' && e.skill.title ? e.skill.title : e.skill.name } : null,
+    ...(e.name === 'subagent' && e.job && jobs?.get(e.job)?.n != null ? { agentN: jobs.get(e.job)?.n } : {}),
   };
 }
 
@@ -454,7 +466,11 @@ function withTurnUsage(note, e, manual) {
  */
 function jobNote(e, jobs) {
   const what = e.job_kind === 'agent' ? 'agent' : 'command';
-  const title = e.title ?? jobs.get(e.job)?.title ?? e.job;
+  const job = jobs.get(e.job);
+  // 子代理照共用的名字规则（没起名字的写「子代理 N」，同左栏、右栏；2026-12-07 网页验收）
+  const title = what === 'agent'
+    ? agentLabel({ title: realTitle(e.title, e.job, job?.session) || job?.title, job: String(e.job ?? ''), session: job?.session, n: job?.n })
+    : e.title ?? job?.title ?? e.job;
   const marks = res.layout.note_marks;
   const texts = res.text.notes[what];
   let tone = 'stopped';

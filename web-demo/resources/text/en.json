@@ -464,6 +464,7 @@
     "agent_speaker": "Subagent · {title}",
     "harness_speaker": "{name} · External agent",
     "agent_plain": "Subagent",
+    "agent_nth": "Subagent {n}",
     "external": "External",
     "external_speaker": "{name} ({id})",
     "external_manager": "{who} · Admin",

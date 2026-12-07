@@ -464,6 +464,7 @@
     "agent_speaker": "子代理 · {title}",
     "harness_speaker": "{name} · 外部 agent",
     "agent_plain": "子代理",
+    "agent_nth": "子代理 {n}",
     "external": "外部",
     "external_speaker": "{name}（{id}）",
     "external_manager": "{who} · 管理员",

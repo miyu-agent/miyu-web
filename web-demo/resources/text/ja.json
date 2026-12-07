@@ -464,6 +464,7 @@
     "agent_speaker": "サブエージェント · {title}",
     "harness_speaker": "{name} · 別のエージェント",
     "agent_plain": "サブエージェント",
+    "agent_nth": "サブエージェント {n}",
     "external": "外部",
     "external_speaker": "{name}（{id}）",
     "external_manager": "{who} · 管理者",

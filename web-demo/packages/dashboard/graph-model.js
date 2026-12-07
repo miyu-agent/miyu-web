@@ -2,7 +2,7 @@
 //! 子代理图的数（蓝图 `web.md`「仪表盘」第 4 条「子代理」）：从后台任务那棵树里挑出子代理、起名字、数、照这一块的大小摆。纯函数，
 //! 树状、卡里的排位置在 `graph-tree.js`，关系图的力仿真在 `graph-force.js`，画在 `graph.js`。
 
-import { compareJobs } from '../../src/lib/jobs.js';
+import { isPlaceholder, realTitle, sentFirst, agentNumbers } from '../../src/lib/jobs.js';
 
 /** 根（这个会话自己）的编号 */
 export const ROOT = '';
@@ -25,12 +25,13 @@ export const ROOT = '';
  * @returns {GNode[]}
  */
 export function agentForest(tree, stepOf) {
+  const nums = agentNumbers(tree ?? []);
   return (tree ?? []).filter((x) => x?.what === 'agent').map((x) => ({ x, since: typeof x.since === 'number' ? x.since : null, job: String(x.job ?? '') }))
     .sort(sentFirst)
-    .map(({ x, since, job }, i) => {
-      const title = isPlaceholder(x.title, job, x.session) ? '' : String(x.title).trim();
+    .map(({ x, since, job }) => {
+      const title = realTitle(x.title, job, x.session);
       return {
-        key: String(x.key), job, title, name: title ? clipName(title) : null, n: i + 1, session: x.session ?? null,
+        key: String(x.key), job, title, name: title ? clipName(title) : null, n: x.n ?? nums.get(job) ?? 0, session: x.session ?? null,
         status: statusOf(x), state: String(x.state ?? ''), attention: x.attention ?? null, fork: x.fork === true,
         since, duration: typeof x.duration === 'number' ? x.duration : null,
         tokens: typeof x.tokens === 'number' ? x.tokens : null,
@@ -40,26 +41,8 @@ export function agentForest(tree, stepOf) {
     });
 }
 
-/** 任务编号的写法（`j2`、`j2.1`；同 `lib/jobs.js`），场所的并行支线的编号是会话编号 */
-const JOB_ID = /^j\d+(\.\d+)*$/;
-
-/** 先派的在前：两个都是任务编号的照编号，不然照开始的时刻（没有时刻的排后面） @param {{since: number|null, job: string}} a @param {typeof a} b */
-function sentFirst(a, b) {
-  if (JOB_ID.test(a.job) && JOB_ID.test(b.job)) return compareJobs(a.job, b.job);
-  return (a.since ?? Infinity) - (b.since ?? Infinity) || 0;
-}
-
-/**
- * 标题算不算没起名字：空的、就是任务编号（`j3`）、就是会话编号（`01a2477c-5ca7-…`，场所的支线没有标题时任务表里只有它）。
- * 2026-12-07 主人看 20 个子代理的图：有的名字是会话编号「01a24…」。
- * @param {any} title @param {string} job @param {any} session
- */
-export function isPlaceholder(title, job, session) {
-  const s = typeof title === 'string' ? title.trim() : '';
-  if (!s || s === job || s === session || JOB_ID.test(s)) return true;
-  // 整个的、截过的（`01a2477c-5ca7…`）、不带横线的一长串十六进制
-  return /^[0-9a-f]{8}(-[0-9a-f]{1,12})+…?$/i.test(s) || /^[0-9a-f]{8}…$/i.test(s) || /^[0-9a-f]{24,}$/i.test(s);
-}
+// 没起名字的认法、派出去的先后、「子代理 N」的 N 挪到 `lib/jobs.js`（左栏、后台任务卡、正文的回报那一行都照它，2026-12-07）
+export { isPlaceholder };
 
 /** 图上的名字最多多宽：中日文一个字算 2、英文一个字母算 1，约 16 个汉字（2026-12-07 主人：有的名字是一整句话） */
 export const NAME_WIDTH = 32;

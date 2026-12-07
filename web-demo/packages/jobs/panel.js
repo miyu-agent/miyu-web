@@ -14,6 +14,7 @@ import { clock, seconds } from '../../src/lib/format.js';
 import { sections } from './sections.js';
 import { Preview } from './preview.js';
 import { nestedTail, nestedSig } from '../../src/lib/nested.js';
+import { agentName } from '../../src/lib/jobs.js';
 
 /**
  * @typedef {import('./sections.js').Node} Node 一个任务：谁派的（`owner`，停它时照它），它是子代理的，下面挂着它的会话派的
@@ -140,7 +141,7 @@ export class JobsPanel {
   draw() {
     const t = this.t;
     const s = sections(this.tasks);
-    const sig = JSON.stringify([s.live, s.done].map((part) => part.map((l) => [keyOf(l.task), l.task.state, l.task.title, l.depth, l.spawned, l.last, l.guides, l.kids, l.orphan, nestedSig(l.task.nested)])).concat([[...this.stopping]]));
+    const sig = JSON.stringify([s.live, s.done].map((part) => part.map((l) => [keyOf(l.task), l.task.state, l.task.title, l.task.n, l.depth, l.spawned, l.last, l.guides, l.kids, l.orphan, nestedSig(l.task.nested)])).concat([[...this.stopping]]));
     const running = s.live.filter((l) => l.task.state === 'running').length;
     const paused = s.live.length - running;
     const counts = [running && t('counts.running', { count: running }), paused && t('counts.paused', { count: paused }), s.counts.done && t('counts.done', { count: s.counts.done })];
@@ -196,6 +197,7 @@ export class JobsPanel {
     const t = this.t;
     const task = line.task;
     const agent = task.what === 'agent';
+    const name = agent ? agentName(task, (n) => t('agent_nth', { n: n ?? '' }).trim()) : task.title;
     const key = keyOf(task);
     const tail = agent ? null : nestedTail(task.nested);
     this.previews.get(key)?.syncNested(task.nested);
@@ -223,7 +225,8 @@ export class JobsPanel {
     },
     treeLines(line),
     h('span.jobs-mark', icon(agent ? (task.fork ? 'git-fork' : 'bot') : 'square-terminal')),
-    h('span.jobs-text', h('span.jobs-title', { title: task.title }, task.title), h('span.jobs-id', task.job),
+    // 子代理照共用的名字规则：没起名字的写「子代理 N」（同右栏、子代理图、左栏，2026-12-07 网页验收）
+    h('span.jobs-text', h('span.jobs-title', { title: name }, name), h('span.jobs-id', task.job),
       line.spawned ? h('span.jobs-spawned', t('spawned', { count: line.spawned })) : null,
       // 脚本最近调的那个工具（`#12 翻记忆`，核心 M-5 上）
       tail ? h(`span.jobs-nested${tail.tone ? `.is-${tail.tone}` : ''}`, tail.text) : null),

@@ -34,7 +34,8 @@ import { itemsOf, levelOf } from '../model/entries.js';
 import { statusRows } from '../model/status.js';
 import { compactingOf, lastTurn, turnEnded, untouchedTurnOf } from '../model/view-state.js';
 import { copy } from '../markdown/build.js';
-import { childrenFromStatus, runningDeepStatus } from '../lib/jobs.js';
+import { childrenFromStatus, runningDeepStatus, realTitle } from '../lib/jobs.js';
+import { agentLabel } from '../model/notes.js';
 import { SessionsPage } from './sessions-page.js';
 import { listFiles } from '../core/files.js';
 import { footerOf, footerLabel, modelLogo, effortLevels, effortLabel, effortOf, effortChange, defaultModelChange } from '../model/model-menu.js';
@@ -1174,7 +1175,11 @@ export class App {
    */
   kids(id) {
     const own = this.store.sessions.get(id);
-    return childrenFromStatus(own?.view.status?.jobs).map((k) => ({ ...k, title: this.store.index.get(k.session)?.title ?? k.title, waiting: this.store.summary(k.session).waiting }));
+    // 没起名字的写「子代理 N」（共用的名字规则，同右栏、子代理图；2026-12-07 网页验收：原来左栏那一行是空白，只有图标）
+    return childrenFromStatus(own?.view.status?.jobs).map((k) => ({
+      ...k, title: agentLabel({ ...k, title: realTitle(this.store.index.get(k.session)?.title, k.job, k.session) || k.title }),
+      waiting: this.store.summary(k.session).waiting,
+    }));
   }
 
   /**
