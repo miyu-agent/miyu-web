@@ -288,7 +288,7 @@ export class Drawer {
       ? h('div.asking-previews', q.options.map((o, i) => h(`pre.asking-preview${i === d.cursor[d.tab] ? '.is-shown' : ''}`, o.preview ?? '')))
       : null;
     return [
-      // 不再标「高危命令」（核心 SEC-8，2026-12-01 主人：毁灭性的命令核心直接拒，不再弹确认，别的不拦）
+      // 不再标「高危命令」（核心 SEC-8，2026-12-01 主人：不再弹高危命令确认；核心 HZ-3，2026-12-08 主人：高危命令也不再直接拒，照会话权限走）
       h('div.asking-question', head ? head.title : q.question,
         this.timerEl = d.kind === 'approve' && countdown(d.body?.expires_at, Date.now()) != null ? h('span.asking-timer') : null),
       head?.guard ? h('div.asking-guard', head.guard) : null,
