@@ -68,10 +68,11 @@ test('第 9 条：设置页各页空着、读着的那一句一律居中（同�
   assert.match(block(read('packages/settings/style.css'), '.set-empty'), /text-align: center/);
 });
 
-test('第 10 条：有悬停时卡片头的「放大看」没露不占地方', () => {
+// 第 10 条（「放大看」没露不占地方）2026-12-07 撤了：悬停时它挤进来把「全部停止」往左推，误点全停了子代理。现在它一直占着最右边那一格、
+// 没悬停时淡着，守在 `dashboard-head.test.js`
+test('第 10 条（2026-12-07 改）：卡片头的「放大看」不再悬停才长出来', () => {
   const css = read('packages/dashboard/style.css');
-  const hover = css.slice(css.indexOf('@media (hover: hover)'));
-  assert.match(hover, /\.dash-zoom \{ width: 0; overflow: hidden;/);
+  assert.doesNotMatch(css, /\.dash-zoom \{ width: 0; overflow: hidden;/);
 });
 
 test('第 11 条：手指点的，小控件点得到的地方往外扩（看着的大小不变）', () => {

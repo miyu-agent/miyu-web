@@ -42,7 +42,7 @@
 .dash-head.is-sticky { position: sticky; z-index: 1; top: 0; background: var(--surface-1); }
 .dash-title { flex: none; font-size: calc(13px * var(--text-scale)); font-weight: 600; white-space: nowrap; }
 .dash-count { color: var(--text-faint); font-size: calc(12px * var(--text-scale)); white-space: nowrap; }
-/* 头一行挤的时候（窄栏、行数大，悬停时右边再长出「放大看」）暗字计数先收成「2 个…」，右边的 +n −m、按钮不被挤出卡片
+/* 头一行挤的时候（窄栏、行数大，右边还占着「放大看」那一格）暗字计数先收成「2 个…」，右边的 +n −m、按钮不被挤出卡片
    （2026-11-30 主人：文件修改悬停的放大看被挤出去一半） */
 .dash-count { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .dash-head > .dash-lines { flex: none; white-space: nowrap; }
@@ -219,15 +219,13 @@ body.is-dragging-card, body.is-dragging-card * { cursor: grabbing !important; us
 .dash-chevron .icon { width: calc(12px * var(--space)); height: calc(12px * var(--space)); }
 .dash-head:hover .dash-chevron, .dash-title:focus-visible + .dash-chevron, .dash-card.is-folded .dash-chevron { opacity: 1; }
 .dash-card.is-folded .dash-chevron { transform: rotate(-90deg); }
-.dash-zoom { flex: none; margin-left: auto; opacity: 0; transition: opacity calc(120ms * var(--motion-scale)) ease; }
+/* 「放大看」一直占着这一行最右边那一格，没悬停时淡着，悬停这一行才变实；收着的卡藏起来但照样占着那一格。悬停前后这一行别的按钮
+   都不挪（2026-12-07 网页验收：原来没悬停时它不占地方，鼠标一移上来它从右边长出来、把「全部停止」往左挤，从别处直接移到右上角
+   马上点、触屏直接点，点到的是「全部停止」，26 个子代理不用确认全停了；这一条取代 2026-11-14 UI review 第 10 条「没露不占地方」）。
+   悬停只改透明度、颜色、底色，不改宽、边距、显示与否 */
+.dash-zoom { flex: none; margin-left: auto; opacity: 0.45; transition: opacity calc(120ms * var(--motion-scale)) ease; }
 .dash-head:hover .dash-zoom, .dash-zoom:focus-visible { opacity: 1; }
-.dash-card.is-folded .dash-zoom { display: none; }
-/* 有悬停的：没露的时候不占地方，卡片头最右边的东西（展示文件的搜索、文件修改的 +N -N）贴着右边；悬停时它从右边长出来
-   （2026-11-14 UI review 第 10 条：原来透明的它照样占一格，搜索图标停在卡片中间） */
-@media (hover: hover) {
-  .dash-zoom { width: 0; overflow: hidden; transition: opacity calc(120ms * var(--motion-scale)) ease, width calc(120ms * var(--motion-scale)) ease; }
-  .dash-head:hover .dash-zoom, .dash-zoom:focus-visible { width: calc(32px * var(--space)); }
-}
+.dash-card.is-folded .dash-zoom { visibility: hidden; }
 /* 收着的卡不占最矮的那几行 */
 .dash-slot.is-on.is-folded { flex-shrink: 0; min-height: 0; }
 /* 放大看那一页（蓝图「仪表盘」第 4 条「放大看」）：文件修改左边一列 260px（同卡片的一行，能收起：外面那一层 `.artifact-split` 在 styles/artifacts.css），右边选中的那一个；两边各自滚 */

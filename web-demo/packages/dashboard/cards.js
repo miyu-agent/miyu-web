@@ -168,7 +168,8 @@ export class Cards {
       },
       maxRows: () => d.rows,
       // 标题字能点（2026-11-03 项目主人，W-1070：原来点了放大看，改成收起、展开这张卡）：悬停露箭头、指针变手，回车、空格也行；
-      // 放大看（蓝图「仪表盘」第 4 条）挪到这一行最右边一个悬停才露的按钮
+      // 放大看（蓝图「仪表盘」第 4 条）挪到这一行最右边一个按钮：一直占着最右边那一格（没悬停时淡着），`head` 交来的按钮（全部停止、
+      // 搜索）都排在它左边，悬停前后谁都不挪（2026-12-07 网页验收：原来悬停时它才挤进来，把「全部停止」往左挤，误点全停了）
       link: (open) => {
         d.card.fold();
         big = h('button.icon-button.dash-zoom', { type: 'button', title: this.text('big'), 'aria-label': this.text('big'), onclick: () => open() }, icon('maximize-2'));
