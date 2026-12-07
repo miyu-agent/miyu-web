@@ -357,10 +357,7 @@ const RUNS = {
   },
   // 会话列表（蓝图「会话列表」）：输入框上面的浮层，`/sessions 词` 带着搜；全部会话那一页从左栏「查看全部」进
   sessions: (app, spec, words) => app.composer.openSessions(words ?? ''),
-  new: (app) => {
-    app.open(null);
-    app.composer.focus();
-  },
+  new: (app) => app.newSession(),
   copy: copyReply,
   // 上下文明细（蓝图「上下文明细、累计按用途」第 1 条）：开框下面上下文那一格的浮窗。带数值的（`128000`、`128k`、`1m`、`off`）设这个
   // 会话的上下文上限（核心 CTX-2 的命令 `context`，设计 68，W-1129）：原样交核心，回执照核心那一句

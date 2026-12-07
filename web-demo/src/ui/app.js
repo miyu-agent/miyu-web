@@ -49,7 +49,7 @@ import { restBefore } from '../model/pace.js';
 import { Desks } from '../model/desk.js';
 import { openExport } from './export-dialog.js';
 import { StoppedCard } from './stopped-card.js';
-import { followVisible, onSwipe } from '../lib/touch.js';
+import { followVisible, onSwipe, focusOnOpen } from '../lib/touch.js';
 import { playVoice } from './voice.js';
 
 /** 有会话在回答时，正文以外顺带跟着变的最多多久画一次（毫秒，`coolDue`）：一秒五次，看着连续，省下大半的重画 */
@@ -125,7 +125,7 @@ export class App {
     /** 换级别的命令发出去了还没回应：这时候再点不算。 */
     this.switching = false;
     this.sidebar = new Sidebar({
-      newSession: () => this.open(null),
+      newSession: () => this.newSession(),
       open: (id) => this.open(id),
       // 左上角的头像：打开这个会话的人格的编辑页（软件包 setup 听这个事件，2026-10-10 项目主人）
       identity: () => this.ctx.emit('persona.open'),
@@ -438,7 +438,7 @@ export class App {
         return used > 0 ? { used, window: window || null } : null;
       },
       open: (id) => this.open(id, true),
-      newSession: () => this.open(null),
+      newSession: () => this.newSession(),
       newIn: (id) => this.newIn(id),
       editProject: (id) => this.sidebar.on.editProject(id),
       projects: () => ({ supported: this.store.projects.supported, list: this.store.projects.list }),
@@ -642,8 +642,17 @@ export class App {
    */
   newIn(id) {
     const p = this.store.projects.get(id);
-    this.open(null);
+    this.newSession();
     if (p) this.setDraft(draftOf(p));
+  }
+
+  /**
+   * 人点「新建会话」（左栏、全部会话那一页、项目里新建、只能看的会话那一句的按钮、`/new`）：开一个新会话，光标放进输入框，接着就能打字
+   * （2026-12-07 网页验收：原来焦点停在点的那个按钮上，要再点一下框）。手机上不放（`focusOnOpen`：一放就弹输入法盖住半屏，W-1208）。
+   */
+  newSession() {
+    this.open(null);
+    focusOnOpen(this.composer, { preventScroll: true });
   }
 
   /**
@@ -1505,7 +1514,7 @@ export class App {
     const sealed = watching ? t('venue_readonly') : archived ? t('archived_readonly')
       : broken ? broken.message || t('session_read_only', { line: broken.line ?? '?' })
         : away ? away.message || t('session_unavailable') : null;
-    this.composer.seal(sealed, broken && !archived ? { label: t('new_session'), run: () => this.open(null) } : null);
+    this.composer.seal(sealed, broken && !archived ? { label: t('new_session'), run: () => this.newSession() } : null);
     this.chat.setReadonly(archived || watching || !!broken);
     this.chat.setCompacting(s ? compactingOf(s.view.list, s.view.status) : null, this.current);
     // 先照空不空摆好输入框（居中时对话区没有高度），再画对话：不然第一句话照 0 高算停在哪，被顶到视口上面

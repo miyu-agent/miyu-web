@@ -236,7 +236,8 @@ export class Composer {
     document.addEventListener('selectionchange', () => { if (document.activeElement === this.input) this.syncMention(); });
   }
 
-  focus() { this.input.focus(); }
+  /** 光标放进框里 @param {FocusOptions} [opts] */
+  focus(opts) { this.input.focus(opts); }
 
   /** 挂载位 `composer.plus` 挂的变了（整页推进来）：`+` 照新的露、开着的菜单重画。 @param {any[]} list */
   setPlus(list) {
