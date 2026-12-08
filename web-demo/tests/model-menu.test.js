@@ -5,7 +5,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { loadRes } from './support.js';
-import { menuOf, filterRows, footerOf, footerLabel, effortLevels, effortRows, effortLabel, effortOf, effortChange, defaultModelChange } from '../src/model/model-menu.js';
+import { menuOf, filterRows, footerOf, footerLabel, effortLevels, effortRows, effortLabel, effortOf, effortChange, defaultModelChange, subSide } from '../src/model/model-menu.js';
 
 loadRes();
 
@@ -171,5 +171,11 @@ test('固定池的显示名三语同终端：旗舰池、日常池、轻量池�
 test('模型池拿空了（核心 8-23 的 usable 是假）：暗着选不了，悬停写原因，下面一行空着（轮流用的只写那一句）', () => {
   const { pools } = menuOf({ ...LIST, pools: [{ name: 'gone', strategy: 'pin', models: [], usable: false }, { name: 'spin', strategy: 'rotate', models: [], usable: false }] }, null);
   assert.deepEqual(pools.map((r) => [r.ref, r.desc, r.usable, r.why]), [['@gone', '', false, '池中没有可用模型'], ['@spin', '轮流使用', false, '池中没有可用模型']]);
+});
+
+test('思考程度子菜单展开方向：右边够宽向右，右边不够向左，两边都不够（手机窄屏）叠在主菜单内部', () => {
+  assert.equal(subSide({ left: 100, right: 400 }, 150, 1280), 'right');
+  assert.equal(subSide({ left: 900, right: 1200 }, 150, 1280), 'left');
+  assert.equal(subSide({ left: 110, right: 380 }, 150, 390), 'over');
 });
 

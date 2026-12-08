@@ -3742,6 +3742,12 @@
       ".model-menu-value"
     ]
   },
+  "model.menu-sub": {
+    "zh": "换模型的菜单：思考程度子菜单",
+    "select": [
+      ".model-menu-sub"
+    ]
+  },
   "model.menu-tab": {
     "zh": "换模型的菜单：菜单标签页",
     "select": [

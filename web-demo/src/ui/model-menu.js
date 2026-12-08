@@ -9,7 +9,7 @@ import { h, icon, replace, scaleOf } from './dom.js';
 import { placeAbove } from './pop-place.js';
 import { show, hide, span, cubicBezier, parseBezier, snapToPixels } from '../lib/motion.js';
 import { res, t } from '../util/res.js';
-import { menuOf, filterRows, effortRows, effortLabel } from '../model/model-menu.js';
+import { menuOf, filterRows, effortRows, effortLabel, subSide } from '../model/model-menu.js';
 import { logoEl } from '../lib/logo.js';
 import { focusOnOpen } from '../lib/touch.js';
 
@@ -37,8 +37,11 @@ export class ModelMenu {
     this.effortRow = h('div.model-menu-row.is-item', {
       role: 'menuitem', 'aria-haspopup': 'menu',
       onmousedown: (/** @type {MouseEvent} */ e) => e.preventDefault(),
-      onmousemove: () => this.hoverEffort(),
-      onclick: () => this.openSub(true),
+      onpointermove: (/** @type {PointerEvent} */ e) => { if (e.pointerType === 'mouse') this.hoverEffort(); },
+      onclick: () => {
+        if (this.subOpen && this.sub.classList.contains('is-over')) this.closeSub(false);
+        else this.openSub(true);
+      },
     }, h('span.model-menu-title', t('model_menu.effort.title')), this.effortValue, icon('chevron-right'));
     this.effortEl = h('div.model-menu-effort', { hidden: true }, h('div.model-menu-line'), this.effortRow);
     this.sub = h('div.model-menu.model-menu-sub', { hidden: true, role: 'menu' });
@@ -82,6 +85,7 @@ export class ModelMenu {
     this.onDown = (/** @type {PointerEvent} */ e) => {
       const target = /** @type {Node} */ (e.target);
       if (!this.el.contains(target) && !this.anchor?.contains(target)) this.close();
+      else if (this.subOpen && !this.sub.contains(target) && !this.effortRow.contains(target)) this.closeSub(false);
     };
     /** 鼠标移走自动收起（蓝图「换模型的菜单」第 3 条）：进过菜单或那一截以后，离开这两处一会儿收起，回来的不收 */
     this.leaveTimer = 0;
@@ -275,7 +279,8 @@ export class ModelMenu {
     const el = h(`div.model-menu-row${row.usable ? '' : '.is-off'}`, {
       role: 'menuitem', 'aria-disabled': String(!row.usable), title: row.why || null,
       onmousedown: (/** @type {MouseEvent} */ e) => e.preventDefault(),
-      onmousemove: () => {
+      onpointermove: (/** @type {PointerEvent} */ e) => {
+        if (e.pointerType !== 'mouse') return;
         const i = this.rows.findIndex((r) => r.row === row);
         if (i >= 0 && i !== this.at) this.mark(i, false);
       },
@@ -365,7 +370,7 @@ export class ModelMenu {
     this.hoverTimer = window.setTimeout(() => this.openSub(false), res.layout.model_menu_hover_ms);
   }
 
-  /** 展开思考强度的子菜单：贴着右沿，下沿和那一行对齐（往上长）；`select` 是键盘、点开的：选中现在那一档。 */
+  /** 展开思考强度的子菜单：右边放得下贴右沿，放不下翻左边，两边都放不下（手机等窄屏）叠在主菜单内部、贴思考程度行上方；`select` 是键盘、点开的：选中现在那一档。 */
   openSub(select) {
     clearTimeout(this.hoverTimer);
     if (this.effortEl.hidden) return;
@@ -375,9 +380,17 @@ export class ModelMenu {
       // 下沿和那一行对齐：照屏幕上的位置算，换回菜单自己的 CSS 像素（那一行在一页里，`offsetTop` 不是照菜单量的）
       const scale = scaleOf(this.el);
       const border = Number.parseFloat(getComputedStyle(this.el).borderBottomWidth) || 0;
-      const gap = (this.el.getBoundingClientRect().bottom - this.effortRow.getBoundingClientRect().bottom) / scale - border;
-      this.sub.style.bottom = `${gap}px`;
+      const menuBox = this.el.getBoundingClientRect();
+      const rowBox = this.effortRow.getBoundingClientRect();
+      this.sub.classList.remove('is-left', 'is-over');
       show(this.sub);
+      const side = subSide(menuBox, this.sub.offsetWidth * scale, window.innerWidth);
+      this.sub.classList.toggle('is-left', side === 'left');
+      this.sub.classList.toggle('is-over', side === 'over');
+      const bottom = side === 'over'
+        ? (menuBox.bottom - rowBox.top) / scale - border + 4
+        : (menuBox.bottom - rowBox.bottom) / scale - border;
+      this.sub.style.bottom = `${bottom}px`;
       this.effortRow.classList.add('is-selected');
     }
     if (select) {
@@ -392,7 +405,11 @@ export class ModelMenu {
       const el = h('div.model-menu-row', {
         role: 'menuitemradio',
         onmousedown: (/** @type {MouseEvent} */ e) => e.preventDefault(),
-        onmousemove: () => { this.inSub = true; this.markSub(this.subRows.findIndex((x) => x.el === el)); },
+        onpointermove: (/** @type {PointerEvent} */ e) => {
+          if (e.pointerType !== 'mouse') return;
+          this.inSub = true;
+          this.markSub(this.subRows.findIndex((x) => x.el === el));
+        },
         onclick: () => this.chooseEffort(r.level),
       }, h('span.model-menu-text', h('span.model-menu-title', r.title)), icon('check'));
       el.classList.toggle('is-current', r.current);

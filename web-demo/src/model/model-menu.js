@@ -189,3 +189,18 @@ export function effortRows(levels, current) {
   const rest = levels.filter((lv) => !order.includes(lv));
   return [...known, ...rest].map((level) => ({ level, title: effortLabel(level), current: level === current }));
 }
+
+/**
+ * 思考程度子菜单贴在哪一边展开：先看主菜单右边够不够宽；不够再看左边；两边都不够（手机等窄屏）叠在主菜单内部、贴在思考程度行上方。
+ * @param {{left: number, right: number}} menu 主菜单在视口里的左右边（px）
+ * @param {number} subWidth 子菜单宽（px）
+ * @param {number} viewport 视口宽（px）
+ * @param {number} [gap] 子菜单与主菜单的间距（px）
+ * @param {number} [margin] 离视口边缘至少留多少（px）
+ * @returns {'right'|'left'|'over'}
+ */
+export function subSide(menu, subWidth, viewport, gap = 4, margin = 8) {
+  if (viewport - menu.right - gap >= subWidth + margin) return 'right';
+  if (menu.left - gap >= subWidth + margin) return 'left';
+  return 'over';
+}
