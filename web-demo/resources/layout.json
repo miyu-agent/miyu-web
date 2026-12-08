@@ -85,7 +85,6 @@
     "lines": "○"
   },
   "report_tail_lines": 200,
-  "shell_rows": 12,
   "sidebar_rows": 20,
   "reconnect_ms": [
     1000,

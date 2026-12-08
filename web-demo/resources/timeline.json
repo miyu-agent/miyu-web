@@ -30,7 +30,6 @@
     "jobs": "list-checks",
     "sessions": "message-circle",
     "ask_user": "circle-help",
-    "todowrite": "list-todo",
     "session_usage": "gauge",
     "load_tools": "download",
     "remember": "brain",

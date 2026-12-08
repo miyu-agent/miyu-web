@@ -14,7 +14,6 @@ import { richHooks } from './rich.js';
 import { Follow } from './follow.js';
 import { Deferred } from './defer.js';
 import { userNode, endNode } from './said.js';
-import { shellNode, stopShell } from './shell.js';
 import { noteNode } from './notes.js';
 import { overheardNode } from './overheard.js';
 import { CompactingRow } from './compacting.js';
@@ -239,15 +238,11 @@ export class Chat {
   redraw() {
     if (!this.last) return;
     const top = this.el.scrollTop;
-    // 还是这个会话：跑着的命令不先停，重画出来的新节点接过原来那一路读（`shell.js`），画完再停没被接走的。原来先全停，页面载入时
-    // 软件包一个个挂上来、每挂一个重画一遍，同一条命令开头同时发出好几份读最后几行（2026-12-07 实测）
-    const old = [...this.blocks.values()].map((rec) => rec.node);
     this.blocks.clear();
     this.list.replaceChildren(this.compacting.el, this.tail);
     this.markdown = { say: this.say, hooks: richHooks(this.where, this.say, this.ext) };
     this.settled = false;
     this.render(this.last);
-    for (const node of old) stopShell(node);
     this.el.scrollTop = top;
   }
 
@@ -342,7 +337,6 @@ export class Chat {
     }
     for (const [key, rec] of this.blocks) {
       if (keep.has(key)) continue;
-      stopShell(rec.node);
       rec.node.remove();
       this.blocks.delete(key);
     }
@@ -365,9 +359,7 @@ export class Chat {
     this.settled = true;
   }
 
-  /** 记着的块全扔掉（换会话）：跑着的命令不再读输出（`shell.js`）。整个重画不走这里，见 `redraw`。 */
   dropBlocks() {
-    for (const rec of this.blocks.values()) stopShell(rec.node);
     this.blocks.clear();
   }
 
@@ -384,16 +376,12 @@ export class Chat {
     const sig = block.kind === 'her' ? `her${block.cont ? '+' : ''}|${look ? `${look.name}|${look.avatar ?? ''}` : '-'}` : `${line && bare ? 'bare|' : ''}${JSON.stringify(block.item)}`;
     let rec = this.blocks.get(block.key);
     if (!rec || rec.sig !== sig) {
-      // 你用 `!` 跑的命令（`shell.js`）：同你的话的位置和气泡，里面是命令、输出、跑完那一行。`media` 只有你的话那一支算（别的块
-      // 没有 `item`，原来挪到外面算，AI 的回答那一块读 `item.speaker` 抛错，整段正文停在第一条）
       const media = () => ({ session: this.where.session, lightbox: this.ext.lightbox, mine: this.mine(block.item), titleOf: this.ext.titleOf, skills: this.ext.skills?.() });
       const node = block.kind === 'user'
-        ? (block.item.shell ? shellNode(block.item, this.on, media()) : userNode(block.item, this.on, media()))
+        ? userNode(block.item, this.on, media())
         : block.kind === 'note' ? (block.item.slot ? slotNode(block.item, this) : noteNode(block.item, this.where, this.markdown))
           : block.kind === 'overheard' ? this.overheard(block.item) : herNode(!!block.cont, look);
       if (line) node.classList.toggle('is-bare', bare);
-      // 换掉的那一条要是跑着的命令（跑完了、变了样）：不再读它的输出
-      if (rec) stopShell(rec.node);
       rec?.node.replaceWith(node);
       // 记下这是哪一块：钉在它后面的照它找（`anchor`）
       node.dataset.block = block.key;

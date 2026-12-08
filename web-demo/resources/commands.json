@@ -5,7 +5,6 @@
   ],
   "opens_session_note": "空会话里打这几个核心命令、后面带着字的：先照说第一句话一样开会话，再交核心（2026-10-27 项目主人定 /loop <话>：交了话就是要她开始干活）。别的核心命令空会话里照旧提示需要先开始会话。",
   "empty_none": [
-    "todo",
     "loop"
   ],
   "empty_none_note": "空会话里照核心「没有」的那一句说的核心命令（2026-10-17）：还没有会话就还没有那样东西。/todo 不带字的、/todo clear 都是；/loop off 是 /loop 的固定写法（2026-10-27）。说的话在界面字的 commands.empty_fixed.<名字>，照抄核心资源（commands/todo-none、commands/loop-none），测试对着查。",

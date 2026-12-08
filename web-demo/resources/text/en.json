@@ -335,7 +335,6 @@
       "loop": "Type what to say on each loop"
     },
     "empty_fixed": {
-      "todo": "No todos.",
       "loop": "This session has no loop."
     }
   },
@@ -407,10 +406,8 @@
   },
   "plus": {
     "tip": "More",
-    "shell": "Run command",
     "commands": "Commands"
   },
-  "shell": {"placeholder": "Type a command to run", "enter": "Enter runs the command", "no_attachments": "Commands can't carry attachments", "running": "Running", "exited": "Exit {code} · {elapsed}", "signal": "Signal {signal} · {elapsed}", "timed_out": "Timed out", "interrupted": "Interrupted", "aborted": "Core restarted before it finished", "omitted": "{count} line(s) omitted"},
   "esc_interrupt_hint": "Press Esc again to interrupt",
   "archived_readonly": "This is an archive. You can read it but not continue it",
   "venue_readonly": "A chat on a messaging platform. You can only read it",

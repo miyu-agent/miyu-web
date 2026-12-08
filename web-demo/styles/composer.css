@@ -190,9 +190,6 @@
 .composer-stash[hidden] { display: none; }
 .composer-stash:hover, .composer-stash:focus-visible { outline: none; background: color-mix(in srgb, var(--text) 7%, transparent); color: var(--text); }
 .composer-stash .icon { width: calc(16px * var(--space)); height: calc(16px * var(--space)); }
-/* 框里头一个字是 `!`（跑命令，`ui/composer-shell.js`）：下面一排左边一行强调色小字，写回车是跑命令；不描边、不铺底 */
-.composer-shell { min-width: 0; overflow: hidden; color: var(--accent); font-size: calc(12px * var(--text-scale)); text-overflow: ellipsis; white-space: nowrap; animation: fade-in var(--motion-in) var(--ease-out); }
-.composer-shell[hidden] { display: none; }
 
 /* 框里的模型按钮（ui/model-button.js，2026-12-07 主人：「模型有 logo，有模型名，设置了 effort 的话有 effort」）：同框里的图标按钮
    （透明底、悬停深一档、开着菜单再深一档，不描边），图标、名字、暗字的档位、小箭头；放不下的只截名字，图标、档位、箭头不缩 */

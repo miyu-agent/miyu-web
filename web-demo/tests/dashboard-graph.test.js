@@ -135,7 +135,7 @@ test('滚轮缩放：指针底下那一点不动；实际倍数夹在 0.3～2.5 
 
 test('出厂的卡片先后：子代理排在后台任务后面；三种语言都有这张卡的字', () => {
   const m = JSON.parse(readFileSync(new URL('../packages/dashboard/manifest.json', import.meta.url), 'utf8'));
-  assert.deepEqual(m.settings.cards.default, ['todo', 'tasks', 'agents', 'files', 'shown']);
+  assert.deepEqual(m.settings.cards.default, ['tasks', 'agents', 'files', 'shown']);
   const keys = (/** @type {any} */ o) => Object.keys(o).sort();
   for (const lang of ['zh', 'en', 'ja']) {
     assert.ok(m.text[lang].agents, lang);

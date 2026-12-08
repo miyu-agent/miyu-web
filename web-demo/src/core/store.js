@@ -347,8 +347,7 @@ export class Store {
     /** 这一下之前就在等的（照工具调用的编号）：新冒出来的才算她在问、要人确认 */
     const waited = new Set((log.status?.waiting ?? []).map((/** @type {any} */ w) => w.call));
     const wasPreparing = !!log.status?.preparing;
-    // 退回的是用 `!` 跑的命令（条目带 `shell`）：放回框里时前面补上 `!`，回车照旧是跑命令，不当话发
-    if (method === 'view.update' && p.entry?.withdrawn && !log.list.find((e) => e.id === p.entry.id)?.withdrawn) this.withdrawn(s.id, p.entry.shell ? `!${p.entry.text ?? ''}` : p.entry.text ?? '');
+    if (method === 'view.update' && p.entry?.withdrawn && !log.list.find((e) => e.id === p.entry.id)?.withdrawn) this.withdrawn(s.id, p.entry.text ?? '');
     // 新来的语音（手里没有的 `view.add`）：读进来、重新订阅换上的老条目不走这里，不会再放一遍
     const fresh = method === 'view.add' && p.entry?.kind === 'voice' && log.at(p.entry.id) < 0;
     log.apply(method, p);

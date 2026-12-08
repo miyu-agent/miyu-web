@@ -11,11 +11,11 @@ import { jobDuration } from '../../src/lib/format.js';
 import { agentName } from '../../src/lib/jobs.js';
 import { Split } from '../../src/lib/split.js';
 import { fileFilter } from '../../src/lib/fuzzy.js';
-import { rowsOf, counts, stoppable, agentsOnly, todoView, splitPath, diffRows } from './model.js';
+import { rowsOf, counts, stoppable, agentsOnly, splitPath, diffRows } from './model.js';
 import { AgentsCard } from './agents-card.js';
 
-/** 四张卡的外壳上加的类（样式、脚本照它认哪一张） */
-const CARD_CLASS = { todo: 'dash-todo', tasks: 'dash-tasks', agents: 'dash-agents', files: 'dash-files', shown: 'dash-shown-card' };
+/** 卡的外壳上加的类（样式、脚本照它认哪一张） */
+const CARD_CLASS = { tasks: 'dash-tasks', agents: 'dash-agents', files: 'dash-files', shown: 'dash-shown-card' };
 /**
  * 全部停止最多等多久就放开按钮（ms）：一下子发上百个 `job.stop` 时核心有一部分一直不回（2026-10-24 压力测试量到：103 个只回了 1 个、
  * 99 个回了 33 个），不放开的话按钮一直灰着「停止中」、再也点不了
@@ -72,18 +72,15 @@ export class Dashboard {
     this.doneOpen = false;
     this.filesOpen = false;
     this.shownOpen = false;
-    /** 待办：放不下的展开了、做完的列出来了 */
-    this.todoOpen = false;
-    this.todoDoneOpen = false;
     /** 点过停止、还没等到回报的；点了「全部停止」还没全停完 */
     this.stopping = new Set();
     this.stoppingAll = false;
     /** 子代理卡点了「全部停止」还没全停完（和后台任务卡的分开记） */
     this.stoppingAgents = false;
     /** @type {Data} */
-    this.data = { todos: [], tree: [], files: [], current: null, shown: [], panel: 0 };
-    this.sigs = { todo: '', tasks: '', files: '', shown: '' };
-    /** 挂载位交来的几张卡（关掉了的没有） @type {{todo?: Card, tasks?: Card, files?: Card, shown?: Card}} */
+    this.data = { tree: [], files: [], current: null, shown: [], panel: 0 };
+    this.sigs = { tasks: '', files: '', shown: '' };
+    /** 挂载位交来的几张卡（关掉了的没有） @type {{tasks?: Card, files?: Card, shown?: Card}} */
     this.cards = {};
     /** 子代理那张卡（图，`agents-card.js`）：点一个子代理同后台任务卡，主区进那个会话 */
     this.agents = new AgentsCard(t, {
@@ -95,9 +92,6 @@ export class Dashboard {
         return { key: `${can}|${this.stoppingAgents}`, node };
       },
     });
-    // 待办的内容分三块一直在：没做完的几行、「还有 N 项」「已完成 N 项」那两行、做完的那一组（展开那一层：列出、收回照展开的缓动，
-    // 2026-10-24 项目主人：原来一下就出来；只换里面的行，不整块重建——刚插进去的节点不会过渡）
-    this.todoParts = { rows: h('div.dash-todo-rows'), folds: h('div.dash-todo-folds'), done: h('div.unfold.dash-todo-done', h('div.unfold-inner')) };
     // 展示文件的搜索（2026-10-24 项目主人）：头一行右上角一个搜索图标，点了在「展示文件」右边换成搜索框；头一行这几样一直在、只切显示，
     // 不每次重画头一行（一边打字一边丢焦点）。失去焦点、没写字的收回成图标；有字的不收回（看得见是筛过的），`Esc` 清空、收回
     this.shownQuery = '';
@@ -151,7 +145,6 @@ export class Dashboard {
     const all = (/** @type {Node[]} */ xs) => xs.flatMap((x) => [x, ...all(x.kids)]);
     const live = new Set(all(data.tree).filter((x) => x.state === 'running' || x.state === 'paused').map((x) => x.key));
     for (const key of [...this.stopping]) if (!live.has(key)) this.stopping.delete(key);
-    this.drawTodo();
     this.drawTasks();
     this.agents.update(data.tree, data.root ?? 'idle', data.owner ?? null);
     this.drawFiles();
@@ -161,8 +154,8 @@ export class Dashboard {
   }
 
   /**
-   * 挂载位交来一张卡（`todo`、`tasks`、`agents`、`files`、`shown`）：写上标题、照现在的数画一次；交回拿下来时怎么收拾
-   * @param {'todo'|'tasks'|'agents'|'files'|'shown'} id @param {Card} card
+   * 挂载位交来一张卡（`tasks`、`agents`、`files`、`shown`）：写上标题、照现在的数画一次；交回拿下来时怎么收拾
+   * @param {'tasks'|'agents'|'files'|'shown'} id @param {Card} card
    */
   attach(id, card) {
     const t = this.t;
@@ -173,13 +166,10 @@ export class Dashboard {
     this.cards[id] = card;
     card.el.classList.add(CARD_CLASS[id]);
     card.title(t(id));
-    // 文件修改、后台任务、展示文件的标题字能点：放大看整张卡（待办、会话信息不做）
-    if (id !== 'todo') card.link(() => this.openBig(id));
+    // 文件修改、后台任务、展示文件的标题字能点：放大看整张卡
+    card.link(() => this.openBig(id));
     this.sigs[id] = '';
-    if (id === 'todo') {
-      card.body(this.todoParts.rows, this.todoParts.folds, this.todoParts.done);
-      this.drawTodo();
-    } else if (id === 'shown') {
+    if (id === 'shown') {
       card.head(this.shownInput, this.shownCount, card.gap(), this.shownSearch);
       this.drawShown();
     }
@@ -192,7 +182,7 @@ export class Dashboard {
 
   /** 设置改了（卡片的行数）：四张卡照新的行数重画 */
   refresh() {
-    this.sigs = { todo: '', tasks: '', files: '', shown: '' };
+    this.sigs = { tasks: '', files: '', shown: '' };
     this.update(this.data);
   }
 
@@ -243,41 +233,6 @@ export class Dashboard {
       const since = Number(/** @type {HTMLElement} */ (el).dataset.since);
       if (Number.isFinite(since) && since > 0) el.textContent = jobDuration((now - since) / 1000);
     }
-  }
-
-  // ── 待办 ──
-
-  drawTodo() {
-    const t = this.t;
-    // 露几项照这张卡最多露几行：留两行给「还有 N 项」「已完成 N 项」（2026-10-24：原来的「待办最多露几项」并进卡的行数）
-    const v = todoView(this.data.todos, foldAt(this.cards.todo, 2), { open: this.todoOpen, doneOpen: this.todoDoneOpen });
-    const sig = JSON.stringify([this.data.todos, this.todoOpen, this.todoDoneOpen]);
-    const card = this.cards.todo;
-    if (!card) return;
-    card.show(v.total > 0);
-    if (sig === this.sigs.todo) return;
-    this.sigs.todo = sig;
-    if (!v.total) return;
-    const ratio = v.total ? v.done / v.total : 0;
-    const row = (/** @type {any} */ x) => {
-      const doing = x.status === 'in_progress';
-      const done = x.status === 'completed';
-      return h(`div.dash-todo-row${doing ? '.is-doing' : ''}${done ? '.is-finished' : ''}`,
-        h('span.dash-todo-mark', doing ? icon('loader-circle') : done ? icon('check') : h('i.dash-todo-ring')), h('span.dash-todo-text', x.content));
-    };
-    // 放不下的「还有 N 项」（不打钩，2026-10-24 项目主人）、展开了的「收起」；做完的「✓ 已完成 N 项」自己就是开关
-    const more = v.more ? foldRow('chevron-down', t('more_items', { count: v.more }), () => { this.todoOpen = true; this.drawTodo(); }, false)
-      : v.fold ? foldRow('chevron-up', t('collapse'), () => { this.todoOpen = false; this.drawTodo(); }, true) : null;
-    const done = v.done ? foldRow('check', t('done_items', { count: v.done }), () => { this.todoDoneOpen = !this.todoDoneOpen; this.drawTodo(); }, this.todoDoneOpen, 'is-done') : null;
-    card.head(h('span.dash-count', `${v.done}/${v.total}`), card.gap(),
-      h('span.dash-progress', h('span.dash-progress-bar', { style: `width: ${(ratio * 100).toFixed(1)}%` })));
-    const parts = this.todoParts;
-    replace(parts.rows, v.shown.map(row));
-    replace(parts.folds, more, done);
-    // 做完的那一组：收着的时候也照样画着（收回去的那一下要看得见），开合只切 `is-on`
-    replace(/** @type {HTMLElement} */ (parts.done.firstChild), this.data.todos.filter((x) => x?.status === 'completed').map(row));
-    unfold(parts.done, this.todoDoneOpen && v.done > 0);
-    card.size(v.shown.length + (more ? 1 : 0) + (done ? 1 : 0) + v.finished.length);
   }
 
   // ── 后台任务 ──

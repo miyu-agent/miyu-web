@@ -87,20 +87,6 @@ export class PulseLine {
       return;
     }
     if (this.drawn === -1) this.drawn = null;
-    // 你用 `!` 跑的命令还在跑：一行「运行命令…」加用时（命令跑完、模型开始答，换成挑的词，流光从头扫）
-    if (s.shell) {
-      if (this.drawn !== -2) {
-        this.drawn = -2;
-        const shine = h('span.pulse-shine', s.shell, this.clock);
-        this.shine.replaceWith(shine);
-        this.shine = shine;
-      }
-      setText(this.clock, clock(ran / 1000));
-      setText(this.retry, '');
-      this.drawQueue(s.queued);
-      return;
-    }
-    if (this.drawn === -2) this.drawn = null;
     const word = this.pulse.word({ id: s.id, start: now - ran }, s.beat, now, this.config.words);
     const { dot_mark: mark, dot_count: count, sweep_seconds: sweep } = this.config;
     if (this.pulse.shown !== this.drawn) {

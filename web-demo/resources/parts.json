@@ -2128,36 +2128,6 @@
       ".app-shell"
     ]
   },
-  "dock.todo": {
-    "zh": "── 待办",
-    "select": [
-      ".dock-todo"
-    ]
-  },
-  "todo.head": {
-    "zh": "待办：头上一行",
-    "select": [
-      ".todo-head"
-    ]
-  },
-  "todo.mark": {
-    "zh": "待办：记号",
-    "select": [
-      ".todo-mark"
-    ]
-  },
-  "todo.row": {
-    "zh": "照 TUI",
-    "select": [
-      ".todo-row"
-    ]
-  },
-  "todo.text": {
-    "zh": "待办：字",
-    "select": [
-      ".todo-text"
-    ]
-  },
   "use.stamp": {
     "zh": "用量页：时间戳",
     "select": [
@@ -3332,38 +3302,6 @@
     "zh": "你的话",
     "select": [
       ".user-actions"
-    ]
-  },
-  "user.shell": {
-    "zh": "你用 ! 跑的命令：气泡",
-    "select": [
-      ".user-shell"
-    ]
-  },
-  "user.shell-command": {
-    "zh": "你用 ! 跑的命令：命令那一行",
-    "select": [
-      ".user-shell-command",
-      ".user-shell-mark"
-    ]
-  },
-  "user.shell-output": {
-    "zh": "你用 ! 跑的命令：输出",
-    "select": [
-      ".user-shell-output",
-      ".user-shell-omitted"
-    ]
-  },
-  "user.shell-status": {
-    "zh": "你用 ! 跑的命令：运行中、退出码那一行",
-    "select": [
-      ".user-shell-status"
-    ]
-  },
-  "composer.shell": {
-    "zh": "输入框：跑命令的小标签",
-    "select": [
-      ".composer-shell"
     ]
   },
   "turn.actions": {
@@ -7270,30 +7208,6 @@
     "zh": "仪表盘：「全部停止」",
     "select": [
       ".dash-stop-all"
-    ]
-  },
-  "dash.todo-row": {
-    "zh": "仪表盘：待办的一项",
-    "select": [
-      ".dash-todo-row"
-    ]
-  },
-  "dash.todo-mark": {
-    "zh": "仪表盘：待办一项前面的记号",
-    "select": [
-      ".dash-todo-mark"
-    ]
-  },
-  "dash.todo-ring": {
-    "zh": "仪表盘：没做的待办那个空圈",
-    "select": [
-      ".dash-todo-ring"
-    ]
-  },
-  "dash.todo-text": {
-    "zh": "仪表盘：待办的字",
-    "select": [
-      ".dash-todo-text"
     ]
   },
   "dash.row": {

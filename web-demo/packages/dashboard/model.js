@@ -217,22 +217,6 @@ export function splitPath(path, { workdir = null, home = null } = {}) {
 }
 
 /**
- * 待办露哪几项（第 4 条）：没做完的照先后最多露 `max` 项（在做的、没做的），剩下的数（`more`，收成「还有 N 项」）；人展开了（`open`）的
- * 全露，`fold` 说要不要「收起」那一行；做完的数，人展开了（`doneOpen`）的列在 `finished`。
- * @param {{content: string, status: string}[]} todos @param {number} max @param {{open?: boolean, doneOpen?: boolean}} [opts]
- */
-export function todoView(todos, max, { open = false, doneOpen = false } = {}) {
-  const list = Array.isArray(todos) ? todos : [];
-  const left = list.filter((x) => x?.status !== 'completed');
-  const finished = list.filter((x) => x?.status === 'completed');
-  const many = left.length > max;
-  return {
-    total: list.length, done: finished.length, shown: many && !open ? left.slice(0, max) : left, more: many && !open ? left.length - max : 0,
-    fold: many && open, finished: doneOpen ? finished : [],
-  };
-}
-
-/**
  * 统一格式的差异（核心 `view.detail` 的 `files[].diff`）摊成一行行：段头（`@@ -1,3 +1,4 @@ …`）、加、删、没动的，带新旧行号。
  * @param {string[]} lines
  * @returns {Array<{kind: 'hunk', text: string} | {kind: 'add'|'del'|'same', old: number|null, now: number|null, text: string}>}
@@ -261,7 +245,7 @@ export function diffRows(lines) {
 }
 
 /** 右栏卡片的出厂先后（同清单 `cards` 的出厂值）：设置里还是这一串的当人没排过 */
-export const DEFAULT_CARDS = ['todo', 'tasks', 'agents', 'files', 'shown'];
+export const DEFAULT_CARDS = ['tasks', 'agents', 'files', 'shown'];
 
 /**
  * 右栏的卡片照什么先后排（蓝图「仪表盘」第 4 条）：设置 `cards` 里写了的照它的先后在前，没写的照各自的 `order`（一样的照 `id`）接在后面；

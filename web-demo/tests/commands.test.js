@@ -221,19 +221,6 @@ test('空会话里列着的核心的命令（later）：带着字、开会话的
   assert.deepEqual(read(list, '/dream 现在', new Set(), opens), { kind: 'later', name: 'dream', words: '现在' });
 });
 
-test('空会话里打 /todo、/todo clear（核心 D-3 再补，empty_none）：还没有待办，照核心「无待办。」，不开会话；别的字照旧要等会话', async () => {
-  const { coreSpecs } = await import('../src/model/commands.js');
-  const list = coreSpecs([
-    { name: 'loop', summary: '循环执行', argument: '[<间隔>] <内容> | off', usage: [{ form: '/loop <间隔> <内容>', summary: '每隔一段时间' }, { form: '/loop <内容>', summary: '由 AI 定' }, { form: '/loop off', summary: '停' }] },
-    { name: 'todo', summary: '待办', argument: '[clear]', usage: [{ form: '/todo', summary: '查看待办' }, { form: '/todo clear', summary: '清空' }] },
-  ]).map((s) => ({ ...s, later: true }));
-  const opens = new Set(res.commands.opens_session);
-  const nones = new Set(res.commands.empty_none);
-  assert.equal(read(list, '/todo', new Set(), opens, nones).kind, 'empty_fixed');
-  assert.equal(read(list, '/todo clear', new Set(), opens, nones).kind, 'empty_fixed');
-  assert.equal(read(list, '/todo 别的', new Set(), opens, nones).kind, 'later', '核心不认的写法照旧');
-});
-
 test('空会话里打 /loop（核心 J-2）：带着话的先开会话；只打 /loop 提示写上要说的话；/loop off 照核心「这个会话没有循环。」，不开会话（2026-10-27 项目主人）', async () => {
   const { coreSpecs } = await import('../src/model/commands.js');
   const list = coreSpecs([
@@ -254,7 +241,7 @@ test('核心目录里没有的（BS-1 下下：包没装就没有它带的命令
   assert.deepEqual(got, { kind: 'unlisted', name: 'loop', words: '5m 看邮件' });
 });
 
-test('空会话里照「没有」说的（/todo、/loop 的固定写法）：网页照抄的那一份和核心资源的一字不差', async () => {
+test('空会话里照「没有」说的（/loop 的固定写法）：网页照抄的那一份和核心资源的一字不差', async () => {
   const { readFileSync } = await import('node:fs');
   const { join } = await import('node:path');
   const dir = process.env.MIYU_RESOURCES;
@@ -262,7 +249,6 @@ test('空会话里照「没有」说的（/todo、/loop 的固定写法）：网
   for (const lang of ['zh', 'en', 'ja']) {
     const core = JSON.parse(readFileSync(join(/** @type {string} */ (dir), 'core', 'human', `${lang}.json`), 'utf8')).said;
     const web = JSON.parse(readFileSync(new URL(`../resources/text/${lang}.json`, import.meta.url), 'utf8')).commands.empty_fixed;
-    assert.equal(web.todo, core['commands/todo-none'], lang);
     // /loop（核心 J-2）比 CI 钉的核心新：钉的那份核心还没有这一句的不比
     if (core['commands/loop-none'] !== undefined) assert.equal(web.loop, core['commands/loop-none'], lang);
     assert.deepEqual(Object.keys(web).sort(), [...res.commands.empty_none].sort(), 'empty_none 里的每一条都有一句');

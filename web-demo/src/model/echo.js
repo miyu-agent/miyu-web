@@ -22,9 +22,9 @@ const countSaid = (items, text) => items.filter((it) => it.type === 'user' && (!
  * @param {any[]} items 这个会话这时的正文条目 @param {boolean} [shell] 是用 `!` 跑的命令
  * @returns {Echo|null}
  */
-export function echoFor(text, session, running, items, shell = false) {
+export function echoFor(text, session, running, items) {
   if (typeof text !== 'string' || !text.trim() || running) return null;
-  return { session, text, base: countSaid(items, text), ...(shell ? { shell: true } : {}) };
+  return { session, text, base: countSaid(items, text) };
 }
 
 /**
@@ -35,7 +35,6 @@ export function echoFor(text, session, running, items, shell = false) {
 export function withEcho(items, echo, current) {
   if (!echo || (echo.session !== null && echo.session !== current)) return { items, done: false };
   if (echo.session !== null && countSaid(items, echo.text) > echo.base) return { items, done: true };
-  const item = { type: 'user', key: 'echo', seq: Number.MAX_SAFE_INTEGER, turn: null, text: echo.text, attachments: [], media: [], speaker: { kind: 'person', name: '' }, opens: false,
-    shell: echo.shell ? { running: true, exit: null, signal: null, text: '', omitted: null, duration_ms: null, reason: null } : null };
+  const item = { type: 'user', key: 'echo', seq: Number.MAX_SAFE_INTEGER, turn: null, text: echo.text, attachments: [], media: [], speaker: { kind: 'person', name: '' }, opens: false };
   return { items: [...items, item], done: false };
 }

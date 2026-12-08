@@ -51,8 +51,6 @@ import { levelNodes } from './level-glyph.js';
 import { ModelButton } from './model-button.js';
 import { PlusMenu } from './plus-menu.js';
 import { ownItems, plusItems } from '../model/plus.js';
-import { submitShell, syncShellTag } from './composer-shell.js';
-import { shellCommand } from '../model/shell.js';
 
 /** 空会话里打了、带着字就先开会话的核心命令（`commands.json` 的 `opens_session`） */
 const opensSession = () => new Set((res.commands.opens_session ?? []).map((/** @type {string} */ n) => n.toLowerCase()));
@@ -114,7 +112,7 @@ export class Composer {
     }));
     this.input.placeholder = this.placeholder();
     // 一开始框里没字：先灰着（原来先是能发的蓝色，挂好了才变灰，刷新时右下角闪一下）
-    this.sendButton = h('button.composer-send', { type: 'button', title: t('send'), disabled: true, onclick: () => this.submit() }, icon('arrow-up'));
+    this.sendButton = h('button.composer-send', { type: 'button', title: t('send'), disabled: true, onclick: () => this.submit({ allowInterrupt: true }) }, icon('arrow-up'));
     /** 只读会话（日志坏了一行，W-1138）发送按钮的位置换成的字按钮：「新开会话」 */
     this.sealButton = h('button.composer-seal-action', { type: 'button', hidden: true });
     /** @type {{label: string, run: () => void}|null} */
@@ -216,10 +214,8 @@ export class Composer {
     /** Ctrl+S 暂存着的（`model/stash.js`）：只在这个页面里；存着时框下面那一排左边一个保存图标，悬停看那句，点了取回 */
     this.stashed = /** @type {import('../model/stash.js').Draft|null} */ (null);
     this.stashChip = h('button.composer-stash', { type: 'button', hidden: true, onclick: () => { this.toggleStash(); this.input.focus(); } }, icon('save'));
-    /** 框里头一个字是 `!`（跑命令）时露的小标签：回车是跑命令（`composer-shell.js`） */
-    this.shellTag = h('span.composer-shell', { hidden: true });
     this.field = h('div.composer-field', this.backdrop, this.input);
-    this.box = h('div.composer', this.notice, this.jumpButton, this.takeoverEl, this.head, this.field, this.bar = h('div.composer-bar', h('div.composer-left', this.plus.button, this.model, this.tools, this.stashChip, this.shellTag), this.sealButton, this.sendSide, this.sendButton), this.menu.el, this.picker.el, this.help.el, this.statusBox.el, this.historyList.el, this.sessionList.el, this.mention.el, this.skillList.el, this.float, this.plus.el, this.modelMenu.el);
+    this.box = h('div.composer', this.notice, this.jumpButton, this.takeoverEl, this.head, this.field, this.bar = h('div.composer-bar', h('div.composer-left', this.plus.button, this.model, this.tools, this.stashChip), this.sealButton, this.sendSide, this.sendButton), this.menu.el, this.picker.el, this.help.el, this.statusBox.el, this.historyList.el, this.sessionList.el, this.mention.el, this.skillList.el, this.float, this.plus.el, this.modelMenu.el);
     /** 只能看的会话（W-1168）：框里原来的、框下面那一行都收起，只写这一句 */
     this.watchLine = h('p.composer-watch', { hidden: true });
     this.box.append(this.watchLine);
@@ -349,7 +345,6 @@ export class Composer {
       for (const p of this.payload()) p.settle?.();
     }
     this.menu.update(this.input.value);
-    if (this.shellTag) syncShellTag(this);
     this.grow();
     this.drawBlocks();
     this.syncButton();
@@ -501,14 +496,9 @@ export class Composer {
     if (!this.locked) this.input.placeholder = this.placeholder();
   }
 
-  async submit() {
+  async submit({ allowInterrupt = false } = {}) {
     if (this.locked) return this.say(this.locked);
     const text = this.input.value;
-    // 头一个字是 `!` 的是跑命令（`composer-shell.js`）：不认斜杠命令、不当话发
-    if (shellCommand(text) !== null) {
-      await submitShell(this, text);
-      return;
-    }
     // 空会话才看「要等会话的」那几个名字：刚开出会话、核心的命令表还没照它重问回来时，它们照列表里没有的交核心
     const line = read(this.specs(), text, this.on.session() ? undefined : this.on.laterCommands?.(), opensSession(), emptyNone());
     if (line.kind === 'command') {
@@ -572,8 +562,8 @@ export class Composer {
       return;
     }
     if (text.trim() === '' && !parts.some((p) => p.has())) {
-      // 在回答、框里空着：发送按钮是打断
-      if (this.running) this.on.interrupt();
+      // 在回答、框里空着：只有点发送/停止按钮才打断，空输入框按回车不打断
+      if (this.running && allowInterrupt) this.on.interrupt();
       return;
     }
     // 点了名的技能（`$名字`，W-1124）：照先后交 `skills`，字照原样发

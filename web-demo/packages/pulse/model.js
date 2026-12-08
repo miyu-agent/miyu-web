@@ -122,17 +122,6 @@ export function entriesBeat(entries, status) {
 }
 
 /**
- * 最近那句你说的话（排着的、被退回的不算：还没轮到它）是不是还在跑的 `!` 命令（视图 `user` 条目的 `shell` 是 `{running: true}`，
- * 核心 `view.md`）。是的这时模型还没开始想（命令跑完核心才去请求模型），运行状态行写「运行命令…」，不写「思考中」。
- * @param {any[]} entries
- */
-export function shellRunning(entries) {
-  const last = entries.findLast((e) => e?.kind === 'user' && !e.queued && !e.withdrawn);
-  const sh = last?.shell;
-  return sh === true || (!!sh && typeof sh === 'object' && sh.running === true);
-}
-
-/**
  * 照会话状态的重试（`doing.retrying`，核心 9-8 补上）：第几次、上限、原话、换端点没有、什么时候再试（`at`）；不在重试的是 `null`。
  * 模型连上了却一直不出字的（分类 `stalled`，核心 YC-3）前面加「模型没有响应」，原话接在后面（`stalled` 照它写一句；W-1138）。
  * @param {any} status @param {number|null} turn 在跑的那一轮 @param {(message: string) => string} [stalled]

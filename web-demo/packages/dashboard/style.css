@@ -67,18 +67,6 @@
 .dash-stop-all:disabled:hover { color: var(--text-faint); background: none; }
 .dash-stop-all.is-stopping .icon { animation: tl-spin calc(1s * var(--motion-scale)) linear infinite; }
 
-/* 待办 */
-.dash-todo-row { display: flex; align-items: center; gap: calc(8px * var(--space)); min-height: 30px; padding: 0 calc(12px * var(--space)); font-size: calc(13px * var(--text-scale)); }
-.dash-todo-row.is-doing { font-weight: 600; }
-.dash-todo-row.is-finished { color: var(--text-faint); }
-.dash-todo-mark { display: inline-grid; flex: none; place-items: center; width: 14px; }
-.dash-todo-mark .icon { width: 13px; height: 13px; }
-.dash-todo-row.is-doing .dash-todo-mark { color: var(--accent); }
-.dash-todo-row.is-doing .dash-todo-mark .icon { animation: tl-spin calc(1s * var(--motion-scale)) linear infinite; }
-.dash-todo-row.is-finished .dash-todo-mark { color: var(--online); }
-.dash-todo-ring { width: 12px; height: 12px; border: 1.6px solid var(--text-faint); border-radius: var(--r-round); box-sizing: border-box; }
-.dash-todo-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
 /* 后台任务、文件的一行 */
 .dash-row {
   position: relative; display: flex; align-items: center; gap: calc(8px * var(--space)); width: 100%; height: 30px; box-sizing: border-box;

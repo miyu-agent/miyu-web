@@ -27,7 +27,6 @@ export function ownItems(box) {
     box.focus();
   };
   return [
-    { id: 'shell', label: t('plus.shell'), icon: 'square-terminal', run: fill('!') },
     { id: 'commands', label: t('plus.commands'), icon: 'square-slash', run: fill('/') },
   ];
 }

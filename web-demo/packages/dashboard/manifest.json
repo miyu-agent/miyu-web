@@ -37,7 +37,7 @@
       "applies": "live",
       "type": "list",
       "of": "text",
-      "default": ["todo", "tasks", "agents", "files", "shown"],
+      "default": ["tasks", "agents", "files", "shown"],
       "name": {
         "zh": "右栏卡片的先后（卡的编号；没写的照各自的先后接在后面）",
         "en": "Order of the sidebar cards (card ids; others follow in their own order)",
@@ -63,7 +63,6 @@
       "max": 200,
       "integer": true,
       "default": {
-        "todo": 6,
         "tasks": 10,
         "files": 10,
         "shown": 10
@@ -111,7 +110,6 @@
         "drag_named": "拖动「{name}」排序（Alt+↑、Alt+↓ 挪一格）",
         "reset": "恢复默认"
       },
-      "todo": "待办",
       "tasks": "后台任务",
       "agents": "子代理",
       "graph": {
@@ -223,7 +221,6 @@
         "drag_named": "Drag “{name}” to reorder (Alt+↑ / Alt+↓ moves one step)",
         "reset": "Restore defaults"
       },
-      "todo": "To-do",
       "tasks": "Background tasks",
       "agents": "Subagents",
       "graph": {
@@ -335,7 +332,6 @@
         "drag_named": "「{name}」をドラッグで並べ替え（Alt+↑・Alt+↓ で一つ移動）",
         "reset": "デフォルトに戻す"
       },
-      "todo": "ToDo",
       "tasks": "バックグラウンドタスク",
       "agents": "サブエージェント",
       "graph": {

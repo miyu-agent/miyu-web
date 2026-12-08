@@ -30,8 +30,8 @@ export function apply(ctx) {
   let current = ctx.chat.current();
   const topOf = (/** @type {string|null} */ id) => (id ? ctx.chat.topOf(id) : null);
   let session = topOf(current);
-  /** 主会话的待办、条目、会话状态：正在看的就是它的照对话区带来的，看着子代理的照读进来了的 @type {{todos: any[], entries: any[], status: any}} */
-  let last = { todos: [], entries: [], status: null };
+  /** 主会话的条目、会话状态：正在看的就是它的照对话区带来的，看着子代理的照读进来了的 @type {{entries: any[], status: any}} */
+  let last = { entries: [], status: null };
   /** 这个标签页里自己开过的会话（头一回有东西才自己开） */
   const opened = new Set();
   const statusOf = (/** @type {string} */ id) => ctx.sessions.sessions.get(id)?.view.status ?? null;
@@ -86,8 +86,8 @@ export function apply(ctx) {
       ctx.storage.set(FOLDED, map);
     },
   };
-  /** 扩展的卡（不是自带的四张）：算进自动打开、提醒点（2026-11-30 主人定） */
-  const OWN = new Set(['todo', 'tasks', 'agents', 'files', 'shown']);
+  /** 扩展的卡（不是自带的几张）：算进自动打开、提醒点（2026-11-30 主人定） */
+  const OWN = new Set(['tasks', 'agents', 'files', 'shown']);
   /** 露着的扩展的卡 */
   const extShown = new Set();
   /** 右栏关着时扩展的卡叫了 `ping`，还没看 */
@@ -109,9 +109,8 @@ export function apply(ctx) {
   // 告诉界面块：右侧边栏在（扩展的卡要内容，关着也要：自动打开、提醒点照它，2026-11-30）
   ctx.publish('dashboard.cards', { on: true });
   ctx.effect(() => () => ctx.publish('dashboard.cards', { on: false }));
-  /** @type {Array<{id: 'todo'|'tasks'|'agents'|'files'|'shown', order: number, keep: number, shrink: number, rows?: false}>} */
+  /** @type {Array<{id: 'tasks'|'agents'|'files'|'shown', order: number, keep: number, shrink: number, rows?: false}>} */
   const own = [
-    { id: 'todo', order: 20, keep: 3, shrink: 4 },
     { id: 'tasks', order: 30, keep: 5, shrink: 1 },
     // 子代理的图：照层数长、最高约 300px，不缩，设置里没有「最多露几行」
     { id: 'agents', order: 35, keep: Infinity, shrink: 0, rows: false },
@@ -216,13 +215,12 @@ export function apply(ctx) {
 
   const redraw = () => {
     const tree = session ? taskTree(session, last.status, statusOf) : [];
-    const todos = Array.isArray(last.todos) ? last.todos : [];
     const shown = work.state();
     const state = last.status?.state;
     const root = state === 'running' ? 'running' : state === 'waiting' ? 'waiting' : 'idle';
-    dash.update({ todos, tree, files: fileChanges(last.entries), current, shown: shown.list, root, owner: session });
-    // 窗口够宽时，一个会话里头一回有后台任务、待办或扩展的卡就自己打开；人关过的不开、预览工作区开着的不挤掉它（第 3 条）
-    if (session && !paged && !side.mode() && side.fits() && side.free() && (tree.length || todos.length || extShown.size) && !opened.has(session) && !closedMap()[session]) {
+    dash.update({ tree, files: fileChanges(last.entries), current, shown: shown.list, root, owner: session });
+    // 窗口够宽时，一个会话里头一回有后台任务或扩展的卡就自己打开；人关过的不开、预览工作区开着的不挤掉它（第 3 条）
+    if (session && !paged && !side.mode() && side.fits() && side.free() && (tree.length || extShown.size) && !opened.has(session) && !closedMap()[session]) {
       opened.add(session);
       side.open('narrow');
     }
@@ -265,8 +263,8 @@ export function apply(ctx) {
     }
     const own = session && session !== current ? ctx.sessions.sessions.get(session) : null;
     last = own
-      ? { todos: own.todos ?? [], entries: own.view?.list ?? [], status: own.view?.status ?? null }
-      : { todos: v.todos ?? [], entries: v.entries ?? [], status: v.status ?? null };
+      ? { entries: own.view?.list ?? [], status: own.view?.status ?? null }
+      : { entries: v.entries ?? [], status: v.status ?? null };
     redraw();
   });
   redraw();

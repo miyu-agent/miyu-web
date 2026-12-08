@@ -3,7 +3,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { taskTree, rowsOf, counts, stoppable, agentsOnly, fileChanges, splitPath, todoView, diffRows, attentionOf, badgeOf, pageYield } from '../packages/dashboard/model.js';
+import { taskTree, rowsOf, counts, stoppable, agentsOnly, fileChanges, splitPath, diffRows, attentionOf, badgeOf, pageYield } from '../packages/dashboard/model.js';
 
 const AT = '2026-10-23T10:00:00Z';
 const job = (id, what, state, extra = {}) => ({ job: id, what, title: `t${id}`, state, started: AT, ...extra });
@@ -84,27 +84,6 @@ test('文件修改：做成了的、带 diff 的工具步按文件归在一起�
   assert.deepEqual(splitPath('/home/me/x/a.js', { workdir: '/w', home: '/home/me' }), { name: 'a.js', dir: '~/x' });
 });
 
-test('待办：没做完的照先后最多露几项，剩下的、做完的数出来', () => {
-  const todos = [
-    { content: 'a', status: 'completed' }, { content: 'b', status: 'in_progress' }, { content: 'c', status: 'pending' }, { content: 'd', status: 'pending' },
-  ];
-  const v = todoView(todos, 2);
-  assert.deepEqual(v.shown.map((x) => x.content), ['b', 'c']);
-  assert.equal(v.more, 1);
-  assert.equal(v.done, 1);
-  assert.equal(v.total, 4);
-  assert.equal(v.fold, false);
-  assert.deepEqual(v.finished, []);
-  // 人展开了：全露、要「收起」那一行；做完的列出来
-  const w = todoView(todos, 2, { open: true, doneOpen: true });
-  assert.deepEqual(w.shown.map((x) => x.content), ['b', 'c', 'd']);
-  assert.equal(w.more, 0);
-  assert.equal(w.fold, true);
-  assert.deepEqual(w.finished.map((x) => x.content), ['a']);
-  // 放得下的展开了也不要「收起」
-  assert.equal(todoView(todos, 5, { open: true }).fold, false);
-});
-
 test('差异的一行行：段头起新旧行号，加的只有新号、删的只有旧号，「文件末尾没有换行」那一句不要', () => {
   const rows = diffRows(['@@ -10,3 +10,3 @@ fn a()', ' same', '-old', '+new', '\\ No newline at end of file', ' tail']);
   assert.deepEqual(rows, [
@@ -141,15 +120,15 @@ test('右栏的卡片照设置排：cards 里写了的照它在前，没写的�
 test('人没排过（设置里还是出厂那一串）：别的包挂的卡照 order 排，能排到出厂的卡前面；人排过的照旧（2026-12-05 主人：可以排到出场卡前面）', async () => {
   const { arrange, DEFAULT_CARDS } = await import('../packages/dashboard/model.js');
   const e = (id, order) => ({ id, order });
-  const own = [e('todo', 20), e('tasks', 30), e('agents', 35), e('files', 40), e('shown', 50)];
+  const own = [e('tasks', 30), e('agents', 35), e('files', 40), e('shown', 50)];
   const deck = e('quickdeck/deck', 10);
   const clock = e('worldclock/clock', 100);
   const all = [...own, deck, clock];
   assert.deepEqual(arrange(own, { order: DEFAULT_CARDS }).map((x) => x.id), DEFAULT_CARDS, '只有出厂的：照旧');
   assert.deepEqual(arrange(all, { order: DEFAULT_CARDS }).map((x) => x.id),
-    ['quickdeck/deck', 'todo', 'tasks', 'agents', 'files', 'shown', 'worldclock/clock'], 'order 10 的排到待办前面，100 的照旧在后面');
-  assert.deepEqual(arrange(all, { order: ['files', 'todo', 'tasks', 'agents', 'shown'] }).map((x) => x.id),
-    ['files', 'todo', 'tasks', 'agents', 'shown', 'quickdeck/deck', 'worldclock/clock'], '人排过的：照排的，别的接在后面');
+    ['quickdeck/deck', 'tasks', 'agents', 'files', 'shown', 'worldclock/clock'], 'order 10 的排到后台任务前面，100 的照旧在后面');
+  assert.deepEqual(arrange(all, { order: ['files', 'tasks', 'agents', 'shown'] }).map((x) => x.id),
+    ['files', 'tasks', 'agents', 'shown', 'quickdeck/deck', 'worldclock/clock'], '人排过的：照排的，别的接在后面');
   const m = JSON.parse((await import('node:fs')).readFileSync(new URL('../packages/dashboard/manifest.json', import.meta.url), 'utf8'));
   assert.deepEqual(m.settings.cards.default, DEFAULT_CARDS, '和清单的出厂值是同一串');
 });

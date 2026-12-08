@@ -17,7 +17,6 @@ import { short, hitRate, seconds, hhmm } from './format.js';
 import { shownOf } from './artifacts.js';
 import { nestedTail } from '../lib/nested.js';
 import { voiceItem } from './voice.js';
-import { shellOf } from './shell.js';
 import { speakerOf, pokeNote, peerNote, changeNote, modelNote, compactedNote, failureText, recapNote, compactFailedNote, workspaceNote, agentLabel } from './notes.js';
 import { agentNumbers, realTitle } from '../lib/jobs.js';
 
@@ -237,9 +236,6 @@ function userItem(e, jobs, opts) {
     speaker,
     opens: false,
     level: levelName(e.level),
-    // 人用 `!` 跑的命令（核心 SH-1，视图的 `shell`）：`text` 是那一行命令；跑着是 `running`，跑完带退出码、输出、用时（`model/shell.js`，
-    // 2026-12-06 主人：「`!` 运行命令要有一块持续刷新的输出预览」）；不是跑命令的是 `null`
-    shell: shellOf(e.shell),
   };
 }
 

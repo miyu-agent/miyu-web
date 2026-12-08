@@ -268,7 +268,7 @@ test('留言的预览：长的截开头 peek_chars 个字、末尾写 …；别�
 
 test('每件工具都有自己的图标，不落到扳手：列会话 sessions 和左栏「会话」同一个（2026-10-01 项目主人指出）', () => {
   assert.equal(row(tool('sessions', {})).icon, 'message-circle');
-  for (const name of ['shell', 'read', 'glob', 'grep', 'history', 'write', 'edit', 'trash', 'subagent', 'send_message', 'jobs', 'sessions', 'ask_user', 'todowrite', 'session_usage']) {
+  for (const name of ['shell', 'read', 'glob', 'grep', 'history', 'write', 'edit', 'trash', 'subagent', 'send_message', 'jobs', 'sessions', 'ask_user', 'session_usage']) {
     assert.notEqual(row(tool(name, {})).icon, res.timeline.icon_default, name);
   }
 });

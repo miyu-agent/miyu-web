@@ -11,7 +11,6 @@
 //! 框里的附件是软件包（`attachments`），挂进 `composer.plus`（`+` 菜单里的「添加文件」）、`composer.head`、`composer.payload`（蓝图「附件」）。
 
 import { echoFor, withEcho } from '../model/echo.js';
-import { shellRows } from '../model/shell.js';
 import { h, icon } from './dom.js';
 import { show } from '../lib/motion.js';
 import { mountList, mountSingle } from '../lib/mount.js';
@@ -235,11 +234,6 @@ export class App {
         if (got?.missing) this.composer.say(t('said.path_missing', { path: dir }));
         else copy(path, (said, good) => this.composer.say(good ? t('said.path_copied', { path }) : said, good));
       },
-      // 你用 `!` 跑的命令跑着时到这时为止的输出（核心 `shell.output`，2026-12-06 主人：「`!` 运行命令要有一块持续刷新的输出预览」）：
-      // 头一次读最后几行，之后带 `after`、`wait` 接着读（`shell-live.js`）
-      shellOutput: (session, message, after, wait) => this.store.conn.request('shell.output', after === undefined
-        ? { session, message, tail: shellRows() }
-        : { session, message, after, wait }),
       // 收尾那一行复制、重做中间软件包挂的按钮（挂载位 `turn.actions`：`render({turn, session})` 交一个节点，朗读这类，W-1128）
       turnTools: (turn) => ctx.slots.list('turn.actions').flatMap((/** @type {any} */ e) => {
         try {
@@ -1074,7 +1068,7 @@ export class App {
     }
     const current = this.current ? this.store.sessions.get(this.current) : null;
     const running = !!this.current && this.store.summary(this.current).running;
-    const echo = echoFor(text, this.current, running, current ? itemsOf(current.view.list ?? [], current.view.status ?? null, {}).items : [], extra.shell === true);
+    const echo = echoFor(text, this.current, running, current ? itemsOf(current.view.list ?? [], current.view.status ?? null, {}).items : []);
     if (echo) {
       this.echo = echo;
       this.schedule();
