@@ -1189,7 +1189,8 @@ export class Composer {
     const room = inner - left - res.layout.footer_gap - (middle ? middle + res.layout.footer_gap : 0) - (status ? status + res.layout.footer_gap : 0);
     const ring = this.ring;
     // 字、环和地方都没变：不再写一遍、量一遍（每画一次都量，一写一量逼着整页重排，收长思考时很费，蓝图「性能」）
-    const sig = `${room}|${ring ? `${ring.stuck}|${ring.ratio?.toFixed(3)}|${ring.used}` : ''}|${this.parts.map((p) => p.text).join('\n')}`;
+    const usageSig = `${ring ? `${ring.stuck}|${ring.used}|${ring.window ?? ''}` : ''}|${this.parts.map((p) => p.text).join('\n')}`;
+    const sig = `${room}|${ring?.ratio?.toFixed(3) ?? ''}|${usageSig}`;
     if (sig === this.rightSig) return;
     this.rightSig = sig;
     if (!ring && !this.parts.length) {
@@ -1205,7 +1206,7 @@ export class Composer {
       const tip = ring ? ringTip(ring) : '';
       const cell = busy
         ? h('span.footer-cell.footer-usage', { title: tip }, icon('loader-circle'), text)
-        : h(`button.footer-cell.footer-usage${bad ? '.is-bad' : ''}`, { type: 'button', title: tip, onclick: () => this.contextPop.toggle(cell, sig) }, ring ? ringOf(ring) : null, text);
+        : h(`button.footer-cell.footer-usage${bad ? '.is-bad' : ''}`, { type: 'button', title: tip, onclick: () => this.contextPop.toggle(cell, usageSig) }, ring ? ringOf(ring) : null, text);
       replace(this.right, cell, bad && this.compact ? h('button.footer-compact', { type: 'button', onclick: () => this.compact?.() }, t('usage_cell.compact')) : null);
       return cell;
     };
@@ -1214,7 +1215,7 @@ export class Composer {
       return this.right.offsetWidth;
     });
     const cell = draw(kept);
-    this.contextPop.refresh(cell instanceof HTMLButtonElement ? { el: cell, text: this.parts.map((p) => p.text).join('\n') } : null);
+    this.contextPop.refresh(cell instanceof HTMLButtonElement ? { el: cell, text: usageSig } : null);
   }
 
   /** `/context`：开明细、上下文那一段展开着；框下面没写用量的提示「上下文为空」 */
