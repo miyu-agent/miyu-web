@@ -31,9 +31,9 @@ missing_panics_doc = "warn"
 # 核心照 git 依赖钉住一个提交（设计 32 第三节）：升级就是改这三行的 rev、过三台 CI。代码只经门面 miyu-client 用；
 # miyu-ipc、miyu-store 只给测试用（在测试里假扮核心听本机套接字、造数据根，设计 32 第四节第 2 条）。
 [workspace.dependencies]
-miyu-client = { git = "https://github.com/miyu-agent/miyu", rev = "d27770b1c4b1236849ceeec8c56cc62d7683adb6" }
-miyu-ipc = { git = "https://github.com/miyu-agent/miyu", rev = "d27770b1c4b1236849ceeec8c56cc62d7683adb6" }
-miyu-store = { git = "https://github.com/miyu-agent/miyu", rev = "d27770b1c4b1236849ceeec8c56cc62d7683adb6" }
+miyu-client = { git = "https://github.com/miyu-agent/miyu", rev = "d3ad1adbcfe1547536837c6e6e577fcf2449a5ac" }
+miyu-ipc = { git = "https://github.com/miyu-agent/miyu", rev = "d3ad1adbcfe1547536837c6e6e577fcf2449a5ac" }
+miyu-store = { git = "https://github.com/miyu-agent/miyu", rev = "d3ad1adbcfe1547536837c6e6e577fcf2449a5ac" }
 
 # 和终端一样：fat LTO、一个代码生成单元，优化级别留默认的 3（2026-12-09 实测：opt-level="s" 取静态文件多执行 10% 指令，
 # 3 反而少 11%；体积 strip 后小 31%、常驻少 0.8～0.9 MiB）。
