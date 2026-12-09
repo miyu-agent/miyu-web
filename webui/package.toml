@@ -71,8 +71,8 @@ hidden = true
 name = { en = "Most media tickets", zh = "最多几张媒体票据", ja = "メディアチケットの上限" }
 description = { en = "At most this many /media tickets; the one unused longest goes first.", zh = "/media 票据的数量上限，满了以后丢弃最久没有使用的一张。", ja = "/media のチケットの上限。いっぱいになると一番長く使われていないものから捨てます。" }
 
-# 运行状态行自定义词（网页蓝图 `docs/blueprint/web.md`「运行状态行」第 1b 条，2026-12-10 主人定：高级配置项，设置页排在「高级」页
-# 最后一组「运行状态行」）：接在出厂词后面一起轮换，不分语言、不分档；改了当场照新的挑（软件包 `pulse` 跟着 `config.changed` 重读）。
+# 运行状态行自定义词（网页蓝图 `docs/blueprint/web.md`「运行状态行」第 1b 条，2026-12-10 主人定：高级配置项，设置页留在
+# 「软件包」页「网页界面」那一页）：接在出厂词后面一起轮换，不分语言、不分档；改了当场照新的挑（软件包 `pulse` 跟着 `config.changed` 重读）。
 [settings.status_words]
 type = "list"
 element = "text"

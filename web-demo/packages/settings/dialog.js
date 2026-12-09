@@ -221,9 +221,7 @@ export class SettingsDialog {
     this.got = got;
     const cfg = this.ctx.config;
     // 「读取其他目录的技能」两项画在技能页顶上（`tool-pages.js`），通用的页不列
-    // 网页自己的高级项（运行状态行自定义词，2026-12-10 主人）单独成组放进「高级」页最后
-    const ownGroups = Object.entries(cfg.move_items ?? {}).map(([prefix, id]) => ({ prefix, id: String(id), page: 'advanced', name: this.ctx.text(`own_groups.${id}`) }));
-    this.pages = buildPages(schema, got, { merge: cfg.merge, moveGroups: cfg.move_groups, hide: [...(cfg.hide_prefixes ?? []), EXTERNAL_PREFIX, ...headless(this.heads)], ownGroups });
+    this.pages = buildPages(schema, got, { merge: cfg.merge, moveGroups: cfg.move_groups, hide: [...(cfg.hide_prefixes ?? []), EXTERNAL_PREFIX, ...headless(this.heads)] });
   }
 
   /**

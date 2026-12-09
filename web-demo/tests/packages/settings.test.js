@@ -114,24 +114,6 @@ test('项少的页并进别的页、个别组挪页；并掉的页不单列，�
   assert.deepEqual(none.map((p) => p.id), ['general'], '一项都没有、也没有问题的页不列');
 });
 
-test('网页自己的高级项单独成组放进「高级」页最后；旧核心没有这一页的留在原来的组（2026-12-10 主人：运行状态行自定义词）', () => {
-  const web = (key) => ({ key, type: 'bool', control: 'toggle', name: key, description: '', page: 'packages', group: 'webui', layers: ['system'], applies: 'now' });
-  const extra = {
-    pages: [...schema.pages, { id: 'packages', name: '软件包' }],
-    groups: [...schema.groups, { id: 'webui', name: '网页界面', page: 'packages' }],
-    items: [...schema.items, web('web.port'), web('web.status_words'), web('web.status_words_only')],
-  };
-  const ownGroups = [{ prefix: 'web.status_words', id: 'status_line', name: '运行状态行', page: 'advanced' }];
-  const pages = buildPages(extra, { items: got.items, problems: [] }, { ownGroups });
-  const advanced = pages.find((p) => p.id === 'advanced');
-  assert.deepEqual(advanced?.groups.map((g) => g.id), ['log', 'status_line'], '排在核心的几组后面');
-  assert.deepEqual(advanced?.groups[1].items.map((i) => i.key), ['web.status_words', 'web.status_words_only']);
-  assert.equal(advanced?.groups[1].name, '运行状态行');
-  assert.deepEqual(pages.find((p) => p.id === 'packages')?.groups[0].items.map((i) => i.key), ['web.port'], '挪走的不在原来的组里重复');
-  const old = buildPages({ ...extra, pages: extra.pages.filter((p) => p.id !== 'advanced') }, { items: got.items, problems: [] }, { ownGroups });
-  assert.deepEqual(old.find((p) => p.id === 'packages')?.groups[0].items.map((i) => i.key), ['web.port', 'web.status_words', 'web.status_words_only']);
-});
-
 test('同一家里重了的显示名', () => {
   assert.deepEqual([...duplicates(['DeepSeek V4.1 Flash', 'GLM', 'DeepSeek V4.1 Flash', 'DeepSeek V4.1 Flash'])], ['DeepSeek V4.1 Flash']);
   assert.deepEqual([...duplicates(['a', 'b'])], []);

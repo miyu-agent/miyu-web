@@ -140,17 +140,6 @@
       },
       "advanced": true
     },
-    "move_items": {
-      "type": "map",
-      "of": "text",
-      "default": {
-        "web.status_words": "status_line"
-      },
-      "name": {
-        "zh": "单独成组放进「高级」页的网页自己的项（键名的开头 → 组的编号，组名照 own_groups 的字）"
-      },
-      "advanced": true
-    },
     "hide_prefixes": {
       "type": "list",
       "of": "text",
@@ -529,7 +518,6 @@
       "main_color": "主色",
       "main_color_auto": "自动",
       "advanced_more": "{names}等",
-      "own_groups": {"status_line": "运行状态行"},
       "search_pages": "页面",
       "search_packages": "软件包",
       "record": { "nth": "第 {n} 项", "add": "加一项", "up": "上移", "down": "下移", "remove": "删掉这一项", "remove_ask": "确认删除「{name}」吗？", "full": "最多 {n} 项" },
@@ -1192,7 +1180,6 @@
       "main_color": "Main color",
       "main_color_auto": "Auto",
       "advanced_more": "{names} and more",
-      "own_groups": {"status_line": "Status line"},
       "search_pages": "Pages",
       "search_packages": "Packages",
       "record": { "nth": "Item {n}", "add": "Add item", "up": "Move up", "down": "Move down", "remove": "Delete this item", "remove_ask": "Delete “{name}”?", "full": "At most {n} items" },
@@ -1855,7 +1842,6 @@
       "main_color": "メインカラー",
       "main_color_auto": "自動",
       "advanced_more": "{names} など",
-      "own_groups": {"status_line": "実行状態行"},
       "search_pages": "ページ",
       "search_packages": "パッケージ",
       "record": { "nth": "{n} 件目", "add": "項目を追加", "up": "上へ", "down": "下へ", "remove": "この項目を削除", "remove_ask": "「{name}」を削除しますか？", "full": "最大 {n} 件" },
