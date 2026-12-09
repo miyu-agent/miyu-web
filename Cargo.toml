@@ -34,3 +34,9 @@ missing_panics_doc = "warn"
 miyu-client = { git = "https://github.com/miyu-agent/miyu", rev = "d27770b1c4b1236849ceeec8c56cc62d7683adb6" }
 miyu-ipc = { git = "https://github.com/miyu-agent/miyu", rev = "d27770b1c4b1236849ceeec8c56cc62d7683adb6" }
 miyu-store = { git = "https://github.com/miyu-agent/miyu", rev = "d27770b1c4b1236849ceeec8c56cc62d7683adb6" }
+
+# 和终端一样：fat LTO、一个代码生成单元，优化级别留默认的 3（2026-12-09 实测：opt-level="s" 取静态文件多执行 10% 指令，
+# 3 反而少 11%；体积 strip 后小 31%、常驻少 0.8～0.9 MiB）。
+[profile.release]
+lto = "fat"
+codegen-units = 1
