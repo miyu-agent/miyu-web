@@ -25,15 +25,21 @@ export const isTemplate = (key) => key.includes('<');
 /**
  * 合成一页页：照 `pages`、`groups` 的先后，组里常用的排前面；带占位的项不列。项少的页并进别的页（`merge`：页 → 并进哪一页），
  * 个别组挪到别的页（`moveGroups`：组 → 哪一页）；并掉的页不再单列。别的头的项（键名以 `hide` 里的哪一个打头，`tui.`）不列（蓝图第 17 条）。
- * 对不上哪一项的问题挂在 `fallback` 那一页顶上。
+ * 网页自己的几项单独成组放进别的页（`ownGroups`：键名的开头、组的编号和名字、哪一页，排在那一页最后；2026-12-10 主人：运行状态行
+ * 自定义词是高级配置项）；没有那一页的（旧核心）留在原来的组里。对不上哪一项的问题挂在 `fallback` 那一页顶上。
  * @param {{pages: {id: string, name: string}[], groups: {id: string, name: string, page: string}[], items: SchemaItem[]}} schema
  * @param {{items: Record<string, Entry>, problems?: Problem[]}} got
- * @param {{fallback?: string, merge?: Record<string, string>, moveGroups?: Record<string, string>, hide?: string[]}} [opts]
+ * @param {{fallback?: string, merge?: Record<string, string>, moveGroups?: Record<string, string>, hide?: string[],
+ *   ownGroups?: {prefix: string, id: string, name: string, page: string}[]}} [opts]
  * @returns {Page[]}
  */
 export function buildPages(schema, got, opts = {}) {
-  const { fallback = 'advanced', merge = {}, moveGroups = {}, hide = [] } = opts;
+  const { fallback = 'advanced', merge = {}, moveGroups = {}, hide = [], ownGroups = [] } = opts;
   const foreign = (key) => hide.some((prefix) => key.startsWith(prefix));
+  const pageIds = new Set(schema.pages.map((p) => p.id));
+  // 单独成组的：目标页在的才挪
+  const own = ownGroups.filter((o) => pageIds.has(merge[o.page] ?? o.page));
+  const ownOf = (key) => own.find((o) => key.startsWith(o.prefix)) ?? null;
   const known = new Set(schema.items.map((i) => i.key));
   const problems = got.problems ?? [];
   const pages = schema.pages.filter((p) => !merge[p.id]).map((p) => ({ id: p.id, name: p.name, groups: /** @type {Group[]} */ ([]), problems: /** @type {Problem[]} */ ([]) }));
@@ -41,7 +47,7 @@ export function buildPages(schema, got, opts = {}) {
   for (const g of schema.groups) {
     const items = schema.items
       // 界面提示 `hidden` 的（核心 9-1 下：网页服务的空闲秒数这类）不画，照样能写、能查
-      .filter((i) => i.group === g.id && !i.hidden && !isTemplate(i.key) && !foreign(i.key))
+      .filter((i) => i.group === g.id && !i.hidden && !isTemplate(i.key) && !foreign(i.key) && !ownOf(i.key))
       .map((i) => ({ ...i, entry: got.items?.[i.key] ?? null, problems: problems.filter((x) => x.key === i.key) }))
       .sort((a, b) => Number(!!b.common) - Number(!!a.common));
     const home = moveGroups[g.id] ?? g.page;
@@ -50,6 +56,12 @@ export function buildPages(schema, got, opts = {}) {
     // 组的英文名字（核心 NS-1：连接不是英文时才有）：只拿来搜
     const nameEn = typeof (/** @type {any} */ (g).name_en) === 'string' ? /** @type {any} */ (g).name_en : '';
     if (items.length) byPage.get(merge[home] ?? home)?.groups.push({ id: g.id, name: g.name, items, ...(nameEn ? { name_en: nameEn } : {}), ...(Array.isArray(sections) && sections.length ? { sections } : {}) });
+  }
+  for (const o of own) {
+    const items = schema.items
+      .filter((i) => !i.hidden && !foreign(i.key) && i.key.startsWith(o.prefix))
+      .map((i) => ({ ...i, group: o.id, entry: got.items?.[i.key] ?? null, problems: problems.filter((x) => x.key === i.key) }));
+    if (items.length) byPage.get(merge[o.page] ?? o.page)?.groups.push({ id: o.id, name: o.name, items });
   }
   // 对不上清单里哪一项的（整份写坏了这类、只属于带占位那几项的不算）：放那一页顶上。别的头的项连它的问题一起不列。
   // 不认识的键（核心的 `unknown_key`：撤掉的设置、卸掉的包留在文件里的那几行）不提示（2026-12-07 主人：「配置项 X 不存在。已忽略

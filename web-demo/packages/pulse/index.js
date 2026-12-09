@@ -5,16 +5,29 @@
 //! 提示浮在它上面：写一个页面变量 `--pulse-lines`（它占几行）。停用了回答时那一行没有，排着的话照样发。
 
 import { PulseLine } from './line.js';
-import { entriesBeat, statusRetry, localWords } from './model.js';
+import { entriesBeat, statusRetry, localWords, withOwn, ownWords, OWN_KEYS } from './model.js';
 
 /** @param {any} ctx */
 export function apply(ctx) {
   // 词库照界面语言挑（每一档每种语言各一组）
+  const shipped = localWords(ctx.config.words, ctx.local);
   // 排着的那几行点了撤回（核心 `session.withdraw`，蓝图「排队的消息」第 4a 条）：交给整页 app 的 `chat`
-  const line = new PulseLine({ ...ctx.config, words: localWords(ctx.config.words, ctx.local) }, (path, fields) => ctx.text(path, fields),
+  const line = new PulseLine({ ...ctx.config, words: shipped }, (path, fields) => ctx.text(path, fields),
     ctx.chat?.withdraw ? (seq) => ctx.chat.withdraw(seq) : null);
   const root = document.documentElement;
+  // 自定义词（核心配置里网页自己的两项，蓝图「运行状态行」第 1b 条）：起来时读一次，改了（`config.changed` 带着这两项）当场重读
+  const core = ctx.core;
+  const readOwn = () => core?.request('config.get', { keys: OWN_KEYS })
+    .then((got) => { line.config.words = withOwn(shipped, ownWords(got)); }, () => {});
+  const onPush = (/** @type {string} */ method, /** @type {any} */ params) => {
+    if (method === 'config.changed' && OWN_KEYS.some((k) => k in (params?.keys ?? {}))) void readOwn();
+  };
+  if (core) {
+    void readOwn();
+    core.onPush?.(onPush);
+  }
   ctx.effect(() => () => {
+    core?.pushes?.delete?.(onPush);
     line.set(null);
     root.style.removeProperty('--pulse-lines');
   });

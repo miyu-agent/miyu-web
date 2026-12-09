@@ -101,6 +101,10 @@ fn final_values_from_the_core_win_and_odd_ones_are_ignored() {
     );
 }
 
+/// 清单里只给页面读的几项（程序不读）：运行状态行自定义词（软件包 `pulse` 照 `config.get` 读、跟着 `config.changed` 换，
+/// 网页蓝图「运行状态行」第 1b 条）。
+const PAGE_KEYS: [&str; 2] = ["web.status_words", "web.status_words_only"];
+
 #[test]
 fn every_key_asked_for_is_declared_in_the_manifest() {
     let text = std::fs::read_to_string(shipped_root().join(MANIFEST)).unwrap();
@@ -110,7 +114,9 @@ fn every_key_asked_for_is_declared_in_the_manifest() {
         .iter()
         .map(|setting| format!("web.{}", setting.name))
         .collect();
-    assert_eq!(declared, KEYS);
+    // 程序读的几项在前，只给页面读的接在后面（清单里写了的每一项不是程序读、就是页面读）。
+    let asked: Vec<&str> = KEYS.iter().chain(&PAGE_KEYS).copied().collect();
+    assert_eq!(declared, asked);
     let hidden: Vec<bool> = manifest
         .settings
         .iter()
@@ -118,8 +124,8 @@ fn every_key_asked_for_is_declared_in_the_manifest() {
         .collect();
     assert_eq!(
         hidden,
-        [false, false, true, true, true],
-        "端口、听的地址露，别的不露"
+        [false, false, true, true, true, false, false],
+        "端口、听的地址、运行状态行自定义词露，别的不露"
     );
 }
 

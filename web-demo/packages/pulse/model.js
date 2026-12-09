@@ -101,6 +101,32 @@ export function localWords(words, pick) {
   return { ...words, tiers: words.tiers.map((t) => ({ ...t, words: pick(t.words) })) };
 }
 
+/** 自定义词的两项（网页软件包清单 `webui/package.toml` 的 `[settings.status_words]`、`[settings.status_words_only]`）。 */
+export const OWN_KEYS = ['web.status_words', 'web.status_words_only'];
+
+/**
+ * 照 `config.get` 的回应读自定义词（蓝图 `web.md`「运行状态行」第 1b 条，2026-12-10 主人）：一串字，空的、全是空白的不算，两头的
+ * 空白去掉；读不到的（旧核心、没装新清单）是一个都没加。
+ * @param {any} got
+ * @returns {{words: string[], only: boolean}}
+ */
+export function ownWords(got) {
+  const list = got?.items?.[OWN_KEYS[0]]?.value;
+  const words = Array.isArray(list) ? list.filter((w) => typeof w === 'string').map((w) => w.trim()).filter(Boolean) : [];
+  return { words, only: got?.items?.[OWN_KEYS[1]]?.value === true };
+}
+
+/**
+ * 自定义词接在每一档出厂词后面一起轮换，不分语言、不分档；「只用自定义词」开着、又写了词的，每一档只有自定义词。
+ * @param {Words} words 照界面语言挑好的词库
+ * @param {{words: string[], only: boolean}} own
+ * @returns {Words}
+ */
+export function withOwn(words, own) {
+  if (!own.words.length) return words;
+  return { ...words, tiers: words.tiers.map((t) => ({ ...t, words: own.only ? [...own.words] : [...t.words, ...own.words] })) };
+}
+
 /**
  * 点写几个：一趟亮光（`sweep` 秒）正好轮一圈 `.`、`..`、`...`，一个点停 `sweep / count` 秒。`t` 是这个词换上以后
  * 过了几秒（换了词和亮光一起从一个点重来）。照 TUI 的 `ui/status.rs` 的 `swept`。

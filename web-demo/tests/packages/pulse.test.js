@@ -6,7 +6,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { Pulse, dotCount, entriesBeat, statusRetry, localWords, retryLine, ranMs } from '../../packages/pulse/model.js';
+import { Pulse, dotCount, entriesBeat, statusRetry, localWords, retryLine, ranMs, withOwn, ownWords } from '../../packages/pulse/model.js';
 import { local } from '../../src/lib/text.js';
 
 /** 这个包的设置项的出厂值 */
@@ -161,4 +161,31 @@ test('用时扣掉等你的那几段：正在等停在开始等的那一刻，�
   // 时钟歪了也不写负数；等的起点晚于现在的当没在等
   assert.equal(ranMs(5000, 1000), 0);
   assert.equal(ranMs(1000, 5000, 0, 9000), 4000);
+});
+
+test('自定义词接在每一档出厂词后面，不分档；只用自定义词时每一档只有它们，一个都没写的照旧（2026-12-10 主人）', () => {
+  const both = withOwn(WORDS, { words: ['自加'], only: false });
+  assert.deepEqual(both.tiers.map((t) => t.words), [['甲', '乙', '丙', '自加'], ['久一', '久二', '自加']]);
+  const only = withOwn(WORDS, { words: ['自一', '自二'], only: true });
+  assert.deepEqual(only.tiers.map((t) => t.words), [['自一', '自二'], ['自一', '自二']]);
+  assert.equal(withOwn(WORDS, { words: [], only: true }), WORDS, '一个都没写：照出厂');
+  assert.deepEqual(WORDS.tiers[0].words, ['甲', '乙', '丙'], '出厂的那份不动');
+  // 挑得到：跑很多轮，第一个词里有自定义的
+  const seen = new Set();
+  const p = new Pulse(seeded(3));
+  for (let i = 0; i < 200; i++) seen.add(p.word({ id: `S:${i}`, start: T0 }, 0, T0, only));
+  assert.deepEqual([...seen].sort(), ['自一', '自二']);
+});
+
+test('读自定义词：空的、全是空白的不算，两头空白去掉；读不到的是一个都没加', () => {
+  assert.deepEqual(ownWords({ items: { 'web.status_words': { value: [' 自一 ', '', '  ', '自二', 3] }, 'web.status_words_only': { value: true } } }), { words: ['自一', '自二'], only: true });
+  assert.deepEqual(ownWords({ items: {} }), { words: [], only: false });
+  assert.deepEqual(ownWords(null), { words: [], only: false });
+});
+
+test('出厂词库和终端的 pulse.json 一样：2026-12-10 新加的中文词在，英文、日文照原样', () => {
+  const tiers = zh.tiers.map((t) => t.words);
+  assert.ok(tiers[0].includes('上下求索') && tiers[0].includes('Ciallo～(∠・ω< )⌒☆'));
+  assert.ok(tiers[1].includes('山重水复') && tiers[2].includes('恍然大悟'));
+  assert.deepEqual(ja.tiers[0].words.length, 7, '日文没加');
 });
