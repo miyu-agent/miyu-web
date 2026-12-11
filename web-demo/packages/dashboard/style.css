@@ -25,8 +25,10 @@
 /* 缩到哪为止（第 4 条「窗口很矮」）：后台任务留 5 行，别的留 3 行（`view.js` 照行数写 `--dash-floor`）；本来就不到这么多行的不缩 */
 .dash-slot.is-on { min-height: var(--dash-floor, 0px); }
 .dash-slot.is-on.is-short { flex-shrink: 0; min-height: 0; }
-/* 卡片之间的空写在卡片自己身上（收着的连空一起收掉）；里面那一层左右留 4px，卡片的影不被裁掉 */
-.dash-slot > .unfold-inner { min-height: 0; display: grid; padding: 0 4px; }
+/* 卡片之间的空写在卡片自己身上（收着的连空一起收掉）；里面那一层左右留 4px，卡片的影不被裁掉。底下多留 28px 给卡片的影（主题的影往下
+   伸 20～26px，卡片自己底下只空 10px，原来影在那里被一刀切齐，2026-12-11 主人：卡片的影和下面空白衔接得不好），再用同样多的负外边距
+   还回去：占的地方照旧，收着时也是 0 */
+.dash-slot > .unfold-inner { min-height: 0; display: grid; padding: 0 4px 28px; margin-bottom: -28px; }
 .dash-slot:has(.dash-tasks) { flex: 0 1 auto; }
 /* 每张卡最大多高：头一行 36 加「最多露几行」（`--card-rows`，设置 `card_rows`，外壳写上）行、一行 30，加底下的空和边；超出的在卡里滚、头一行钉住
    （2026-10-24 项目主人：43 个后台任务一列铺到底） */
@@ -133,8 +135,10 @@
 .dash-file.is-trashed .dash-kind, .dash-kind.is-trashed { color: var(--danger); }
 .dash-file.is-trashed .dash-file-name { color: var(--text-soft); text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--text-soft) 60%, transparent); }
 .dash-lines.is-trashed { color: var(--text-faint); font-family: var(--font-ui); font-size: calc(12px * var(--text-scale)); }
-.dash-file-name { flex: none; max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.dash-file-dir { min-width: 0; overflow: hidden; color: var(--text-faint); font-size: calc(11.5px * var(--text-scale)); text-overflow: ellipsis; white-space: nowrap; }
+/* 挤的时候目录先让（缩得快），再让文件名；右边的计数、「拿掉」按钮不缩，不被挤出卡片（2026-12-11 主人：窄栏里展示文件的叉被截掉——
+   原来文件名 `flex: none` 不缩，名字长时一行比卡宽） */
+.dash-file-name { flex: 0 1 auto; min-width: 0; max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dash-file-dir { flex-shrink: 100; min-width: 0; overflow: hidden; color: var(--text-faint); font-size: calc(11.5px * var(--text-scale)); text-overflow: ellipsis; white-space: nowrap; }
 .dash-lines { flex: none; margin-left: auto; font-family: var(--font-mono); font-size: calc(11.5px * var(--text-scale)); }
 .dash-add { color: var(--diff-add); }
 .dash-del { color: var(--diff-del); }
@@ -168,14 +172,17 @@
 .dash-diff { min-height: 0; overflow: auto; font: calc(12.5px * var(--text-scale))/1.65 var(--font-mono); }
 .dash-diff-block + .dash-diff-block { border-top: 1px solid var(--line-strong); }
 .dash-diff-hunk { padding: 3px calc(14px * var(--space)); background: color-mix(in srgb, var(--accent) 7%, var(--surface-1)); color: var(--text-faint); font-size: calc(12px * var(--text-scale)); }
-.dash-diff-line { display: grid; grid-template-columns: 44px 44px 18px minmax(0, 1fr); white-space: pre; }
+/* 整块照最长的一行那么宽，放不下的整块横着滚（Shift+滚轮浏览器自己换成横滚）；行的底色铺满滚出来的宽（2026-12-11 主人：宽度不够时
+   看不到后半截——原来每一行自己裁、自己横滚，滚动条藏着，滚不动） */
+.dash-diff-block { width: max-content; min-width: 100%; }
+.dash-diff-line { display: grid; grid-template-columns: 44px 44px 18px max-content; white-space: pre; }
 .dash-diff-line.is-add { background: var(--timeline-diff-add, color-mix(in srgb, var(--diff-add) 13%, transparent)); }
 .dash-diff-line.is-del { background: var(--timeline-diff-del, color-mix(in srgb, var(--diff-del) 12%, transparent)); }
 .dash-diff-line.is-add .dash-diff-mark { color: var(--diff-add); }
 .dash-diff-line.is-del .dash-diff-mark { color: var(--diff-del); }
 .dash-diff-no { padding-right: 10px; color: var(--text-faint); text-align: right; user-select: none; }
 .dash-diff-mark { color: var(--text-faint); user-select: none; }
-.dash-diff-text { min-width: 0; overflow-x: auto; }
+.dash-diff-text { padding-right: calc(16px * var(--space)); }
 .dash-diff-note { padding: calc(12px * var(--space)) calc(16px * var(--space)); color: var(--text-faint); font-family: var(--font-ui); font-size: calc(12.5px * var(--text-scale)); }
 
 /* 设置页「右侧边栏」里的一块「卡片」（`settings-cards.js`，蓝图「仪表盘」第 4 条「设置」）：一行一张卡，左边拖动把手、卡片名、「最多露几行」、开关；
