@@ -31,7 +31,7 @@ export function apply(ctx) {
   const t = (key, fields) => ctx.text(key, fields);
   const chat = ctx.chat;
   /** 有哪些人格、预设，默认是哪个；读不到（旧核心）的那一样的按钮不出 */
-  const catalog = new Catalog(ctx.core, () => ctx.icons.more());
+  const catalog = new Catalog(ctx.core, () => ctx.icons.more(), (hash, type) => ctx.host?.blobUrl?.(hash, type));
 
   const menu = new Menu();
   // 人格、预设、工作区合成一个「选项」（W-1208 手机，主人 38；W-1209 桌面也这样，2026-11-17 主人定）：按钮上只写图标和「选项」，点了贴着它往上
@@ -99,8 +99,11 @@ export function apply(ctx) {
     if (!p) return null;
     const b = backdropsOf(p);
     /** @param {import('./backdrops.js').Slot|null} s */
-    const slot = (s) => s && {
-      kind: s.kind, focus: s.focus, url: (s.kind === 'background_dark' ? catalog.backgroundsDark : catalog.backgrounds).url(p.persona, s.version),
+    const slot = (s) => {
+      if (!s) return null;
+      // 媒体类型、动不动（核心 P-19）：`theme-persona` 照它挑 CSS 背景、动图那一层还是视频那一层
+      const got = (s.kind === 'background_dark' ? catalog.backgroundsDark : catalog.backgrounds).entry(p.persona, s.version);
+      return { kind: s.kind, focus: s.focus, url: got?.url ?? null, type: got?.type ?? null, motion: got?.motion ?? null };
     };
     return {
       persona: p.persona, name: personaName(p), avatar: catalog.avatars.url(p.persona, p.avatar), seed: p.seed ?? null, seeds: p.seeds ?? [],

@@ -13,8 +13,9 @@ export const NONE = 'none';
 export class Catalog {
   /**
    * @param {{request: (method: string, params: any) => Promise<any>}} core @param {() => Promise<void>} [moreIcons] 读整套图标（内核的 `icons`）
+   * @param {(hash: string, type: string) => (Promise<string>|string|undefined)} [blobUrl] 宿主给 blob 的地址（动图、视频背景照它取，核心 P-19）
    */
-  constructor(core, moreIcons = () => Promise.resolve()) {
+  constructor(core, moreIcons = () => Promise.resolve(), blobUrl = () => undefined) {
     this.core = core;
     this.moreIcons = moreIcons;
     /** @type {import('./model.js').Persona[]|null} */
@@ -34,9 +35,9 @@ export class Catalog {
     const changed = () => this.changed();
     this.avatars = new PersonaImages(core, changed, 'avatar');
     /** 人格的背景图（核心 P-6） */
-    this.backgrounds = new PersonaImages(core, changed, 'background');
+    this.backgrounds = new PersonaImages(core, changed, 'background', blobUrl);
     /** 人格的深色背景图（核心 P-18） */
-    this.backgroundsDark = new PersonaImages(core, changed, 'background_dark');
+    this.backgroundsDark = new PersonaImages(core, changed, 'background_dark', blobUrl);
   }
 
   /** 重新读一遍。 */

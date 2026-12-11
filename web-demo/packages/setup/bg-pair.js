@@ -4,17 +4,40 @@
 //! 画另一张的淡图、写「同浅色」「同深色」，点它添加（挑法同整页铺的时候，`backdrops.js`）。两处同一份样子（`style.css` 的 `.setup-bg-pair`）。
 
 import { h, icon } from '../../src/lib/dom.js';
+import { thumbOf, stillImage } from '../../src/lib/media-kind.js';
+import { reduced } from '../../src/lib/motion.js';
 import { backdropsOf } from './backdrops.js';
 
 /** @typedef {'background'|'background_dark'} Kind */
+/** @typedef {{url: string, type: string}} Media 一张的地址、媒体类型 */
+
+/**
+ * 小图里放的：图（动图照常动）是 `<img>`；视频（核心 P-19）是一个静音、不放的 `<video>`，只露第一帧（`#t=0.1` 叫浏览器把那一帧取出来；
+ * 小图里不放，省电）。系统设了减少动态效果的，图换成第一帧的静态图（[`thumbOf`]）。
+ * @param {Media} media
+ */
+export function mediaEl(media) {
+  const how = thumbOf(media.type, reduced());
+  if (how === 'as-is') return h('img', { src: media.url, alt: '' });
+  if (how === 'still') {
+    // 系统设了减少动态效果：画好第一帧以前先空着，不闪一下动的
+    const img = /** @type {HTMLImageElement} */ (h('img', { alt: '' }));
+    stillImage(media.url).then((url) => { img.src = url ?? media.url; });
+    return img;
+  }
+  const video = /** @type {HTMLVideoElement} */ (h('video', { muted: true, playsinline: true, preload: 'metadata', 'aria-hidden': 'true' }));
+  video.muted = true;
+  video.src = `${media.url}#t=0.1`;
+  return video;
+}
 
 /**
  * 两张并排。
  * @param {(key: string) => string} t 字
  * @param {Record<Kind, boolean>} own 这一张有没有（存着的、选了没存的；地址还没取到的也算有）
- * @param {Record<Kind, string|null>} urls 这一张的地址；没有、还没取到的 `null`
- * @param {{image: (kind: Kind, url: string) => Node, empty: (kind: Kind) => Node, pick: (kind: Kind) => void, touched?: (kind: Kind) => void}} draw
- *   有图的那一张、空的那一张怎么画；点淡图选一张；点过哪一张（设置页照它在重画以后放回焦点）
+ * @param {Record<Kind, Media|null>} urls 这一张的地址、媒体类型；没有、还没取到的 `null`
+ * @param {{image: (kind: Kind, media: Media) => Node, empty: (kind: Kind) => Node, pick: (kind: Kind) => void, touched?: (kind: Kind) => void}} draw
+ *   有图的那一张（照 [`mediaEl`] 画图、视频）、空的那一张怎么画；点淡图选一张；点过哪一张（设置页照它在重画以后放回焦点）
  */
 export function bgPair(t, own, urls, draw) {
   const shown = backdropsOf({ background: own.background ? 'own' : null, background_dark: own.background_dark ? 'own' : null });
@@ -34,13 +57,13 @@ export function bgPair(t, own, urls, draw) {
 
 /**
  * 没设的那一张：另一张的淡图，写「同浅色」「同深色」和一个加图的记号；点它选一张，悬停照有图的盖一层写「添加」。没有 ×、没有「焦点」。
- * @param {(key: string) => string} t @param {Kind} kind @param {string} url 另一张的地址 @param {string} same @param {() => void} pick
+ * @param {(key: string) => string} t @param {Kind} kind @param {Media} url 另一张 @param {string} same @param {() => void} pick
  */
 function borrowedPic(t, kind, url, same, pick) {
   const title = t(`edit.${kind}_change`);
   return h(`div.setup-pic.is-${kind}`,
     h('button.setup-pic-main.is-borrowed', { type: 'button', title, 'aria-label': title, onclick: pick },
-      h('img', { src: url, alt: '' }),
+      mediaEl(url),
       h('span.setup-pic-borrowed', icon('image-plus'), same),
       h('span.setup-pic-hover', { 'aria-hidden': 'true' }, t('edit.add_short'))));
 }

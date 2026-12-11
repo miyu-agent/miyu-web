@@ -1846,6 +1846,24 @@
       ".setup-opacity-value"
     ]
   },
+  "persona.motion": {
+    "zh": "人格的动图、视频背景那一层",
+    "select": [
+      ".persona-motion"
+    ]
+  },
+  "persona.motion-media": {
+    "zh": "人格的动图、视频背景：图、视频本身",
+    "select": [
+      ".persona-motion-media"
+    ]
+  },
+  "persona.motion-veil": {
+    "zh": "人格的动图、视频背景上盖的底色",
+    "select": [
+      ".persona-motion-veil"
+    ]
+  },
   "setup.bg-label": {
     "zh": "人格的背景图：小图下面的「浅色」「深色」",
     "select": [
@@ -5425,7 +5443,8 @@
   "setup.pic-main-img": {
     "zh": "人格、预设、工作区里的图片",
     "select": [
-      ".setup-pic-main img"
+      ".setup-pic-main img",
+      ".setup-pic-main video"
     ]
   },
   "setup.face-img": {

@@ -14,12 +14,16 @@
 //!   同一次淡过去。编辑卡片预览焦点时带 `kind`，只在铺着的就是那一张时照它铺。
 //! - 模糊（核心 P-7 补）：开了的铺预先糊好的那张（`blur.js`），糊好以前照旧铺原来的（第一次的不铺，免得先闪一下清楚的）；页面根上
 //!   `has-persona-blur`、`--persona-blur-px`（屏幕上已经糊掉多少），左栏、输入框的磨砂照它减（`style.css`）。
+//! - 动图、视频（核心 P-19）：视频、动起来的动图铺在另一层（`layer.js`），模糊用 CSS 的 `filter`、焦点用 `object-position`；系统设了减少动态效果
+//!   的，视频停在第一帧，动图换成第一帧的静态图（照预先糊图那一路画一张，没开模糊的不糊）。根上 `has-persona-motion`。
 //! 停用了这个包就没有「跟随人格」这一套、没有背景图。
 
 import { themeOf } from '../../src/lib/md3/index.js';
 import { retheme } from '../../src/lib/retheme.js';
 import { veilOf, positionOf, blurOn, screenBlur } from './look.js';
 import { baked } from './blur.js';
+import { MotionLayer } from './layer.js';
+import { reduced } from '../../src/lib/motion.js';
 
 /** 排在定的那几套后面 */
 const ORDER = 10;
@@ -63,7 +67,7 @@ export function apply(ctx) {
   const system = matchMedia('(prefers-color-scheme: dark)');
   /** 这时是不是深色：照主题包的明暗，没有主题包的照系统 */
   const dark = () => ctx.theme?.dark?.() ?? system.matches;
-  /** @typedef {{kind: string, url: string|null, focus: any}} Slot 铺的那一张 */
+  /** @typedef {{kind: string, url: string|null, focus: any, type?: string|null, motion?: 'video'|'animated'|null}} Slot 铺的那一张 */
   /** @typedef {{persona?: string, seed?: string|null, seeds?: string[], backdrops?: {light: Slot|null, dark: Slot|null}, opacity?: number|null, blur?: number|null}|null} Seen */
   /** 最近一次 `look.changed` 来的（换了明暗时照它重挑） @type {Seen} */
   let seen = null;
@@ -71,15 +75,17 @@ export function apply(ctx) {
   const slotOf = (look) => look?.backdrops?.[dark() ? 'dark' : 'light'] ?? null;
   /**
    * 铺着的背景图：哪个人格的、图、哪一张（浅色、深色）、透明度、焦点（改了设置项 `veil`、编辑卡片预览时照它重铺）
-   * @type {{persona: string|null, url: string|null, kind: string|null, opacity: number|null, focus: any, blur: number|null}}
+   * @type {{persona: string|null, url: string|null, kind: string|null, motion: 'video'|'animated'|null, opacity: number|null, focus: any, blur: number|null}}
    */
-  let shown = { persona: null, url: null, kind: null, opacity: null, focus: null, blur: null };
+  let shown = { persona: null, url: null, kind: null, motion: null, opacity: null, focus: null, blur: null };
+  /** 动图、视频那一层 */
+  const layer = new MotionLayer();
   /** 编辑卡片正在预览的（拖滑杆、拖焦点）：盖在 `shown` 上面，`null` 是没在预览 @type {{opacity?: number, focus?: any, blur?: number|null}|null} */
   let preview = null;
   /** 照 `seen` 和这时的明暗该铺成什么样 @param {Seen} look */
   const wantedOf = (look) => {
     const slot = slotOf(look);
-    return { persona: look?.persona ?? null, url: slot?.url ?? null, kind: slot?.kind ?? null, opacity: look?.opacity ?? null, focus: slot?.focus ?? null, blur: look?.blur ?? null };
+    return { persona: look?.persona ?? null, url: slot?.url ?? null, kind: slot?.kind ?? null, motion: slot?.motion ?? null, opacity: look?.opacity ?? null, focus: slot?.focus ?? null, blur: look?.blur ?? null };
   };
   /** 背景图：有的铺上、没有的拿掉；换了图的整页淡过去 @param {typeof shown} next */
   const backdrop = (next) => {
@@ -98,26 +104,48 @@ export function apply(ctx) {
     const url = shown.url;
     if (!url) {
       painted = paintedFrom = wanted = '';
-      root.classList.remove('has-persona-backdrop', 'has-persona-blur');
-      for (const name of ['--persona-backdrop', '--persona-veil', '--persona-focus', '--persona-blur-px']) root.style.removeProperty(name);
+      layer.clear();
+      root.classList.remove('has-persona-backdrop', 'has-persona-blur', 'has-persona-motion');
+      for (const name of ['--persona-backdrop', '--persona-veil', '--persona-focus', '--persona-blur-px', '--persona-motion-blur']) root.style.removeProperty(name);
       return;
     }
     root.style.setProperty('--persona-veil', `${veilOf(preview?.opacity ?? shown.opacity, ctx.config.veil)}%`);
     root.style.setProperty('--persona-focus', positionOf(preview?.focus ?? shown.focus));
     const amount = preview && 'blur' in preview ? preview.blur : shown.blur;
-    if (!blurOn(amount)) {
+    const still = reduced();
+    // 视频、动起来的动图：另一层，模糊用 CSS 的 filter（半径照铺满窗口算）
+    if (shown.motion === 'video' || (shown.motion === 'animated' && !still)) {
+      painted = paintedFrom = '';
+      wanted = url;
+      const view = { width: innerWidth, height: innerHeight };
+      const px = screenBlur(amount, view, view);
+      root.classList.add('has-persona-backdrop', 'has-persona-motion');
+      root.classList.toggle('has-persona-blur', px > 0);
+      root.style.removeProperty('--persona-backdrop');
+      root.style.setProperty('--persona-blur-px', `${px}px`);
+      root.style.setProperty('--persona-motion-blur', px > 0 ? `blur(${px}px)` : 'none');
+      layer.show({ url, video: shown.motion === 'video', still });
+      return;
+    }
+    layer.clear();
+    root.classList.remove('has-persona-motion');
+    root.style.removeProperty('--persona-motion-blur');
+    // 减少动态效果的动图：画一张第一帧的（照预先糊图那一路，没开模糊的糊 0）
+    const first = shown.motion === 'animated';
+    if (!blurOn(amount) && !first) {
       wanted = url;
       image(url, url, 0, false);
       return;
     }
-    const key = `${url}\n${amount}`;
+    const level = blurOn(amount) ? /** @type {number} */ (amount) : 0;
+    const key = `${url}\n${level}`;
     wanted = key;
-    baked(url, /** @type {number} */ (amount), !!preview).then((got) => {
+    baked(url, level, !!preview).then((got) => {
       if (wanted !== key) return;
       // 糊不了的（画布不支持滤镜）照原图铺
       const fade = !preview && paintedFrom !== url;
       if (!got) return image(url, url, 0, fade);
-      image(got.url, url, screenBlur(amount, got, { width: innerWidth, height: innerHeight }), fade);
+      image(got.url, url, screenBlur(level, got, { width: innerWidth, height: innerHeight }), fade);
     });
   };
   /**
@@ -160,9 +188,20 @@ export function apply(ctx) {
   });
   // 没设透明度的人格盖多浓（设置项 `veil`）改了：当场重铺
   ctx.watchConfig(lay);
+  // 标签页到后台、窗口最小化：视频停，回来接着放；系统换了减少动态效果：重铺
+  const awake = () => layer.play();
+  const motionPref = matchMedia('(prefers-reduced-motion: reduce)');
+  ctx.effect(() => {
+    document.addEventListener('visibilitychange', awake);
+    motionPref.addEventListener('change', lay);
+    return () => {
+      document.removeEventListener('visibilitychange', awake);
+      motionPref.removeEventListener('change', lay);
+    };
+  });
   ctx.effect(() => () => {
     undo();
-    shown = { persona: null, url: null, kind: null, opacity: null, focus: null, blur: null };
+    shown = { persona: null, url: null, kind: null, motion: null, opacity: null, focus: null, blur: null };
     seen = null;
     lay();
   });

@@ -11,8 +11,8 @@ import { field, area } from './form.js';
 import { Pairs } from './pairs.js';
 import { personaSave, halfPair, personaName, presetName } from './model.js';
 import { featureTree, withChanges, fallbackSections } from './feature-tree.js';
-import { shrink, store } from './avatars.js';
-import { bgPair } from './bg-pair.js';
+import { shrink, store, backgroundBlob, BACKGROUND_ACCEPT } from './avatars.js';
+import { bgPair, mediaEl } from './bg-pair.js';
 import { refusalText } from './persona-editor.js';
 
 /**
@@ -46,7 +46,7 @@ export class PersonaStep {
     /**
      * 背景图浅色、深色两张（2026-10-13 项目主人：引导里也要能设；2026-12-11 深色那张也在这里设，核心 P-18）：选了还没存的（blob 的哈希、预览的
      * 地址）、原来的版本、去掉了原来的那张
-     * @type {Record<import('./bg-pair.js').Kind, {picked: {hash: string, url: string}|null, version: string|null, dropped: boolean}>}
+     * @type {Record<import('./bg-pair.js').Kind, {picked: {hash: string, url: string, type: string}|null, version: string|null, dropped: boolean}>}
      */
     this.bgs = {
       background: { picked: null, version: null, dropped: false },
@@ -152,7 +152,7 @@ export class PersonaStep {
    */
   paintBackground() {
     const t = this.t;
-    /** @type {Record<import('./bg-pair.js').Kind, string|null>} */
+    /** @type {Record<import('./bg-pair.js').Kind, import('./bg-pair.js').Media|null>} */
     const urls = { background: null, background_dark: null };
     /** @type {Record<import('./bg-pair.js').Kind, boolean>} */
     const own = { background: false, background_dark: false };
@@ -161,7 +161,7 @@ export class PersonaStep {
       const saved = this.id && !b.dropped ? b.version : null;
       own[kind] = !!(b.picked || saved);
       const images = kind === 'background' ? this.catalog.backgrounds : this.catalog.backgroundsDark;
-      urls[kind] = b.picked?.url ?? (saved && this.id ? images.url(this.id, saved) : null);
+      urls[kind] = b.picked ?? (saved && this.id ? images.entry(this.id, saved) : null);
       // 原来那张还没取到的：取到了再画一次
       if (saved && !urls[kind]) {
         const again = () => {
@@ -190,7 +190,7 @@ export class PersonaStep {
     };
     replace(this.backgroundBox,
       bgPair(t, own, urls, {
-        image: (kind, url) => pic(kind, h('img', { src: url, alt: '' }), true),
+        image: (kind, media) => pic(kind, mediaEl(media), true),
         empty: (kind) => pic(kind, h('span.setup-pic-empty', icon('image'), t('edit.add_short')), false),
         pick: (kind) => picks[kind].click(),
       }),
@@ -199,7 +199,7 @@ export class PersonaStep {
 
   /** 选图的框（藏着，小图点它）。 @param {import('./bg-pair.js').Kind} kind */
   picker(kind) {
-    const pick = /** @type {HTMLInputElement} */ (h('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp,image/*', hidden: true }));
+    const pick = /** @type {HTMLInputElement} */ (h('input', { type: 'file', accept: BACKGROUND_ACCEPT, hidden: true }));
     pick.addEventListener('change', () => {
       const file = pick.files?.[0];
       pick.value = '';
@@ -209,17 +209,17 @@ export class PersonaStep {
   }
 
   /**
-   * 选了一张背景图：缩小（存成 WebP，存不了的 JPEG）、传成 blob，存的时候一起交。
+   * 选了一张背景图：静态的缩小（存成 WebP，存不了的 JPEG），动图、视频原样（核心 P-19，`backgroundBlob`），传成 blob，存的时候一起交。
    * @param {import('./bg-pair.js').Kind} kind @param {File} file
    */
   async chooseBackground(kind, file) {
     const cfg = this.ctx.config;
     try {
-      const blob = await shrink(file, cfg.background_side, { fallback: 'image/jpeg', maxBytes: 5 * 1024 * 1024 });
+      const blob = await backgroundBlob(file, cfg, this.t);
       const hash = await store(this.ctx.core, blob, { chunk: cfg.avatar_chunk_bytes, tries: cfg.avatar_tries }, kind);
       const b = this.bgs[kind];
       if (b.picked) URL.revokeObjectURL(b.picked.url);
-      b.picked = { hash, url: URL.createObjectURL(blob) };
+      b.picked = { hash, url: URL.createObjectURL(blob), type: blob.type };
       this.say('');
       this.paintBackground();
     } catch (err) {

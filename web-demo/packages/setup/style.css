@@ -96,7 +96,7 @@
 .setup-pic-initial { display: grid; place-items: center; }
 .setup-pic-initial .icon { width: calc(22px * var(--space)); height: calc(22px * var(--space)); }
 .setup-pic.is-background .setup-pic-main { width: 176px; height: 99px; border-radius: var(--r-10); }
-.setup-pic-main img { width: 100%; height: 100%; object-fit: cover; }
+.setup-pic-main img, .setup-pic-main video { width: 100%; height: 100%; object-fit: cover; }
 .setup-pic-hover {
   position: absolute; inset: 0; display: grid; place-items: center; background: rgba(0, 0, 0, 0.42); color: #fff;
   font-size: calc(12.5px * var(--text-scale)); font-weight: 500; opacity: 0; transition: opacity calc(0.15s * var(--motion-scale)) ease;
@@ -146,7 +146,7 @@
 .setup-bg-label { overflow: hidden; color: var(--text-soft); font-size: calc(12px * var(--text-scale)); text-align: center; text-overflow: ellipsis; white-space: nowrap; }
 .setup-bg-box .setup-bg-pair ~ .setup-opacity { width: 100%; max-width: calc(352px + 10px * var(--space)); }
 /* 没设的那一张：另一张的淡图上写「同浅色」「同深色」和一个加图的记号；悬停照有图的盖一层写「添加」 */
-.setup-pic-main.is-borrowed img { opacity: 0.3; }
+.setup-pic-main.is-borrowed img, .setup-pic-main.is-borrowed video { opacity: 0.3; }
 .setup-pic-borrowed {
   position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(4px * var(--space));
   color: var(--text); font-weight: 500;

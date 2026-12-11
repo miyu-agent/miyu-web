@@ -12,14 +12,14 @@
 
 import { h, icon, replace } from '../../src/lib/dom.js';
 import { inkOf } from '../../src/lib/md3/index.js';
-import { shrink, store } from './avatars.js';
+import { shrink, store, backgroundBlob, BACKGROUND_ACCEPT } from './avatars.js';
 import { cropAvatar } from './crop.js';
 import { chooseFocus } from './focus.js';
-import { bgPair } from './bg-pair.js';
+import { bgPair, mediaEl } from './bg-pair.js';
+import { isVideo, stillOf } from '../../src/lib/media-kind.js';
 
 /** 核心收头像、背景图的上限（P-5 头像 1 MiB；P-6 背景图 5 MiB，`blob.put` 收图就封在 5 MiB）：缩小以后还超的再压（`avatars.js` 的 `shrink`） */
 const AVATAR_BYTES = 1024 * 1024;
-const BACKGROUND_BYTES = 5 * 1024 * 1024;
 /** 人格没设透明度时画多少（蓝图第 6 条：盖 80% 的底色） */
 const OPACITY_DEFAULT = 20;
 
@@ -34,7 +34,7 @@ export class Appearance {
     this.catalog = catalog;
     this.id = id;
     this.hooks = hooks;
-    this.t = (/** @type {string} */ key) => ctx.text(key);
+    this.t = (/** @type {string} */ key, /** @type {any} */ fields) => ctx.text(key, fields);
     /** `persona.get` 的那三格：头像、背景图的版本，自选的主题色；没有的是 `null` */
     this.avatar = /** @type {string|null} */ (null);
     this.background = /** @type {string|null} */ (null);
@@ -116,16 +116,16 @@ export class Appearance {
     const t = this.t;
     const repaint = () => this.paintBackground();
     const urls = {
-      background: this.imageUrl(this.catalog.backgrounds, this.background, repaint, this.backgroundBox),
-      background_dark: this.imageUrl(this.catalog.backgroundsDark, this.backgroundDark, repaint, this.backgroundBox),
+      background: this.imageEntry(this.catalog.backgrounds, this.background, repaint, this.backgroundBox),
+      background_dark: this.imageEntry(this.catalog.backgroundsDark, this.backgroundDark, repaint, this.backgroundBox),
     };
     const picks = {
-      background: this.filePicker((file) => this.changeImage('background', file)),
-      background_dark: this.filePicker((file) => this.changeImage('background_dark', file)),
+      background: this.filePicker((file) => this.changeImage('background', file), BACKGROUND_ACCEPT),
+      background_dark: this.filePicker((file) => this.changeImage('background_dark', file), BACKGROUND_ACCEPT),
     };
     const pair = bgPair(t, { background: !!this.background, background_dark: !!this.backgroundDark }, urls, {
-      image: (kind, url) => this.picture(kind, h('img', { src: url, alt: '' }), true, () => picks[kind].click(), () => this.setPart(kind, { unset: true }),
-        [{ label: t('edit.focus'), act: () => this.pickFocus(kind, url) }]),
+      image: (kind, media) => this.picture(kind, mediaEl(media), true, () => picks[kind].click(), () => this.setPart(kind, { unset: true }),
+        [{ label: t('edit.focus'), act: () => this.pickFocus(kind, media) }]),
       // 有版本、图还没取到的照空的画，× 照样在
       empty: (kind) => this.picture(kind, h('span.setup-pic-empty', icon('image'), t('edit.add_short')), false, () => picks[kind].click(),
         (kind === 'background' ? this.background : this.backgroundDark) ? () => this.setPart(kind, { unset: true }) : null),
@@ -175,9 +175,12 @@ export class Appearance {
   /**
    * 选焦点：开窗口，「确定」存、「居中」删掉。改的是从哪一张开的那一张的焦点（核心 P-18：深色的存 `background_dark_focus`）；整页预览带
    * `kind`，铺着的就是这一张才看得见。
-   * @param {'background'|'background_dark'} kind @param {string} url
+   * 视频（核心 P-19）照它的第一帧选。
+   * @param {'background'|'background_dark'} kind @param {import('./bg-pair.js').Media} media
    */
-  async pickFocus(kind, url) {
+  async pickFocus(kind, media) {
+    const url = isVideo(media.type) ? await stillOf(media.url) : media.url;
+    if (!url) return;
     const dark = kind === 'background_dark';
     const got = await chooseFocus({
       text: this.t, kit: this.kit, from: this.backgroundBox,
@@ -223,20 +226,28 @@ export class Appearance {
    * @param {import('./avatars.js').PersonaImages} images @param {string|null} version @param {() => void} repaint @param {HTMLElement} box
    */
   imageUrl(images, version, repaint, box) {
-    const url = images.url(this.id, version);
-    if (!url && version) {
+    return this.imageEntry(images, version, repaint, box)?.url ?? null;
+  }
+
+  /**
+   * 同 [`imageUrl`]，连媒体类型一起交（背景图可以是视频，核心 P-19）。
+   * @param {import('./avatars.js').PersonaImages} images @param {string|null} version @param {() => void} repaint @param {HTMLElement} box
+   */
+  imageEntry(images, version, repaint, box) {
+    const got = images.entry(this.id, version);
+    if (!got && version) {
       const again = () => {
         this.catalog.listeners.delete(again);
         if (box.isConnected) repaint();
       };
       this.catalog.listeners.add(again);
     }
-    return url;
+    return got;
   }
 
-  /** 选图的框（藏着，按钮点它）。 @param {(file: File) => void} onPick */
-  filePicker(onPick) {
-    const pick = /** @type {HTMLInputElement} */ (h('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp,image/*', hidden: true }));
+  /** 选图的框（藏着，按钮点它）。 @param {(file: File) => void} onPick @param {string} [accept] 收哪几种（背景图另收动图、视频） */
+  filePicker(onPick, accept = 'image/png,image/jpeg,image/webp,image/*') {
+    const pick = /** @type {HTMLInputElement} */ (h('input', { type: 'file', accept, hidden: true }));
     pick.addEventListener('change', () => {
       const file = pick.files?.[0];
       pick.value = '';
@@ -254,7 +265,7 @@ export class Appearance {
       if (!source) return;
       const blob = part === 'avatar'
         ? await shrink(source, cfg.avatar_side, { maxBytes: AVATAR_BYTES })
-        : await shrink(source, cfg.background_side, { fallback: 'image/jpeg', maxBytes: BACKGROUND_BYTES });
+        : await backgroundBlob(source, cfg, this.t);
       const hash = await store(this.ctx.core, blob, { chunk: cfg.avatar_chunk_bytes, tries: cfg.avatar_tries }, part);
       await this.setPart(part, { blob: hash });
     } catch (err) {

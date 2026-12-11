@@ -4,32 +4,66 @@
 //! 她那一轮的头、对话区的背景重画）。换：选一张图，长边大于设置项（头像 `avatar_side` 512、背景图 `background_side` 2560）的先在浏览器里
 //! 缩小（核心收头像 1 MiB、1024 像素以内，背景图 5 MiB、4096 像素以内），传成 blob，再 `persona.set` 带 `avatar` / `background: {blob}`；
 //! 移除是 `{unset: true}`。
+//!
+//! 动图、视频（核心 P-19）：回应不带整张的 `data`（几十 MiB 装不进一行），带 `blob`，照宿主的 blob 地址（`ctx.host.blobUrl`，桥的 `/blob`，能拖进度）
+//! 给 `<video>`、`<img>`；带 `data` 的（不超过 5 MiB 的图）照旧解成 `blob:` 地址，顺手照开头认是不是动图。
 
 import { upload } from '../../src/lib/upload.js';
+import { motionOf, motionOfFile, isVideo, uploadPlan } from '../../src/lib/media-kind.js';
+
+/** @typedef {{url: string, type: string, motion: import('../../src/lib/media-kind.js').Motion}} Shown 一张取到了的：地址、媒体类型、动不动 */
 
 /** 核心收的几种图 */
 const KINDS = ['image/png', 'image/jpeg', 'image/webp'];
+/** 核心收静态背景图的上限（P-6：5 MiB，`blob.put` 收图就封在 5 MiB）：缩小以后还超的再压 */
+const BACKGROUND_BYTES = 5 * 1024 * 1024;
+/** 选背景图的框收哪几种：图，另有动图、视频（核心 P-19） */
+export const BACKGROUND_ACCEPT = 'image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm,image/*';
+
+/** 动图、视频太大，不传（给人看的那一句在 `message` 里） */
+export class TooBigMotion extends Error {}
+
+/**
+ * 要传的那张背景图（核心 P-19）：静态图照旧在画布上缩（[`shrink`]）；动图、视频不过画布（缩了只剩第一帧、视频画不上去），不超过设置项
+ * `motion_mib` 的原样传，超了的不传、说一句。
+ * @param {File|Blob} file @param {{background_side: number, motion_mib: number}} cfg @param {(key: string, fields?: any) => string} t
+ * @returns {Promise<Blob>}
+ */
+export async function backgroundBlob(file, cfg, t) {
+  const limit = (Number(cfg.motion_mib) || 20) * 1024 * 1024;
+  const plan = uploadPlan(await motionOfFile(file), file.size, limit);
+  if (plan === 'raw') return file;
+  if (plan === 'too_big') throw new TooBigMotion(t('edit.motion_too_big', { n: Math.round(limit / 1024 / 1024) }));
+  return shrink(file, cfg.background_side, { fallback: 'image/jpeg', maxBytes: BACKGROUND_BYTES });
+}
 
 export class PersonaImages {
   /**
    * @param {any} core 核心的连接 @param {() => void} changed 读到了一张新的（重画）
    * @param {'avatar'|'background'|'background_dark'} [kind] 头像、背景图还是深色背景图（方法名、回应里版本那一格都照它）
+   * @param {(hash: string, type: string) => (Promise<string>|string|undefined)} [blobUrl] 宿主给 blob 的地址（核心 P-19：大的照它取）
    */
-  constructor(core, changed, kind = 'avatar') {
+  constructor(core, changed, kind = 'avatar', blobUrl = () => undefined) {
     this.core = core;
     this.changed = changed;
     this.kind = kind;
-    /** `人格@版本` → blob 地址 @type {Map<string, string>} */
-    this.urls = new Map();
+    this.blobUrl = blobUrl;
+    /** `人格@版本` → 取到了的那张 @type {Map<string, Shown>} */
+    this.shown = new Map();
     /** 正在取的 @type {Set<string>} */
     this.loading = new Set();
   }
 
   /** 这个人格这个版本的图的地址：缓存里有的交回，没有的去取（取到了叫 `changed`），先交 `null`。 @param {string} id @param {string|null|undefined} version */
   url(id, version) {
+    return this.entry(id, version)?.url ?? null;
+  }
+
+  /** 同 [`url`]，连媒体类型、动不动一起交。 @param {string} id @param {string|null|undefined} version @returns {Shown|null} */
+  entry(id, version) {
     if (!version) return null;
     const key = `${id}@${version}`;
-    const got = this.urls.get(key);
+    const got = this.shown.get(key);
     if (got) return got;
     if (!this.loading.has(key)) this.fetch(id, key);
     return null;
@@ -40,9 +74,19 @@ export class PersonaImages {
     this.loading.add(key);
     try {
       const got = await this.core.request(`persona.${this.kind}`, { persona: id });
-      if (!got?.data) return;
-      const bytes = Uint8Array.from(atob(got.data), (c) => c.charCodeAt(0));
-      this.urls.set(`${id}@${got[this.kind]}`, URL.createObjectURL(new Blob([bytes], { type: got.media_type })));
+      const type = String(got?.media_type ?? 'image/jpeg');
+      /** @type {Shown|null} */
+      let shown = null;
+      if (got?.data) {
+        const bytes = Uint8Array.from(atob(got.data), (c) => c.charCodeAt(0));
+        shown = { url: URL.createObjectURL(new Blob([bytes], { type })), type, motion: isVideo(type) ? 'video' : motionOf(bytes) };
+      } else if (got?.blob) {
+        // 不带整张的只有视频和超过 5 MiB 的动图（核心 P-19）
+        const url = await this.blobUrl(got.blob, type);
+        if (url) shown = { url, type, motion: isVideo(type) ? 'video' : 'animated' };
+      }
+      if (!shown) return;
+      this.shown.set(`${id}@${got[this.kind]}`, shown);
       this.changed();
     } catch {
       // 取不到的照没有画（头像画名字的第一个字，背景图不铺）

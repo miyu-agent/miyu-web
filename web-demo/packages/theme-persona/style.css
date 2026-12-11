@@ -51,3 +51,13 @@
   background: color-mix(in srgb, var(--surface-1) 62%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 8%, transparent);
   -webkit-backdrop-filter: blur(calc(max(0px, 16px - var(--persona-blur-px, 0px)) * var(--blur))) saturate(1.3); backdrop-filter: blur(calc(max(0px, 16px - var(--persona-blur-px, 0px)) * var(--blur))) saturate(1.3);
 }
+/* 动图、视频那一层（核心 P-19，layer.js；蓝图「跟着人格的外观」第 6 条）：排在 .app-shell 最底下（它自成一层，z-index -1 落在它自己的底色上面、
+   内容下面），铺满、照焦点裁（object-position），上面盖人格的底色；模糊用 filter（--persona-motion-blur，index.js 照模糊程度算好写上，是图本身的
+   糊，不跟皮肤的 --blur），四边照 --persona-blur-px 多铺出去一圈免得糊出透明的边 */
+.has-persona-backdrop.has-persona-motion .app-shell { isolation: isolate; background: var(--surface); }
+.persona-motion { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.persona-motion-media {
+  position: absolute; inset: calc(-2 * var(--persona-blur-px, 0px)); width: calc(100% + 4 * var(--persona-blur-px, 0px)); height: calc(100% + 4 * var(--persona-blur-px, 0px));
+  object-fit: cover; object-position: var(--persona-focus, center); filter: var(--persona-motion-blur, none);
+}
+.persona-motion-veil { position: absolute; inset: 0; background: color-mix(in srgb, var(--surface) var(--persona-veil, 80%), transparent); }
