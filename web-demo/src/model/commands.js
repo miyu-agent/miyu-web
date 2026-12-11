@@ -315,6 +315,14 @@ export function noticeShape(text, whole) {
  * `/undo` 先撤排着的哪一句：你发的里最新的那句；别处来的不算、不撤（WD-2，照 LiteMiyu）。没有就是 `null`，撤上一轮。
  * @param {{seq: number, own?: boolean}[]} queued @returns {number|null}
  */
+/**
+ * Ctrl+Enter 在回答时要不要当场打断（照 TUI「按键」）：这一下发出去了一句，或者自己还有排着的话；别处来的排着的（`own: false`）不算。
+ * @param {boolean} sent @param {{own?: boolean}[]} queued
+ */
+export function interjects(sent, queued) {
+  return sent || queued.some((q) => q.own !== false);
+}
+
 export function undoQueued(queued) {
   return queued.filter((q) => q.own !== false).at(-1)?.seq ?? null;
 }

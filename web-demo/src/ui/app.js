@@ -20,7 +20,7 @@ import { Chat } from './chat.js';
 import { Composer } from './composer.js';
 import { Artifacts } from './artifacts.js';
 import { runCommand, runUnlisted, refusalText, redo, copyTurn, turnText, Commands, revertLatest } from './commands.js';
-import { coreSpecs, dirName } from '../model/commands.js';
+import { coreSpecs, dirName, interjects } from '../model/commands.js';
 import { readSkills } from '../model/skills.js';
 import { rank, byActivity, openAtStart } from '../model/session.js';
 import { ChatWidth } from './chat-width.js';
@@ -256,6 +256,7 @@ export class App {
     this.composer = new Composer({
       send: (text, extra) => this.send(text, extra),
       interrupt: () => this.interrupt(),
+      interject: (sent) => this.interject(sent),
       cycleLevel: () => this.cycleLevel(),
       command: (spec, words) => runCommand(this, spec, words),
       // `/status` 里点会话 ID：复制，输入框上面说一句
@@ -1148,6 +1149,20 @@ export class App {
         this.takeBack = { session, turn };
         this.takeBackIfEnded();
       }
+    } catch (err) {
+      this.composer.say(refusalText(err));
+    }
+  }
+
+  /**
+   * Ctrl+Enter 在回答时（`composer.js`）：这一下发出去了一句、或者自己还有排着的话，当场打断、排着的马上发（`queued: send`）；
+   * 不撤这一轮、不提示（照 TUI）。拒绝的写一句提示。
+   * @param {boolean} sent
+   */
+  async interject(sent) {
+    if (!this.current || !interjects(sent, this.queuedNow ?? [])) return;
+    try {
+      await this.store.conn.request('session.interrupt', { session: this.current, queued: 'send' });
     } catch (err) {
       this.composer.say(refusalText(err));
     }

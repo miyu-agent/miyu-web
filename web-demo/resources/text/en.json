@@ -623,6 +623,10 @@
         "Send (queued while the AI is replying)"
       ],
       [
+        "Ctrl+Enter",
+        "While answering, send what is queued now (and the input)"
+      ],
+      [
         "Shift+Enter · Ctrl+J",
         "New line"
       ],

@@ -71,7 +71,7 @@ const emptyNone = () => new Set((res.commands.empty_none ?? []).map((/** @type {
 
 export class Composer {
   /**
-   * @param {{send: (text: string, extra: Record<string, any>) => Promise<boolean>, interrupt: () => void, cycleLevel: () => void,
+   * @param {{send: (text: string, extra: Record<string, any>) => Promise<boolean>, interrupt: () => void, interject: (sent: boolean) => void, cycleLevel: () => void,
    *   unlisted: (name: string, words: string|null, opens: boolean) => Promise<'talk'|'done'|'keep'>,
    *   command: (spec: import('../model/commands.js').Spec, words: string|null) => void,
    *   history: {load: () => import('../model/history.js').Item[], save: (items: import('../model/history.js').Item[]) => void},
@@ -600,11 +600,12 @@ export class Composer {
     if (ok) {
       this.blocks = new Map();
       if (this.input.value === '') this.newTip();
-      return;
+      return true;
     }
     // 拒了：字放回去（框里又写了的不覆盖），附件放回去
     if (this.input.value === '') this.set(text);
     for (const x of taken) x.p.putBack(x.given);
+    return false;
   }
 
   /** 执行一条命令：框清空，命令不进正文、不发给她。 */
@@ -770,6 +771,17 @@ export class Composer {
     if (ev.key.toLowerCase() === 'r' && ev.ctrlKey && !ev.shiftKey && !ev.altKey && !ev.metaKey) {
       ev.preventDefault();
       this.openHistory();
+      return;
+    }
+    // Ctrl+Enter（照 TUI「按键」，2026-12-11 主人：网页按了不打断）：在回答时框里有东西先发（排进队），再当场打断、排着的马上发；
+    // 框空着、自己也没有排着的话不做事。没在回答时同 Enter
+    if (ev.key === 'Enter' && ev.ctrlKey && !ev.shiftKey && !ev.altKey && !ev.metaKey) {
+      ev.preventDefault();
+      if (!this.running) {
+        this.submit();
+        return;
+      }
+      this.submit().then((sent) => this.on.interject(!!sent));
       return;
     }
     if (ev.key === 'Enter' && !ev.shiftKey) {

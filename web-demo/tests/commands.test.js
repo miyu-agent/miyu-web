@@ -5,7 +5,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { loadRes } from './support.js';
-import { typed, menuTyped, filter, find, read, Menu, keptAttachments, revertedEntries, talkAfterRefusal, refusalText, contextMin, baseName, dirName, compactLineArg, lineOutOfRange, pinnedLine, undoQueued } from '../src/model/commands.js';
+import { typed, menuTyped, filter, find, read, Menu, keptAttachments, revertedEntries, talkAfterRefusal, refusalText, contextMin, baseName, dirName, compactLineArg, lineOutOfRange, pinnedLine, undoQueued, interjects } from '../src/model/commands.js';
 
 const res = loadRes();
 const list = res.commands.commands;
@@ -370,4 +370,12 @@ test('/undo 撤排着的：你发的里最新的那句，别处来的不撤（WD
   assert.equal(undoQueued([{ seq: 7, own: false }, { seq: 8, own: true }, { seq: 9, own: false }]), 8, '别处来的排在后面也撤你的');
   assert.equal(undoQueued([{ seq: 7, own: false }]), null, '只有别处来的：撤上一轮');
   assert.equal(undoQueued([]), null);
+});
+
+test('Ctrl+Enter 在回答时打断的条件（照 TUI）：这一下发出去了，或者自己还有排着的；别处来的排着的不算', () => {
+  assert.equal(interjects(true, []), true, '框里的字刚发出去');
+  assert.equal(interjects(false, [{ own: true }]), true, '框空着、自己还有排着的');
+  assert.equal(interjects(false, [{}]), true, '没写 own 的当自己的（同 undoQueued）');
+  assert.equal(interjects(false, [{ own: false }]), false, '只有别处来的排着');
+  assert.equal(interjects(false, []), false, '框空着、什么都没排着：不做事');
 });
