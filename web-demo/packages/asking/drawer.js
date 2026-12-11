@@ -332,10 +332,11 @@ export class Drawer {
     const i = d.questions[d.tab].options.length;
     const selected = onOther(d);
     const saved = d.custom[d.tab];
-    const body = this.editing === 'other' && selected
+    const editing = this.editing === 'other' && selected;
+    const body = editing
       ? this.draftBox(`other:${d.tab}`, saved)
       : h('strong', saved ? this.text('custom', { text: saved }) : this.text('other'));
-    return h(`div.asking-option.is-other${selected ? '.is-selected' : ''}`, this.pointerProps(i), h('span.asking-num', String(i + 1)), h('div.asking-text', body));
+    return h(`div.asking-option.is-other${selected ? '.is-selected' : ''}${editing ? '.is-editing' : ''}`, this.pointerProps(i), h('span.asking-num', String(i + 1)), h('div.asking-text', body));
   }
 
   /** 补充：写了的一行 `补充  打的字`，编辑时是一个框；没写的一个小按钮。 */

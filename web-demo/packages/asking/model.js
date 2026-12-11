@@ -32,9 +32,13 @@ function make(kind, item, questions) {
   };
 }
 
-/** 一组题（`question.asked` 的 `body`，`who` 是谁在问）。 @param {{who?: string, body: {call_id: string, questions: Question[]}}} item */
+/**
+ * 一组题（`question.asked` 的 `body`，`who` 是谁在问）。没有选项的题核心不写 `options`（只能自己写答案）：补成空的，
+ * 只剩「输入其他答案」一行（同终端；原来照 `options` 数行时出错，抽屉整个画不出来）。
+ * @param {{who?: string, body: {call_id: string, questions: (Omit<Question, 'options'> & {options?: Option[]})[]}}} item
+ */
 export function openAsk(item) {
-  return make('ask', item, item.body.questions);
+  return make('ask', item, item.body.questions.map((q) => ({ ...q, options: q.options ?? [] })));
 }
 
 /**

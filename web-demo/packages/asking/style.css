@@ -63,6 +63,8 @@
   background: var(--field-bg, var(--surface-2)); color: var(--field-fg, var(--text)); font: inherit; font-size: calc(13.5px * var(--text-scale)); line-height: 1.5; outline: none;
   transition: background-color calc(0.15s * var(--motion-scale)) ease, box-shadow calc(0.15s * var(--motion-scale)) ease;
 }
+/* 编辑时编号对着框里第一行字的中线：框的上边距 + 内边距 + (一行高 - 编号高) / 2（原来照选项那一行的字只下移 1px，进了框偏上） */
+.asking-option.is-editing .asking-num { margin-top: calc(8px * var(--space) + (13.5px * var(--text-scale) * 1.5 - 18px) / 2); }
 .asking-edit:focus { background: var(--field-bg-focus, var(--field-bg, var(--surface-2))); box-shadow: var(--field-elev-focus, var(--card-shadow)); }
 
 /* 选项的文字画：右边（窄了在下面），高度照最高的那张，换选项不跳 */

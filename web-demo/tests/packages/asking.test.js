@@ -55,6 +55,20 @@ test('「输入其他答案」：Enter 进编辑，保存了算答了这一道�
   assert.deepEqual(saveEdit(r.d, ' 先问问再说 ').done, { kind: 'ask', answers: [{ picked: [], text: '先问问再说' }] });
 });
 
+test('没有选项的题（核心不写 options）：只有「输入其他答案」一行，Enter 进编辑，写了就算答了；两道都答了交整份', () => {
+  const d = openAsk({ body: { call_id: 'free', questions: [
+    { header: '失效表现', question: '具体是哪一步报错？' },
+    { header: '测试授权', question: '你同意测到哪一步？' },
+  ] } });
+  let r = press(d, 'enter');
+  assert.equal(r.edit, 'other');
+  r = saveEdit(r.d, '开播那一步');
+  assert.equal(r.d.tab, 1, '跳到第二道');
+  r = saveEdit(press(r.d, 'enter').d, '只调 update');
+  r = press(r.d, 'enter');
+  assert.deepEqual(r.done, { kind: 'ask', answers: [{ picked: [], text: '开播那一步' }, { picked: [], text: '只调 update' }] });
+});
+
 test('n 补一句话：带在这一道的回答里（notes），不跳题', () => {
   const r = keys(openAsk(ask('demo_ask_1')), 'n');
   assert.equal(r.edit, 'note');
