@@ -35,6 +35,8 @@ export class Catalog {
     this.avatars = new PersonaImages(core, changed, 'avatar');
     /** 人格的背景图（核心 P-6） */
     this.backgrounds = new PersonaImages(core, changed, 'background');
+    /** 人格的深色背景图（核心 P-18） */
+    this.backgroundsDark = new PersonaImages(core, changed, 'background_dark');
   }
 
   /** 重新读一遍。 */

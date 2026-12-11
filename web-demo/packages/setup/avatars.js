@@ -1,6 +1,6 @@
 // @ts-check
-//! 人格的头像（核心 P-5）、背景图（核心 P-6，`personas.md`）：列表、`persona.get` 里只有版本（图的 SHA-256 前 16 位），图经
-//! `persona.avatar`、`persona.background` 取（base64），照「人格 + 版本」缓存成 blob 地址，版本变了重取。读到了叫一声（列表、对话区
+//! 人格的头像（核心 P-5）、背景图（核心 P-6，`personas.md`）、深色背景图（核心 P-18）：列表、`persona.get` 里只有版本（图的 SHA-256
+//! 前 16 位），图经 `persona.avatar`、`persona.background`、`persona.background_dark` 取（base64），照「人格 + 版本」缓存成 blob 地址，版本变了重取。读到了叫一声（列表、对话区
 //! 她那一轮的头、对话区的背景重画）。换：选一张图，长边大于设置项（头像 `avatar_side` 512、背景图 `background_side` 2560）的先在浏览器里
 //! 缩小（核心收头像 1 MiB、1024 像素以内，背景图 5 MiB、4096 像素以内），传成 blob，再 `persona.set` 带 `avatar` / `background: {blob}`；
 //! 移除是 `{unset: true}`。
@@ -11,7 +11,10 @@ import { upload } from '../../src/lib/upload.js';
 const KINDS = ['image/png', 'image/jpeg', 'image/webp'];
 
 export class PersonaImages {
-  /** @param {any} core 核心的连接 @param {() => void} changed 读到了一张新的（重画） @param {'avatar'|'background'} [kind] 头像还是背景图 */
+  /**
+   * @param {any} core 核心的连接 @param {() => void} changed 读到了一张新的（重画）
+   * @param {'avatar'|'background'|'background_dark'} [kind] 头像、背景图还是深色背景图（方法名、回应里版本那一格都照它）
+   */
   constructor(core, changed, kind = 'avatar') {
     this.core = core;
     this.changed = changed;

@@ -500,8 +500,9 @@ function herNode(cont, look) {
 }
 
 /**
- * @typedef {{persona?: string, name: string, avatar?: string|null, seed?: string|null, background?: string|null, opacity?: number|null, focus?: [number, number]|null}} Look
- *   哪个人格、名字、头像的地址；自选的主题色、背景图的地址（核心 P-6），背景图的透明度、焦点（P-7）：跟着人格的外观用
+ * @typedef {{kind: 'background'|'background_dark', url: string|null, focus: [number, number]|null}} Backdrop
+ * @typedef {{persona?: string, name: string, avatar?: string|null, seed?: string|null, backdrops?: {light: Backdrop|null, dark: Backdrop|null}, opacity?: number|null, blur?: number|null}} Look
+ *   哪个人格、名字、头像的地址；自选的主题色、浅色和深色各铺哪张背景图（核心 P-6、P-18），背景图的透明度、模糊（P-7）：跟着人格的外观用
  */
 
 /**

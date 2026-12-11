@@ -79,6 +79,15 @@ const ABOUT_MAX = 2000;
 const LANGUAGE_KEY = 'profile.preferred_reply_language';
 
 /**
+ * 「AI 怎么认识你」这一屏点了什么都不写、主按钮写「跳过」：称呼、描述、回复语言三项都空着，原来也都没写（2026-10-19 项目主人；2026-12-11
+ * 主人验收：原来只看称呼、描述，只选了回复语言的还写「跳过」）。
+ * @param {{name: string, about: string, language: string|null}} input 这一屏现在填的 @param {{name: string, about: string, language: string}} now 原来写着的
+ */
+export function profileSkips(input, now) {
+  return !input.name.trim() && !input.about.trim() && !(input.language ?? '').trim() && !now.name && !now.about && !now.language;
+}
+
+/**
  * 关于你（第 8 条下面一款；核心 P-9，2026-10-13 项目主人定两部分）：「AI 怎么称呼你」（必填）、「更多描述（可选）」，先填现在写着的；
  * 核心 P-9 补起回复语言一行，排第一（2026-10-17 项目主人定，和设置页「用户」同序）：名字照 `config.schema` 那一项的 `name` 加「（可选）」，
  * 下拉加「其他」手写（设置页的 `combo`），建议值照它的 `suggestions`；旧核心没有这一项的不画这一行。「下一步」和现在的不一样的写配置：写了的写，清空了的删掉。新会话生效。
@@ -112,7 +121,11 @@ export function profileScreen(g) {
     const value = got?.items?.[LANGUAGE_KEY]?.value;
     now.language = typeof value === 'string' ? value : '';
     language = now.language || null;
-    languageRow.replaceWith(row(t('profile.language', { name: item.name ?? LANGUAGE_KEY }), g.kit.combo(Array.isArray(item.suggestions) ? item.suggestions : [], language, (next) => { language = next; })));
+    languageRow.replaceWith(row(t('profile.language', { name: item.name ?? LANGUAGE_KEY }), g.kit.combo(Array.isArray(item.suggestions) ? item.suggestions : [], language, (next) => {
+      language = next;
+      g.sync();
+    })));
+    g.sync();
   }).catch((/** @type {any} */ err) => {
     // 旧核心不认这个键：不画这一行，不算出错
     languageRow.remove();
@@ -129,8 +142,8 @@ export function profileScreen(g) {
     // 第一块是窄的下拉、名字就在它上面：站在整张表的上沿靠右，不挡字
     perch: body,
     next: {
-      // 都空着、原来也没写的：主按钮写「跳过」，点了什么都不写（2026-10-19 项目主人）
-      label: () => (!name.value.trim() && !about.value.trim() && !now.name && !now.about ? t('skip') : t('next')),
+      // 三项都空着、原来也没写的：主按钮写「跳过」，点了什么都不写（`profileSkips`）
+      label: () => (profileSkips({ name: name.value, about: about.value, language }, now) ? t('skip') : t('next')),
       ready: () => true,
       run: async () => {
         /** @type {{key: string, value?: string, unset?: boolean}[]} */

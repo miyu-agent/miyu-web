@@ -1,7 +1,7 @@
 // @ts-check
 //! 第一次引导里人格、预设那两屏（蓝图 `web.md`「第一次引导」第 8、9 条），经服务 `personas` 交给软件包 `welcome`：
 //! - 人格：和设置页的人格详情一样几格（头像、背景图、名称、说明、人设、示范对话、角色扮演提示），名称必填；「下一步」一条 `persona.set`
-//!   新建（不写编号，头像、背景图一起），再设成默认人格。默认人格已经指着一个在的人格（中途关了重来）：读它填好，只存改了的。
+//!   新建（不写编号，头像、浅色和深色两张背景图一起），再设成默认人格。默认人格已经指着一个在的人格（中途关了重来）：读它填好，只存改了的。
 //! - 预设：一个预设一张卡片，写开了、关了哪些功能；最后一张「自定义」原地展开名称和功能开关。「下一步」设成默认预设（自定义的先建）。
 //! 每一屏交 `{title, sub, body, next: {ready, run}, focus}`，上一步、下一步的按钮由引导画；`run` 交回出错的字，成了是 `null`。
 
@@ -12,6 +12,7 @@ import { Pairs } from './pairs.js';
 import { personaSave, halfPair, personaName, presetName } from './model.js';
 import { featureTree, withChanges, fallbackSections } from './feature-tree.js';
 import { shrink, store } from './avatars.js';
+import { bgPair } from './bg-pair.js';
 import { refusalText } from './persona-editor.js';
 
 /**
@@ -42,10 +43,15 @@ export class PersonaStep {
     this.avatar = /** @type {{hash: string, url: string}|null} */ (null);
     /** 改的那个人格原来的头像版本 */
     this.version = /** @type {string|null} */ (null);
-    /** 选了还没存的背景图（2026-10-13 项目主人：引导里也要能设）；原来的背景图版本；去掉了原来的那张 */
-    this.background = /** @type {{hash: string, url: string}|null} */ (null);
-    this.bgVersion = /** @type {string|null} */ (null);
-    this.bgDropped = false;
+    /**
+     * 背景图浅色、深色两张（2026-10-13 项目主人：引导里也要能设；2026-12-11 深色那张也在这里设，核心 P-18）：选了还没存的（blob 的哈希、预览的
+     * 地址）、原来的版本、去掉了原来的那张
+     * @type {Record<import('./bg-pair.js').Kind, {picked: {hash: string, url: string}|null, version: string|null, dropped: boolean}>}
+     */
+    this.bgs = {
+      background: { picked: null, version: null, dropped: false },
+      background_dark: { picked: null, version: null, dropped: false },
+    };
     this.avatarBox = h('div.setup-avatar-box');
     this.backgroundBox = h('div.setup-bg-box');
     this.note = h('p.setup-error', { hidden: true });
@@ -61,7 +67,8 @@ export class PersonaStep {
       const [got, persona, reminders, examples] = await Promise.all([this.ctx.core.request('persona.get', { persona: id }), read('persona'), read('reminders'), read('examples')]);
       this.id = id;
       this.version = got?.avatar ?? null;
-      this.bgVersion = got?.background ?? null;
+      this.bgs.background.version = got?.background ?? null;
+      this.bgs.background_dark.version = got?.background_dark ?? null;
       this.before = {
         name: typeof got?.name === 'string' ? got.name : '',
         summary: typeof got?.summary === 'string' ? got.summary : '',
@@ -139,40 +146,80 @@ export class PersonaStep {
       pick);
   }
 
-  /** 背景图那一格：16:9 的小图（没有的一块底色写「添加」），点它选图；有图的右上角一个小 × 去掉（同设置页人格卡片的外观那一行）。 */
+  /**
+   * 背景图那一格：浅色、深色两张 16:9 的小图并排（同设置页人格卡片，`bg-pair.js`）：空的写「添加」，点它选图；有图的悬停写「更换」、右上角一个
+   * 小 × 去掉；没设的那一张画另一张的淡图、写「同浅色」「同深色」，点它添加。不选焦点（引导里原来就没有）。
+   */
   paintBackground() {
     const t = this.t;
-    const url = this.background?.url ?? (this.id && !this.bgDropped ? this.catalog.backgrounds.url(this.id, this.bgVersion) : null);
+    /** @type {Record<import('./bg-pair.js').Kind, string|null>} */
+    const urls = { background: null, background_dark: null };
+    /** @type {Record<import('./bg-pair.js').Kind, boolean>} */
+    const own = { background: false, background_dark: false };
+    for (const kind of /** @type {const} */ (['background', 'background_dark'])) {
+      const b = this.bgs[kind];
+      const saved = this.id && !b.dropped ? b.version : null;
+      own[kind] = !!(b.picked || saved);
+      const images = kind === 'background' ? this.catalog.backgrounds : this.catalog.backgroundsDark;
+      urls[kind] = b.picked?.url ?? (saved && this.id ? images.url(this.id, saved) : null);
+      // 原来那张还没取到的：取到了再画一次
+      if (saved && !urls[kind]) {
+        const again = () => {
+          this.catalog.listeners.delete(again);
+          if (this.backgroundBox.isConnected) this.paintBackground();
+        };
+        this.catalog.listeners.add(again);
+      }
+    }
+    /** @type {Record<import('./bg-pair.js').Kind, HTMLInputElement>} */
+    const picks = { background: this.picker('background'), background_dark: this.picker('background_dark') };
+    const drop = (/** @type {import('./bg-pair.js').Kind} */ kind) => {
+      const b = this.bgs[kind];
+      if (b.picked) URL.revokeObjectURL(b.picked.url);
+      b.picked = null;
+      b.dropped = !!b.version;
+      this.paintBackground();
+    };
+    /** 一张：图本身是按钮 @param {import('./bg-pair.js').Kind} kind @param {Node} inner @param {boolean} shown */
+    const pic = (kind, inner, shown) => {
+      const title = t(shown ? `edit.${kind}_change` : 'edit.background');
+      return h(`div.setup-pic.is-${kind}`,
+        h('button.setup-pic-main', { type: 'button', title, 'aria-label': title, onclick: () => picks[kind].click() },
+          inner, shown ? h('span.setup-pic-hover', { 'aria-hidden': 'true' }, t('edit.change_short')) : null),
+        own[kind] ? h('button.setup-pic-remove', { type: 'button', title: t(`edit.${kind}_remove`), 'aria-label': t(`edit.${kind}_remove`), onclick: () => drop(kind) }, icon('x')) : null);
+    };
+    replace(this.backgroundBox,
+      bgPair(t, own, urls, {
+        image: (kind, url) => pic(kind, h('img', { src: url, alt: '' }), true),
+        empty: (kind) => pic(kind, h('span.setup-pic-empty', icon('image'), t('edit.add_short')), false),
+        pick: (kind) => picks[kind].click(),
+      }),
+      picks.background, picks.background_dark);
+  }
+
+  /** 选图的框（藏着，小图点它）。 @param {import('./bg-pair.js').Kind} kind */
+  picker(kind) {
     const pick = /** @type {HTMLInputElement} */ (h('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp,image/*', hidden: true }));
     pick.addEventListener('change', () => {
       const file = pick.files?.[0];
       pick.value = '';
-      if (file) this.chooseBackground(file);
+      if (file) this.chooseBackground(kind, file);
     });
-    const title = t(url ? 'edit.background_change' : 'edit.background');
-    const drop = () => {
-      if (this.background) URL.revokeObjectURL(this.background.url);
-      this.background = null;
-      this.bgDropped = !!this.bgVersion;
-      this.paintBackground();
-    };
-    replace(this.backgroundBox,
-      h('div.setup-pic.is-background',
-        h('button.setup-pic-main', { type: 'button', title, 'aria-label': title, onclick: () => pick.click() },
-          url ? h('img', { src: url, alt: '' }) : h('span.setup-pic-empty', icon('image'), t('edit.add_short')),
-          url ? h('span.setup-pic-hover', { 'aria-hidden': 'true' }, t('edit.change_short')) : null),
-        url ? h('button.setup-pic-remove', { type: 'button', title: t('edit.background_remove'), 'aria-label': t('edit.background_remove'), onclick: drop }, icon('x')) : null),
-      pick);
+    return pick;
   }
 
-  /** 选了一张背景图：缩小（存成 WebP，存不了的 JPEG）、传成 blob，存的时候一起交。 @param {File} file */
-  async chooseBackground(file) {
+  /**
+   * 选了一张背景图：缩小（存成 WebP，存不了的 JPEG）、传成 blob，存的时候一起交。
+   * @param {import('./bg-pair.js').Kind} kind @param {File} file
+   */
+  async chooseBackground(kind, file) {
     const cfg = this.ctx.config;
     try {
       const blob = await shrink(file, cfg.background_side, { fallback: 'image/jpeg', maxBytes: 5 * 1024 * 1024 });
-      const hash = await store(this.ctx.core, blob, { chunk: cfg.avatar_chunk_bytes, tries: cfg.avatar_tries }, 'background');
-      if (this.background) URL.revokeObjectURL(this.background.url);
-      this.background = { hash, url: URL.createObjectURL(blob) };
+      const hash = await store(this.ctx.core, blob, { chunk: cfg.avatar_chunk_bytes, tries: cfg.avatar_tries }, kind);
+      const b = this.bgs[kind];
+      if (b.picked) URL.revokeObjectURL(b.picked.url);
+      b.picked = { hash, url: URL.createObjectURL(blob) };
       this.say('');
       this.paintBackground();
     } catch (err) {
@@ -213,7 +260,13 @@ export class PersonaStep {
     const now = { ...this.before, name: this.name?.value ?? '', summary: this.summary?.value ?? '', persona: this.persona?.value ?? '', reminders: this.reminders?.value ?? '', pairs };
     const payload = personaSave(this.before, now) ?? {};
     const avatar = this.avatar ? { avatar: { blob: this.avatar.hash } } : {};
-    const background = this.background ? { background: { blob: this.background.hash } } : this.bgDropped ? { background: { unset: true } } : {};
+    // 两张背景图：选了的 `{blob}`，去掉了原来那张的 `{unset: true}`，没动的不写
+    /** @type {Record<string, any>} */
+    const background = {};
+    for (const [kind, b] of Object.entries(this.bgs)) {
+      if (b.picked) background[kind] = { blob: b.picked.hash };
+      else if (b.dropped) background[kind] = { unset: true };
+    }
     try {
       let id = this.id;
       if (!id || Object.keys(payload).length || this.avatar || Object.keys(background).length) {
@@ -226,10 +279,14 @@ export class PersonaStep {
       this.id = id;
       this.before = now;
       this.avatar = null;
-      this.background = null;
-      this.bgDropped = false;
       this.host.mascot?.hop();
       await this.catalog.load();
+      // 存好了：回到这一屏时照存着的那两张画
+      const saved = this.catalog.personas?.find((p) => p.persona === id);
+      for (const [kind, b] of Object.entries(this.bgs)) {
+        if (b.picked) URL.revokeObjectURL(b.picked.url);
+        Object.assign(b, { picked: null, dropped: false, version: saved?.[kind] ?? null });
+      }
       return null;
     } catch (err) {
       return refusalText(err);

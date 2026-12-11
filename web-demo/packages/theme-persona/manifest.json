@@ -29,7 +29,8 @@
   },
   "inject": [
     "slots",
-    "personas~"
+    "personas~",
+    "theme~"
   ],
   "settings": {
     "veil": {

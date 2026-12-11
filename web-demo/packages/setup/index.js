@@ -12,6 +12,7 @@ import { short } from '../../src/lib/format.js';
 import { Menu } from './menu.js';
 import { personaName, presetName, presetTokens, defaultUsable, presetInUse, personaInUse, dirName, readPath, remember, tilde, lastChoice } from './model.js';
 import { Catalog } from './catalog.js';
+import { backdropsOf } from './backdrops.js';
 import { ListPage, problemText } from './page.js';
 import { browse, listDirs, parentDir, askDir } from './folders.js';
 import { optionsView, openWorkspaceCard } from './options.js';
@@ -89,16 +90,22 @@ export function apply(ctx) {
   };
   /**
    * 一个人格画成什么样：自选的主题色、头像的候选色（核心算好给的 `seeds`）、背景图（核心 P-6）和背景图的透明度、焦点（P-7）跟着交出去，跟着人格的外观（软件包 `theme-persona`）
-   * 照它们画。没有这个人格的是 `null`。
+   * 照它们画。背景图浅色、深色各交一格（核心 P-18，`backdrops.js`：各用自己的、没有的用另一张），`theme-persona` 照明暗取；两张都先取好，
+   * 换明暗时不等。没有这个人格的是 `null`。
    * @param {string|null} id
    */
   const lookFor = (id) => {
     const p = id ? catalog.personas?.find((x) => x.persona === id) : null;
-    return p ? {
+    if (!p) return null;
+    const b = backdropsOf(p);
+    /** @param {import('./backdrops.js').Slot|null} s */
+    const slot = (s) => s && {
+      kind: s.kind, focus: s.focus, url: (s.kind === 'background_dark' ? catalog.backgroundsDark : catalog.backgrounds).url(p.persona, s.version),
+    };
+    return {
       persona: p.persona, name: personaName(p), avatar: catalog.avatars.url(p.persona, p.avatar), seed: p.seed ?? null, seeds: p.seeds ?? [],
-      background: catalog.backgrounds.url(p.persona, p.background), opacity: p.background_opacity ?? null, focus: p.background_focus ?? null,
-      blur: p.background_blur ?? null,
-    } : null;
+      backdrops: { light: slot(b.light), dark: slot(b.dark) }, opacity: p.background_opacity ?? null, blur: p.background_blur ?? null,
+    };
   };
   chat.look(lookOf);
   // 以前那几轮是哪个人格回的（核心 70d6ff7d）：对话区照编号问；人格列表没读完的当还不知道

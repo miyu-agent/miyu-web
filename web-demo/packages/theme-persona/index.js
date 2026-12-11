@@ -9,6 +9,9 @@
 //!   `--persona-backdrop`、`--persona-veil`、`--persona-focus`），上面盖一层底色；左栏、标签、输入框磨砂。透明度、焦点照人格的（核心
 //!   P-7，`look.js`），没设的透明度照设置项 `veil`、焦点居中。编辑卡片拖滑杆、拖焦点时发 `look.preview`，正在看的就是那个人格的当场
 //!   照它铺，松手存了以后照 `look.changed` 来的。换图和换颜色并成一次整页淡过去（`src/lib/retheme.js`）。
+//! - 浅色、深色两张（核心 P-18）：`look.changed` 交浅、深各铺哪张（`backdrops`，挑法在 `setup` 包的 `backdrops.js`），照这时的明暗（服务
+//!   `theme` 的 `dark()`）取一格；焦点跟着图走。换了明暗（`theme.changed`，主题包在它那一次整页淡过去里同步发）要换图的当场铺，并进
+//!   同一次淡过去。编辑卡片预览焦点时带 `kind`，只在铺着的就是那一张时照它铺。
 //! - 模糊（核心 P-7 补）：开了的铺预先糊好的那张（`blur.js`），糊好以前照旧铺原来的（第一次的不铺，免得先闪一下清楚的）；页面根上
 //!   `has-persona-blur`、`--persona-blur-px`（屏幕上已经糊掉多少），左栏、输入框的磨砂照它减（`style.css`）。
 //! 停用了这个包就没有「跟随人格」这一套、没有背景图。
@@ -57,13 +60,27 @@ export function apply(ctx) {
   };
 
   const root = document.documentElement;
+  const system = matchMedia('(prefers-color-scheme: dark)');
+  /** 这时是不是深色：照主题包的明暗，没有主题包的照系统 */
+  const dark = () => ctx.theme?.dark?.() ?? system.matches;
+  /** @typedef {{kind: string, url: string|null, focus: any}} Slot 铺的那一张 */
+  /** @typedef {{persona?: string, seed?: string|null, seeds?: string[], backdrops?: {light: Slot|null, dark: Slot|null}, opacity?: number|null, blur?: number|null}|null} Seen */
+  /** 最近一次 `look.changed` 来的（换了明暗时照它重挑） @type {Seen} */
+  let seen = null;
+  /** 照这时的明暗挑一张 @param {Seen} look @returns {Slot|null} */
+  const slotOf = (look) => look?.backdrops?.[dark() ? 'dark' : 'light'] ?? null;
   /**
-   * 铺着的背景图：哪个人格的、图、透明度、焦点（改了设置项 `veil`、编辑卡片预览时照它重铺）
-   * @type {{persona: string|null, url: string|null, opacity: number|null, focus: any, blur: number|null}}
+   * 铺着的背景图：哪个人格的、图、哪一张（浅色、深色）、透明度、焦点（改了设置项 `veil`、编辑卡片预览时照它重铺）
+   * @type {{persona: string|null, url: string|null, kind: string|null, opacity: number|null, focus: any, blur: number|null}}
    */
-  let shown = { persona: null, url: null, opacity: null, focus: null, blur: null };
+  let shown = { persona: null, url: null, kind: null, opacity: null, focus: null, blur: null };
   /** 编辑卡片正在预览的（拖滑杆、拖焦点）：盖在 `shown` 上面，`null` 是没在预览 @type {{opacity?: number, focus?: any, blur?: number|null}|null} */
   let preview = null;
+  /** 照 `seen` 和这时的明暗该铺成什么样 @param {Seen} look */
+  const wantedOf = (look) => {
+    const slot = slotOf(look);
+    return { persona: look?.persona ?? null, url: slot?.url ?? null, kind: slot?.kind ?? null, opacity: look?.opacity ?? null, focus: slot?.focus ?? null, blur: look?.blur ?? null };
+  };
   /** 背景图：有的铺上、没有的拿掉；换了图的整页淡过去 @param {typeof shown} next */
   const backdrop = (next) => {
     const swap = next.url !== shown.url;
@@ -120,23 +137,33 @@ export function apply(ctx) {
     if (fade) retheme(put);
     else put();
   };
-  // 编辑卡片拖滑杆、拖焦点：正在看的就是那个人格的当场照它铺；`null` 是不预览了
-  ctx.on('look.preview', (/** @type {{persona: string, opacity?: number, focus?: any}|null} */ p) => {
-    preview = p && p.persona === shown.persona ? p : null;
+  // 编辑卡片拖滑杆、拖焦点：正在看的就是那个人格的当场照它铺；拖的是另一张的焦点（`kind` 对不上）看不见；`null` 是不预览了
+  ctx.on('look.preview', (/** @type {{persona: string, opacity?: number, focus?: any, kind?: string}|null} */ p) => {
+    preview = p && p.persona === shown.persona && (!p.kind || p.kind === shown.kind) ? p : null;
     lay();
   });
 
-  ctx.on('look.changed', (/** @type {{persona?: string, name: string, avatar?: string|null, seed?: string|null, seeds?: string[], background?: string|null, opacity?: number|null, focus?: any, blur?: number|null}|null} */ look) => {
+  ctx.on('look.changed', (/** @type {Seen} */ look) => {
     // 存好、人格重读了：照新的铺，预览收掉
     preview = null;
-    backdrop({ persona: look?.persona ?? null, url: look?.background ?? null, opacity: look?.opacity ?? null, focus: look?.focus ?? null, blur: look?.blur ?? null });
+    seen = look;
+    backdrop(wantedOf(look));
     use(look);
+  });
+  // 换了明暗：主题包在它那一次整页淡过去里同步发，要换图的当场铺（不另起一次淡过去）；两张一样的（没设深色）什么都不做
+  ctx.on('theme.changed', () => {
+    const next = wantedOf(seen);
+    if (next.url === shown.url && next.kind === shown.kind) return;
+    shown = next;
+    if (preview && 'focus' in preview) preview = null;
+    lay();
   });
   // 没设透明度的人格盖多浓（设置项 `veil`）改了：当场重铺
   ctx.watchConfig(lay);
   ctx.effect(() => () => {
     undo();
-    shown = { persona: null, url: null, opacity: null, focus: null, blur: null };
+    shown = { persona: null, url: null, kind: null, opacity: null, focus: null, blur: null };
+    seen = null;
     lay();
   });
 }

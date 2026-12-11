@@ -61,3 +61,33 @@ test('模糊：屏幕上糊掉多少照铺满窗口的倍数算', () => {
   assert.equal(screenBlur(40, { width: 1920, height: 1080 }, { width: 1280, height: 800 }), 23);
   assert.equal(screenBlur(null, { width: 1920, height: 1080 }, { width: 1280, height: 800 }), 0);
 });
+
+test('浅色、深色各铺哪张（核心 P-18）：各用自己的，没有的用另一张；焦点跟着图走；两张都没有的不铺', async () => {
+  const { backdropsOf } = await import('../../packages/setup/backdrops.js');
+  const light = { kind: 'background', version: 'aaaa', focus: [10, 20] };
+  const dark = { kind: 'background_dark', version: 'bbbb', focus: [70, 30] };
+  assert.deepEqual(backdropsOf({ background: 'aaaa', background_focus: [10, 20], background_dark: 'bbbb', background_dark_focus: [70, 30] }), { light, dark });
+  assert.deepEqual(backdropsOf({ background: 'aaaa', background_focus: [10, 20], background_dark: null, background_dark_focus: [70, 30] }), { light, dark: light },
+    '没设深色的深色时用浅色那张，焦点也是浅色那张的');
+  assert.deepEqual(backdropsOf({ background: null, background_dark: 'bbbb', background_dark_focus: [70, 30] }), { light: dark, dark },
+    '只设了深色的浅色时也用深色那张');
+  assert.deepEqual(backdropsOf({ background: 'aaaa' }), { light: { ...light, focus: null }, dark: { ...light, focus: null } }, '旧核心不带深色的那两格');
+  assert.deepEqual(backdropsOf({ background: null, background_dark: null }), { light: null, dark: null });
+  assert.deepEqual(backdropsOf(null), { light: null, dark: null });
+});
+
+test('编辑卡片的背景图（核心 P-18）：两张小图并排、窄了等比缩小，滑杆宽同两张；「浅色」「深色」「同浅色」「同深色」三种语言都有字', async () => {
+  const { readFileSync } = await import('node:fs');
+  const css = readFileSync(new URL('../../packages/setup/style.css', import.meta.url), 'utf8');
+  assert.match(css, /\.setup-bg-pair\s*\{[^}]*grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*176px\)\)/, '两列，各最宽 176px、能缩到 0');
+  assert.match(css, /\.setup-bg-pair[^{,]*\.setup-pic-main\s*\{[^}]*width:\s*100%[^}]*aspect-ratio:\s*16\s*\/\s*9/, '小图跟着列宽等比缩');
+  const manifest = JSON.parse(readFileSync(new URL('../../packages/setup/manifest.json', import.meta.url), 'utf8'));
+  for (const lang of ['zh', 'en', 'ja']) {
+    const edit = manifest.text[lang].edit;
+    for (const key of ['bg_light', 'bg_dark', 'bg_same_light', 'bg_same_dark', 'background_dark_change', 'background_dark_remove']) {
+      assert.equal(typeof edit[key], 'string', `${lang} edit.${key}`);
+      assert.ok(edit[key].trim(), `${lang} edit.${key}`);
+    }
+  }
+  assert.deepEqual(['bg_light', 'bg_dark', 'bg_same_light', 'bg_same_dark'].map((k) => manifest.text.zh.edit[k]), ['浅色', '深色', '同浅色', '同深色']);
+});

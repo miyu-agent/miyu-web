@@ -1846,6 +1846,18 @@
       ".setup-opacity-value"
     ]
   },
+  "setup.bg-label": {
+    "zh": "人格的背景图：小图下面的「浅色」「深色」",
+    "select": [
+      ".setup-bg-label"
+    ]
+  },
+  "setup.pic-borrowed": {
+    "zh": "人格的背景图：没设的那一张写的「同浅色」「同深色」",
+    "select": [
+      ".setup-pic-borrowed"
+    ]
+  },
   "setup.range": {
     "zh": "滑杆",
     "select": [
