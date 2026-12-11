@@ -33,6 +33,11 @@ test('单独一行的媒体地址：光地址、[说明](地址)，照扩展名�
 
 test('不是单独一行的、不认得扩展名的、句子里的，都不是卡片', () => {
   assert.equal(mediaLine('看这个 /tmp/clip.mp4'), null);
+  // 中文的一句话里没有空格：前面有说明、冒号的不是相对路径（2026-12-11 主人：被拼到工作目录后面，画成载入失败的图）
+  assert.equal(mediaLine('文件在这里：/home/me/Downloads/catgirl-logo-cutout.png'), null);
+  assert.equal(mediaLine('窝另外还留了一个严格几何圆形裁剪版：/home/me/Downloads/catgirl-logo-circle.png'), null);
+  assert.equal(mediaLine('结果:out/chart.png'), null);
+  assert.equal(mediaLine('截图，见附件.png'), null);
   assert.equal(mediaLine('/tmp/notes.md'), null);
   assert.equal(mediaLine('[说明](/tmp/a.mp4) 后面还有字'), null);
   assert.equal(mediaLine('```'), null);
