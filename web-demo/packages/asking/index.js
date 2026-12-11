@@ -18,7 +18,7 @@ export function apply(ctx) {
     key: 'asking',
     render: (/** @type {any} */ it, /** @type {{fresh: boolean}} */ how) => {
       const got = reportOf(it.event, it.asked);
-      return got ? reports.node(got, how.fresh) : document.createElement('div');
+      return got ? reports.node(got, how.fresh, it.key) : document.createElement('div');
     },
   });
   /** 答了、取消了，等核心回应的调用：这时不再开。调用编号只在一个会话里唯一（换个会话从头编），照「会话 + 调用」认，脚本里调的再加 `nested`（`askKey`） */

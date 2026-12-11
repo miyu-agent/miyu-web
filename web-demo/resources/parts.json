@@ -601,6 +601,24 @@
       ".asked-line"
     ]
   },
+  "asking.asked-head": {
+    "zh": "确认和提问：答完的提问的头一行（点了收起、展开下面的一问一答）",
+    "select": [
+      ".asked-head"
+    ]
+  },
+  "asking.asked-pairs": {
+    "zh": "确认和提问：答完的提问下面那一层一问一答（收起、展开时缓；左边接着时间线的竖线）",
+    "select": [
+      ".asked-pairs"
+    ]
+  },
+  "asking.asked-pair": {
+    "zh": "确认和提问：答完的提问的一问一答（一道一块）",
+    "select": [
+      ".asked-pair"
+    ]
+  },
   "asking.asked-node": {
     "zh": "确认和提问：答完的提问前面放图标的那一格",
     "select": [
@@ -620,7 +638,7 @@
     ]
   },
   "asking.asked-reply": {
-    "zh": "确认和提问：答完的提问那一行「→ 回答」（连前面的箭头）",
+    "zh": "确认和提问：答完的提问的回答那一行",
     "select": [
       ".asked-reply"
     ]

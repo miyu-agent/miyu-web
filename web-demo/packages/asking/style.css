@@ -111,25 +111,37 @@
 .assistant-content > .asking-report { margin: calc(4px * var(--space)) 0 calc(10px * var(--space)); }
 @media (max-width: 836px) { .timeline > .asking-report { margin-left: calc(38px * var(--space)); } }
 .asking-report.is-fresh { animation: rise-in var(--motion-in) var(--ease-out); }
-/* 提问当成时间线的一步（2026-10-24 项目主人：不要卡片）：同一步那一行的字，第一行前面一格放图标（和时间线的节点一列），后面几行空着这一格 */
+/* 提问当成时间线的一步（2026-10-24 项目主人：不要卡片）：头一行同一步那一行的字，前面一格放图标（和时间线的节点一列）；下面一问一答用
+   正文的字（400），问题暗、回答照字色，不带「→」，几问之间 8px，节点那一列接着画时间线的竖线，同命令下面（2026-12-11 主人看过草样：
+   原来整块是时间线那一行的小粗字，「→ 回答」加粗，几问之间空一整行，不好看）。头一行点一下收起、展开（同时间线的一步：悬停露箭头，
+   展开时转下来；默认展开） */
 .asking-answered {
-  display: grid; gap: calc(2px * var(--space)); color: var(--timeline-fg, color-mix(in srgb, var(--text) 62%, var(--surface)));
+  position: relative; display: grid; color: var(--timeline-fg, color-mix(in srgb, var(--text) 62%, var(--surface)));
   font: var(--timeline-font, 600 calc(11.5px * var(--text-scale))/1.5 var(--font-ui));
 }
+/* 一问一答那一层：收起、展开照 `.unfold` 缓（base.css）；竖线画在里面，跟着一起收 */
+.asked-pairs { position: relative; }
+.asked-pairs::after {
+  position: absolute; top: 2px; bottom: 4px; left: calc(var(--timeline-col, 16px) / 2 - 0.5px); width: 1px; background: var(--tl-rail, var(--line)); content: ""; pointer-events: none;
+}
 .asked-line { display: flex; align-items: flex-start; gap: calc(8px * var(--space)); }
+.asked-head { cursor: pointer; }
+.asked-head:focus { outline: none; }
+.asked-head:focus-visible .asked-text { text-decoration: underline; }
+.asked-head:hover, .asked-head:hover .tl-chevron { color: var(--tl-hi, var(--text)); }
+.asked-head .tl-chevron { align-self: center; }
+.asked-head:hover .tl-chevron, .asked-head:focus-visible .tl-chevron { opacity: 0.8; }
+.asking-answered:not(.is-folded) > .asked-head .tl-chevron { transform: rotate(90deg); }
 .asked-node { display: grid; flex: 0 0 var(--timeline-col, 16px); height: 18px; place-items: center; }
 .asked-node .icon { width: calc(13px * var(--space)); height: calc(13px * var(--space)); }
 .asked-text { min-width: 0; overflow-wrap: anywhere; }
-/* 一问一答（2026-12-07 主人：原来写短名，问的话没了）：问题原文照头一行的暗色，她写了换行的照原样换行，长的照常折；回答一行「→ 回答」，
-   自己写的几行照原样分行，折下来的、后面几行和「→」后面的字对齐 */
-.asked-question { white-space: pre-line; }
-/* 几问之间空一行（行高 1.5，同 LiteMiyu、终端） */
-.asked-pair + .asked-pair { margin-top: 1.5em; }
-.asked-reply { display: flex; align-items: baseline; color: var(--text); }
-.asked-mark { flex: none; white-space: pre; }
-.asked-reply .asked-answer { min-width: 0; white-space: pre-wrap; }
-.asked-answer { color: var(--text); font-weight: 500; }
-.asked-answer.is-missing { color: var(--danger); font-weight: 400; }
+/* 一问一答（2026-12-07 主人：原来写短名，问的话没了）：问题原文，她写了换行的照原样换行，长的照常折；回答自己写的几行照原样分行 */
+.asked-pair { margin-top: calc(6px * var(--space)); font: 400 calc(12.5px * var(--text-scale))/1.55 var(--font-ui); }
+.asked-pair + .asked-pair { margin-top: calc(8px * var(--space)); }
+.asked-question { color: var(--tl-soft, var(--text-soft)); white-space: pre-line; }
+.asked-reply { color: var(--text); }
+.asked-answer { color: var(--text); white-space: pre-wrap; }
+.asked-answer.is-missing { color: var(--danger); }
 .asked-who { font-weight: 400; }
 .asked-notes { color: var(--text-soft); font-size: calc(12px * var(--text-scale)); font-weight: 400; }
 .asking-report.is-cancelled { display: flex; align-items: center; gap: calc(8px * var(--space)); color: var(--text-faint); font-size: calc(13px * var(--text-scale)); }
@@ -148,3 +160,4 @@
   /* 「保存」（编辑其他答案、补充时）、「下一题」：同「取消」垫到 32px 高，手指点得准 */
   .asking-next { min-height: 32px; }
 }
+
