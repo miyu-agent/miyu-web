@@ -21,15 +21,15 @@ function whoOf(look) {
 const bodyOf = (topic, why) => (topic ? `${topic} · ${why}` : why);
 
 /**
- * 一条通知；不该弹的（子会话、一次性的会话）是 `null`。
+ * 一条通知；不该弹的（子会话、一次性的会话、软件包列出的场所会话：只能看、答不了，语音助手每说一轮都弹太吵，核心 VL-1）是 `null`。
  * @param {'done'|'ask'|'approve'} what
- * @param {any} entry 会话表里这一项（`title`、`preview`、`parent`、`oneshot`）
+ * @param {any} entry 会话表里这一项（`title`、`preview`、`parent`、`oneshot`、`listed_by`）
  * @param {{name?: string|null, avatar?: string|null}|null|undefined} look 这个会话的人格画成什么样（`chat.lookOf`：名字、头像）
  * @param {(path: string) => string} t 这个包的字
  * @returns {{title: string, body: string, icon?: string}|null}
  */
 export function noteOf(what, entry, look, t) {
-  if (entry?.parent || entry?.oneshot) return null;
+  if (entry?.parent || entry?.oneshot || entry?.listed_by) return null;
   const topic = (entry?.title || entry?.preview || '').trim();
   return { ...whoOf(look), body: bodyOf(topic, t(what)) };
 }
@@ -37,7 +37,8 @@ export function noteOf(what, entry, look, t) {
 /**
  * 账号级的提醒（核心 J-3 中的 `notices` 流）写成什么：`schedule.ran` 是一条系统通知（标题、图标照那个会话的人格，同 [`noteOf`]；正文是会话的标题，
  * 会话表里还没有的照定时任务那句话 `prompt`，接「定时任务跑完了」；`tag` 同那个会话的「回答完了」，互相换掉）；`schedules.reset` 另有页面里的提示（`say`），
- * 系统通知标题「Miyu」、不带图标。认不得的是 `null`。纯的。
+ * 系统通知标题「Miyu」、不带图标。`package`（扩展经 `notice.post` 发来的，核心 VL-1）：标题是包名、正文是那一句（核心照连接的语言换好了），页面里也说一句
+ * 「包名：那一句」，同一个包的换掉上一条（同托盘）；缺字的不弹。认不得的是 `null`。纯的。
  * @param {any} notice `notice` 推来的那一条
  * @param {any} entry 会话表里那个会话（`schedule.ran` 的） @param {{name?: string|null, avatar?: string|null}|null|undefined} look @param {string|null} prompt 定时任务那句话
  * @param {(path: string, fields?: any) => string} t
@@ -51,6 +52,10 @@ export function noticeNote(notice, entry, look, prompt, t) {
   }
   if (notice?.kind === 'schedules.reset') {
     return { title: MIYU, body: t('schedules_reset'), tag: 'schedules.reset', session: null, say: t('schedules_reset') };
+  }
+  if (notice?.kind === 'package' && typeof notice.title === 'string' && notice.title && typeof notice.text === 'string' && notice.text) {
+    const { title, text } = notice;
+    return { title, body: text, tag: `package:${notice.package}`, session: null, say: t('package_say', { title, text }) };
   }
   return null;
 }

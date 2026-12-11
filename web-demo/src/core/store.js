@@ -12,6 +12,7 @@ import { ProjectList } from './projects.js';
 import { ViewLog, VIEW_PUSHES } from './view.js';
 import { spokenAt, spokenOf } from '../model/session.js';
 import { autoplays } from '../model/voice.js';
+import { listedBy } from '../model/listed.js';
 
 /**
  * @typedef {{id: string, view: ViewLog, limits: any, todos: {content: string, status: string}[],
@@ -278,6 +279,10 @@ export class Store {
       waiting: state ? state === 'waiting' : e?.waiting === true, created: null, pinned: !!e?.pinned, active: Number.isNaN(listed) ? null : listed, spoken, unread: this.unread.has(id), project: e?.project ?? null,
       // 哪儿开的（核心 8-33 四补：终端集成开的是 `terminal`，左栏单开一栏）
       origin: e?.origin ?? null,
+      // 软件包列出的场所会话（核心 VL-1）：列它的包的编号，左栏一个包一组、只能看；本机会话是 `null`
+      listed_by: listedBy(e),
+      // 主人本人的那个场所会话（核心 VL-1 的 `operable: true`）：照普通会话操作，只是分在包那一组
+      operable: e?.operable === true,
       // 分叉出来的子代理（核心照 A-F 给会话表那一行加 `forked: true`；没有这一格的照普通子代理）
       forked: e?.forked === true,
       // 导进来的只读存档（核心 SE-1 下的 `archived: true`，W-1094）：「会话」那一栏排在最后一段「存档」

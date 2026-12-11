@@ -28,9 +28,9 @@ export function apply(ctx) {
   if (!core) return;
   const request = (/** @type {string} */ method, /** @type {any} */ params) => core.request(method, params);
   const call = (/** @type {string} */ name, /** @type {string} */ method, /** @type {any} */ params) => request('bus.call', { name, method, params });
-  /** 出错说一句：认得的出错码照字表，不认得的照原话。 @param {any} err */
-  const fail = (err) => {
-    const key = errorKey(err);
+  /** 出错说一句：认得的出错码照字表（识别、朗读分开说的照 `side`），不认得的照原话。 @param {any} err @param {'stt'|'tts'} side */
+  const fail = (err, side) => {
+    const key = errorKey(err, side);
     ctx.composer.say(key ? t(`errors.${key}`) : t('errors.other', { reason: errorReason(err) }));
   };
 
@@ -139,7 +139,7 @@ export function apply(ctx) {
       } else if (heard.say === 'no_speech') ctx.composer.say(heard.device ? t('no_speech', { device: heard.device }) : t('no_speech_plain'));
       else ctx.composer.say(t('unclear'));
     } catch (err) {
-      fail(err);
+      fail(err, 'stt');
     } finally {
       busy = false;
       paint();
@@ -248,7 +248,7 @@ export function apply(ctx) {
       }
     } catch (err) {
       // 自己停的、被打断的（浏览器的 AbortError）不说；真的出错照旧说
-      if (!run.stopped && !interrupted(err)) fail(err);
+      if (!run.stopped && !interrupted(err)) fail(err, 'tts');
     } finally {
       if (playing === run) {
         playing = null;

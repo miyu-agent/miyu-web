@@ -24,11 +24,11 @@ test('照界面语言问核心的 human.get，留 tools、said、packages；回�
     { packages: [{ package: 'memes', icon: 'smile' }] });
   const human = await loadHuman(/** @type {any} */ (conn), 'ja');
   assert.deepEqual(conn.asked, [['human.get', { language: 'ja' }], ['package.list', {}]]);
-  assert.deepEqual(human, { tools: { shell: { name: 'コマンド実行', subject: 'description' } }, said: { 'core/x': '{a} 件' }, packages: { meme_send: 'memes' }, icons: { 'memes': 'smile' } });
+  assert.deepEqual(human, { tools: { shell: { name: 'コマンド実行', subject: 'description' } }, said: { 'core/x': '{a} 件' }, packages: { meme_send: 'memes' }, icons: { 'memes': 'smile' }, groups: {} });
 });
 
 test('回应缺了格子的当空的、包的列表问不到的当没有图标；字问不到（核心太旧、读不懂资源）照原样报出去', async () => {
-  assert.deepEqual(await loadHuman(/** @type {any} */ (fakeConn({ language: 'zh' }, new Error('old'))), 'zh'), { tools: {}, said: {}, packages: {}, icons: {} });
+  assert.deepEqual(await loadHuman(/** @type {any} */ (fakeConn({ language: 'zh' }, new Error('old'))), 'zh'), { tools: {}, said: {}, packages: {}, icons: {}, groups: {} });
   await assert.rejects(loadHuman(/** @type {any} */ (fakeConn(new Error('no such method'))), 'zh'), /no such method/);
 });
 

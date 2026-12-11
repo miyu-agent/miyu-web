@@ -19,6 +19,7 @@ import { ago } from '../model/ago.js';
 import { short, contextPercent } from '../lib/format.js';
 import { filterRows, groupRows, timeOf } from '../model/session-filter.js';
 import { ARCHIVE_GROUP } from '../model/session.js';
+import { lockedListed } from '../model/listed.js';
 import { projectCards, projectView } from './projects-page.js';
 import { focusOnOpen } from '../lib/touch.js';
 
@@ -154,6 +155,8 @@ export class SessionsPage {
       context: contextOf(s) ?? this.on.context?.(s.session) ?? null,
       // 导进来的只读存档（核心 SE-1 下）：排在最后一段
       archived: /** @type {any} */ (s).archived === true,
+      // 软件包列出的、只能看的场所会话（核心 VL-1，没有 `operable`）：多选不勾、删不了
+      listed: lockedListed(s),
     }));
   }
 
@@ -175,7 +178,7 @@ export class SessionsPage {
     replace(this.tools, mode === 'project' ? []
       : mode === 'select'
         ? [h('span.sessions-count', t('sidebar.selected', { count: this.selected.size })),
-          icon_('check-check', t('sidebar.select_all'), () => { this.selected = new Set(this.shown().map((r) => r.session)); this.draw(); }),
+          icon_('check-check', t('sidebar.select_all'), () => { this.selected = new Set(this.shown().filter((r) => !r.listed).map((r) => r.session)); this.draw(); }),
           icon_('trash-2', t('sidebar.delete'), () => this.remove([...this.selected]), '.is-danger', this.selected.size === 0),
           icon_('x', t('sidebar.select_exit'), () => this.select(false))]
         : mode === 'projects'
@@ -322,7 +325,7 @@ export class SessionsPage {
   groups(rows) {
     const now = Date.now();
     const groups = groupRows(rows, this.sort, now);
-    const order = groups.flatMap((g) => g.rows.map((r) => r.session));
+    const order = groups.flatMap((g) => g.rows.filter((r) => !r.listed).map((r) => r.session));
     if (!groups.length) return [h('div.sessions-empty', t(this.query || this.filter !== 'all' ? 'sessions_page.no_match' : 'sessions_page.empty'))];
     // 按最近活动的不分组，一条平的列表（2026-10-22 项目主人：已经照最近活动排了，不用再分「最近 / 近 7 天」）；存档那一段照样有头
     if (this.sort === 'active') {
@@ -342,6 +345,7 @@ export class SessionsPage {
     const on = this.selected.has(r.session);
     const click = (/** @type {MouseEvent} */ e) => {
       if (this.selecting) {
+        if (r.listed) return;
         this.selected = e.shiftKey ? range(this.selected, order, this.anchor, r.session) : toggle(this.selected, r.session);
         this.anchor = r.session;
         this.draw();
@@ -351,7 +355,7 @@ export class SessionsPage {
       this.on.open(r.session);
     };
     return h(`button.sessions-row${on ? '.is-selected' : ''}`, { type: 'button', dataset: { session: r.session }, onclick: click },
-      this.selecting ? h('span.sessions-check', icon(on ? 'square-check' : 'square')) : null,
+      this.selecting ? h('span.sessions-check', r.listed ? null : icon(on ? 'square-check' : 'square')) : null,
       r.running ? h('span.session-run-spinner.sessions-run') : r.unread ? h('i.session-unread-dot.sessions-unread') : null,
       h(`span.sessions-name${r.title ? '' : '.is-untitled'}`, r.title ?? t('sessions_page.untitled')),
       agents(this.on.agents(r.session), this.on.agentsRunning(r.session)),

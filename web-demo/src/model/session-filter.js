@@ -7,8 +7,8 @@ import { byTime } from './session.js';
 
 /**
  * 一行要的：会话表的一项加上读进来的状态。
- * @typedef {{session: string, title: string|null, project: string|null, active: number|null, running: boolean, unread: boolean, tokens?: number, archived?: boolean}} Row
- *   `archived`：导进来的只读存档（核心 SE-1 下），分组时单成最后一段
+ * @typedef {{session: string, title: string|null, project: string|null, active: number|null, running: boolean, unread: boolean, tokens?: number, archived?: boolean, listed?: boolean}} Row
+ *   `archived`：导进来的只读存档（核心 SE-1 下），分组时单成最后一段；`listed`：软件包列出的、只能看的场所会话（核心 VL-1，没有 `operable`），多选不勾
  * @typedef {'all'|'loose'|'running'|'unread'|`project:${string}`} Filter
  * @typedef {'active'|'created'} Sort
  */

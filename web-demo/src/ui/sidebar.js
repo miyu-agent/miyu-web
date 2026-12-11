@@ -27,6 +27,7 @@ import { TIME_GROUPS, ARCHIVE_GROUP, byTime, archiveLast, spokenAt } from '../mo
 import { SessionDrag } from './sidebar-drag.js';
 import { projectBlock } from './sidebar-projects.js';
 import { projectRows, colorOf } from '../model/project.js';
+import { splitListed, lockedListed } from '../model/listed.js';
 
 /**
  * @typedef {{session: string, title: string|null, running: boolean, unread: boolean, waiting?: boolean, archived?: boolean}} Item
@@ -97,6 +98,8 @@ export class Sidebar {
     // 终端集成开的会话（核心 8-33 四补的 `origin: "terminal"`）：「会话」那一栏最后单成一组「终端集成」（2026-10-22 项目主人：放在「近 30 天」下面、
     // 「查看全部」上面，原来单开一栏；栏头同别的栏，悬停露箭头、点了收起）
     this.terminalHeader = sectionHead(this, 'terminal', h('span', t('sidebar.terminal')), null);
+    /** 软件包列出的场所会话（核心 VL-1，蓝图「左栏」第 2c 条）一个包一组的组头：包编号 → [组名, 头]，组名变了再造 @type {Map<string, [string, HTMLElement]>} */
+    this.listedHeaders = new Map();
     this.projectsHeader = sectionHead(this, 'projects', h('span', t('sidebar.projects')), h('span.session-group-tools',
       h('button.icon-button.session-group-button.is-select', { type: 'button', title: t('sidebar.new_project'), 'aria-label': t('sidebar.new_project'), onclick: () => on.editProject(null) }, icon('plus'))));
     /** 「会话」那一栏里按时间分的几组的头（蓝图「会话整理和项目」第 2 条）：近 7 天、近 30 天、30 天前；「最近」那一组不另画头，就是「会话」那一栏的头。
@@ -259,7 +262,7 @@ export class Sidebar {
     this.groupTitle.textContent = this.selecting ? t('sidebar.selected', { count: this.selected.size }) : t('sidebar.sessions');
     // 全选、删除照多选时能勾的（「会话」那一栏的：不在项目里、没置顶的）
     const known = new Set(this.on.projects().list.map((p) => p.project));
-    const order = this.last[0].filter((it) => !it.pinned && !(this.on.projects().supported && it.project && known.has(it.project))).map((it) => it.session);
+    const order = this.last[0].filter((it) => !it.pinned && !lockedListed(it) && !(this.on.projects().supported && it.project && known.has(it.project))).map((it) => it.session);
     replace(this.groupTools, this.selecting
       ? [button('check-check', t('sidebar.select_all'), () => { this.selected = new Set(order); this.render(...this.last); }),
         button('trash-2', t('sidebar.delete'), () => this.removeAll(order.filter((id) => this.selected.has(id))), '.is-danger', this.selected.size === 0),
@@ -292,12 +295,15 @@ export class Sidebar {
     // 终端开的（置顶了的、移进项目的照人挪的）：下面「终端」那一栏，照最近活动、不分时间组，同样最多露几个。
     // 存档（W-1094）不管哪儿开的都进「存档」那一段：挪到最后，不占在聊的会话露出来的那几个位置
     const fromTerminal = (/** @type {any} */ it) => it.origin === 'terminal' && !it.archived;
-    const rest = archiveLast(loose.filter((it) => !fromTerminal(it)));
-    const terminal = loose.filter(fromTerminal);
+    // 软件包列出的场所会话（核心 VL-1，第 2c 条）：一个包一组，排在「终端集成」下面、「存档」上面，同样最多露几个；只能看的多选不勾
+    const split = splitListed(loose, res.human?.groups ?? {});
+    const rest = archiveLast(split.rest.filter((it) => !fromTerminal(it)));
+    const terminal = split.rest.filter(fromTerminal);
     const cap = this.selecting ? { shown: rest, more: false } : capTops(rest, pinned.some((it) => it.session === current) ? null : current, res.layout.sidebar_rows);
     const termCap = capTops(terminal, current, res.layout.sidebar_rows);
+    const listedCaps = split.groups.map((g) => ({ ...g, cap: capTops(g.rows, current, res.layout.sidebar_rows) }));
     const perProject = showProjects ? projectRows(kept, projects.list) : new Map();
-    const tops = [...pinned, ...[...perProject.values()].flat(), ...cap.shown, ...termCap.shown];
+    const tops = [...pinned, ...[...perProject.values()].flat(), ...cap.shown, ...termCap.shown, ...listedCaps.flatMap((g) => g.cap.shown)];
     if (this.menuFor && !this.menuFor.startsWith('project:') && !tops.some((it) => it.session === this.menuFor)) this.menuFor = null;
     if (this.menuFor?.startsWith('project:') && !known.has(this.menuFor.slice(8))) this.menuFor = null;
     if (!this.menuFor) this.moving = false;
@@ -324,12 +330,14 @@ export class Sidebar {
     const groups = grouped.filter((g) => g.group !== ARCHIVE_GROUP);
     const archiveRows = grouped.find((g) => g.group === ARCHIVE_GROUP)?.rows ?? [];
     const termRows = termCap.shown.length ? tree(termCap.shown) : [];
-    const rows = [...pinnedRows, ...blocks.flatMap((b) => b.rows), ...groups.flatMap((g) => g.rows), ...termRows, ...archiveRows];
+    const listedBlocks = listedCaps.map((g) => ({ package: g.package, name: g.name, rows: tree(g.cap.shown) }));
+    const listedRows = listedBlocks.flatMap((g) => g.rows);
+    const rows = [...pinnedRows, ...blocks.flatMap((b) => b.rows), ...groups.flatMap((g) => g.rows), ...termRows, ...listedRows, ...archiveRows];
     const sig = JSON.stringify([rows, grouped.map((g) => [g.group, g.rows.length]), blocks.map((b) => [b.project, b.count, b.rows.length]), showProjects,
-      current, this.menuFor, this.moving, this.renaming, this.selecting, [...this.selected], cap.more, termCap.more, this.on.dark()]);
+      listedCaps.map((g) => [g.package, g.name, g.cap.more]), current, this.menuFor, this.moving, this.renaming, this.selecting, [...this.selected], cap.more, termCap.more, this.on.dark()]);
     if (sig !== this.drawn) {
       this.drawn = sig;
-      const viewAll = cap.more || termCap.more ? h('button.session-all', { type: 'button', onclick: () => this.on.viewAll() }, t('sidebar.view_all')) : null;
+      const viewAll = cap.more || termCap.more || listedCaps.some((g) => g.cap.more) ? h('button.session-all', { type: 'button', onclick: () => this.on.viewAll() }, t('sidebar.view_all')) : null;
       const draw = (row) => (row.kind === 'session' ? this.item(row, row.session === current) : this.doneRow(row));
       const was = this.positions();
       const bar = {
@@ -350,12 +358,13 @@ export class Sidebar {
           head, h('div.sb-section-body', h('div.sb-section-inner', body)));
       const sessionsBody = groups.length
         ? groups.flatMap((g) => [g.group === 'recent' ? null : this.timeHeaders.get(g.group) ?? null, ...g.rows.map(draw)])
-        : rows.slice(pinnedRows.length + blocks.reduce((n, b) => n + b.rows.length, 0), rows.length - termRows.length - archiveRows.length).map(draw);
+        : rows.slice(pinnedRows.length + blocks.reduce((n, b) => n + b.rows.length, 0), rows.length - termRows.length - listedRows.length - archiveRows.length).map(draw);
+      const listedBody = listedBlocks.map((g) => section(`listed:${g.package}`, this.listedHeader(g.package, g.name), g.rows.map(draw), null));
       const archiveBody = archiveRows.length ? [this.timeHeaders.get(ARCHIVE_GROUP) ?? null, ...archiveRows.map(draw)] : [];
       replace(this.items, [
         pinned.length ? section('pin', this.pinnedHeader, pinnedRows.map(draw), 'pin') : null,
         showProjects ? section('projects', this.projectsHeader, blocks.map((b) => projectBlock(bar, b)), null) : null,
-        section('sessions', this.groupHeader, [...sessionsBody, termRows.length ? section('terminal', this.terminalHeader, termRows.map(draw), null) : null, ...archiveBody, viewAll], 'loose'),
+        section('sessions', this.groupHeader, [...sessionsBody, termRows.length ? section('terminal', this.terminalHeader, termRows.map(draw), null) : null, ...listedBody, ...archiveBody, viewAll], 'loose'),
       ]);
       this.slide(was);
       this.placeMenu();
@@ -365,6 +374,18 @@ export class Sidebar {
       this.on.shown(rows.flatMap((r) => (r.kind === 'session' && r.depth > 0 ? [r.session] : [])));
     }
     this.spin();
+  }
+
+  /**
+   * 一个包列出的场所会话那一组的头（同「终端集成」：悬停露箭头、点了收起，不带图标）：留着同一个，组名变了（换了界面语言）再造。
+   * @param {string} pkg @param {string} name
+   */
+  listedHeader(pkg, name) {
+    const had = this.listedHeaders.get(pkg);
+    if (had && had[0] === name) return had[1];
+    const head = sectionHead(this, `listed:${pkg}`, h('span', name), null);
+    this.listedHeaders.set(pkg, [name, head]);
+    return head;
   }
 
   /**
@@ -519,7 +540,9 @@ export class Sidebar {
           type: 'button', title: t('sidebar.menu'), 'aria-haspopup': 'menu', 'aria-expanded': String(open),
           onclick: () => this.toggleMenu(open ? null : id),
         }, icon('ellipsis-vertical'))),
-      open ? (this.moving ? this.moveMenu(it) : menu([
+      // 软件包列出的、只能看的场所会话（核心 VL-1，没有 `operable`）：菜单只有复制编号，置顶、移项目、改名、导出、删除核心都回 `session_not_found`
+      open && lockedListed(it) ? menu([[t('sidebar.copy_id'), false, () => this.on.copyId(id)]], () => this.toggleMenu(null))
+      : open ? (this.moving ? this.moveMenu(it) : menu([
         // 置顶只有顶层会话有（蓝图「左栏」菜单）
         ...(row.depth ? [] : [[t(it.pinned ? 'sidebar.unpin' : 'sidebar.pin'), false, () => this.on.pin(id, !it.pinned)]]),
         // 移到项目（核心有项目、有项目、顶层会话才有；蓝图「会话整理和项目」第 5 条）：翻到一个项目一行的那一页；在项目里的多「移出项目」
@@ -634,7 +657,7 @@ export class Sidebar {
   /** 点一项：勾上、去掉；`Shift` 点把上一次点的和这一项之间的都勾上。 */
   pick(id, shift) {
     const known = new Set(this.on.projects().list.map((p) => p.project));
-    const order = this.last[0].filter((it) => !it.pinned && !(this.on.projects().supported && it.project && known.has(it.project))).map((it) => it.session);
+    const order = this.last[0].filter((it) => !it.pinned && !lockedListed(it) && !(this.on.projects().supported && it.project && known.has(it.project))).map((it) => it.session);
     this.selected = shift ? range(this.selected, order, this.anchor, id) : toggle(this.selected, id);
     this.anchor = id;
     this.render(...this.last);

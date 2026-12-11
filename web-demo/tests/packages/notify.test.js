@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 import { noteOf, noticeNote, popOf } from '../../packages/notify/model.js';
 
 const manifest = JSON.parse(readFileSync(new URL('../../packages/notify/manifest.json', import.meta.url), 'utf8'));
-const t = (path) => String(manifest.text.zh[path] ?? path);
+const t = (path, fields = {}) => String(manifest.text.zh[path] ?? path).replace(/\{(\w+)\}/g, (m, k) => fields[k] ?? m);
 const MIYUKI = { name: '美雪', avatar: 'blob:x/1' };
 
 test('正文是会话的标题接为什么：回答完了、等你回答、等你确认；没标题的只写为什么；三种语言都有', () => {
@@ -43,6 +43,15 @@ test('账号级的提醒（核心 J-3 中）：定时跑完照人格写标题、
   assert.deepEqual([reset?.title, reset?.icon], ['Miyu', undefined]);
   assert.equal(noticeNote({ kind: 'later' }, null, null, null, t), null);
   for (const lang of ['zh', 'en', 'ja']) for (const k of ['schedule_ran', 'schedule_failed', 'schedules_reset']) assert.ok(manifest.text[lang][k], `${lang} ${k}`);
+});
+
+test('扩展发来的通知（核心 VL-1 的 package）：标题是包名、正文是那一句，页面里也说一句；同一个包的换掉上一条（同托盘）；缺字的不弹', () => {
+  const note = noticeNote({ kind: 'package', package: 'voice-assistant', title: '语音助手', text: '朗读的余额不足', at: '2026-12-11T00:00:00Z' }, null, null, null, t);
+  assert.deepEqual(note, { title: '语音助手', body: '朗读的余额不足', tag: 'package:voice-assistant', session: null, say: '语音助手：朗读的余额不足' });
+  assert.equal(noticeNote({ kind: 'package', package: 'p', title: '', text: 'x' }, null, null, null, t), null);
+  assert.equal(noticeNote({ kind: 'package', package: 'p', title: 'P', text: 3 }, null, null, null, t), null);
+  assert.equal(noteOf('done', { title: '语音', listed_by: 'voice-assistant' }, null, t), null, '列出来的场所会话只能看、不为它弹');
+  for (const lang of ['zh', 'en', 'ja']) assert.match(String(manifest.text[lang].package_say), /\{title\}.*\{text\}/, lang);
 });
 
 test('正在看的会话只在标签页不在前台时弹；别的会话前台也弹、不出声（2026-11-02）', () => {

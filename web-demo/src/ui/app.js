@@ -23,6 +23,7 @@ import { runCommand, runUnlisted, refusalText, redo, copyTurn, turnText, Command
 import { coreSpecs, dirName, interjects } from '../model/commands.js';
 import { readSkills } from '../model/skills.js';
 import { rank, byActivity, openAtStart } from '../model/session.js';
+import { lockedListed, ownRows } from '../model/listed.js';
 import { ChatWidth } from './chat-width.js';
 import { SideColumn } from './side.js';
 import { SidebarWidth } from './sidebar-width.js';
@@ -691,7 +692,8 @@ export class App {
   /** 这个会话是不是只能看（通讯平台上的群、私聊，im 的「查看会话」点名打开的，W-1168；`model/watch.js`）。 @param {string|null} id */
   watchOnlyOf(id) {
     const s = id ? this.store.sessions.get(id) : null;
-    return watchOnly({ id, loaded: this.store.index.loaded, listed: !!id && !!this.store.index.get(id), dream: !!this.dreamOf(id),
+    const entry = id ? this.store.index.get(id) : null;
+    return watchOnly({ id, loaded: this.store.index.loaded, listed: !!entry, venue: lockedListed(entry), dream: !!this.dreamOf(id),
       gallery: !!id && isGallery(id), subscribed: !!s?.base && !s.broken && !s.unavailable && !s.gone });
   }
 
@@ -744,9 +746,9 @@ export class App {
     });
   }
 
-  /** 会话表的每一项（左栏照它排、打开页面和删了正在看的切到哪个照它挑最近活动的，`byActivity`）。 */
+  /** 会话表里本机的每一项（打开页面和删了正在看的切到哪个照它挑最近活动的，`byActivity`）：软件包列出的场所会话只能看，不挑（核心 VL-1）。 */
   summaries() {
-    return this.store.order.map((id) => this.store.summary(id));
+    return ownRows(this.store.order.map((id) => this.store.summary(id)));
   }
 
   /**
@@ -1188,6 +1190,9 @@ export class App {
     return childrenFromStatus(own?.view.status?.jobs).map((k) => ({
       ...k, title: agentLabel({ ...k, title: realTitle(this.store.index.get(k.session)?.title, k.job, k.session) || k.title }),
       waiting: this.store.summary(k.session).waiting,
+      // 软件包列出的场所会话派出去的子代理（核心 VL-1）照派它的那个：只能看的左栏菜单照它收
+      listed_by: this.store.summary(k.session).listed_by ?? this.store.summary(id).listed_by,
+      operable: this.store.summary(k.session).operable || this.store.summary(id).operable,
     }));
   }
 

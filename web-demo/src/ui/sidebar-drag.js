@@ -7,6 +7,7 @@
 
 import { h } from './dom.js';
 import { t } from '../util/res.js';
+import { lockedListed } from '../model/listed.js';
 
 /** 挪过几像素算拖起来、离边多近开始滚、一帧滚几像素 */
 const START_PX = 5;
@@ -45,7 +46,8 @@ export class SessionDrag {
     const id = row?.dataset.session;
     if (!row || !id || row.classList.contains('is-child') || bar.renaming === id) return;
     const item = bar.last[0].find((it) => it.session === id);
-    if (!item) return;
+    // 软件包列出的、只能看的场所会话（核心 VL-1，没有 `operable`）：置顶、移项目都改不了，不拖
+    if (!item || lockedListed(item)) return;
     this.drag = { id, pinned: !!item.pinned, project: item.project ?? null, row, x: e.clientX, y: e.clientY, dx: 0, dy: 0, on: false, ghost: null, zone: null, hint: null, lit: null, scroll: 0 };
   }
 

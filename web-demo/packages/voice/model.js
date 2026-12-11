@@ -222,17 +222,21 @@ export function stopRun(run) {
 }
 
 /** 字表里有一句话的出错码（核心 `reference/bus.md`：总线的、`stt`、`tts` 的） */
-export const CODES = ['bad_audio', 'too_long', 'silent_audio', 'engine_failed', 'mic_busy', 'no_microphone', 'empty_text', 'not_configured', 'no_speaker', 'no_provider', 'not_exported'];
+export const CODES = ['bad_audio', 'too_long', 'silent_audio', 'engine_failed', 'quota', 'mic_busy', 'no_microphone', 'empty_text', 'not_configured', 'no_speaker', 'no_provider', 'not_exported'];
+
+/** 识别、朗读各说各的出错码（引擎出错、余额不足，核心 VL-1）：字表的键后面接 `_stt`、`_tts` */
+const SIDED = ['engine_failed', 'quota'];
 
 /**
  * 出错了照哪一句说：提供方的出错码在 `data.code`（核心转成 `method_failed`），总线自己的在 `reason`；字表里有的交它的键，
- * 没有的交 `null`（照原话说）。
- * @param {any} err
+ * 没有的交 `null`（照原话说）。引擎出错、余额不足照是识别还是朗读分开说（`engine_failed_tts` 这样的键）。
+ * @param {any} err @param {'stt'|'tts'} [side] 出错的是识别还是朗读；不分两边的码不看它
  * @returns {string|null}
  */
-export function errorKey(err) {
+export function errorKey(err, side = 'stt') {
   const code = err?.data?.code ?? err?.reason;
-  return typeof code === 'string' && CODES.includes(code) ? code : null;
+  if (typeof code !== 'string' || !CODES.includes(code)) return null;
+  return SIDED.includes(code) ? `${code}_${side}` : code;
 }
 
 /**

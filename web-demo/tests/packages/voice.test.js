@@ -1,6 +1,7 @@
 // 语音（软件包 voice，W-1128）的纯逻辑：总线上能不能用、降采样、打 wav、静下来算说完、切句、出错码。
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { ready, downsample, wav, loudness, Silence, sentences, errorKey, errorReason, micErrorKey, insertAt, RATE, interrupted, playSentence, stopRun, chimeTones, chimeLength, chimeOn, CHIME } from '../../packages/voice/model.js';
 
 test('总线上 stt、tts 有人提供、ready 才算能用，不认包名', () => {
@@ -69,6 +70,24 @@ test('切句：照句末标点、换行切，短的并进下一句，长的照�
   assert.deepEqual(sentences('下面是图：\n```svg\n<svg>。</svg>\n```\n图在上面，看看吧。'), ['下面是图：', '```svg\n<svg>。</svg>\n```', '图在上面，看看吧。']);
   const long = sentences(`${'一二三四五，'.repeat(20)}。`, { max: 30 });
   assert.ok(long.length > 1 && long.every((x) => x.length <= 30), JSON.stringify(long));
+});
+
+test('引擎出错、余额不足照识别、朗读分开说（核心 VL-1 的 quota）；三种语言都有', () => {
+  const failed = { reason: 'method_failed', data: { code: 'engine_failed' } };
+  const quota = { reason: 'method_failed', data: { code: 'quota' } };
+  assert.equal(errorKey(failed, 'stt'), 'engine_failed_stt');
+  assert.equal(errorKey(failed, 'tts'), 'engine_failed_tts');
+  assert.equal(errorKey(quota, 'stt'), 'quota_stt');
+  assert.equal(errorKey(quota, 'tts'), 'quota_tts');
+  assert.equal(errorKey({ reason: 'method_failed', data: { code: 'mic_busy' } }, 'stt'), 'mic_busy', '不分两边的照旧');
+  const manifest = JSON.parse(readFileSync(new URL('../../packages/voice/manifest.json', import.meta.url), 'utf8'));
+  for (const lang of ['zh', 'en', 'ja']) {
+    const errors = manifest.text[lang].errors;
+    for (const k of ['engine_failed_stt', 'engine_failed_tts', 'quota_stt', 'quota_tts']) assert.ok(errors[k], `${lang} ${k}`);
+    assert.notEqual(errors.engine_failed_stt, errors.engine_failed_tts, `${lang} 朗读的不再写成识别的`);
+  }
+  assert.equal(manifest.text.zh.errors.quota_tts, '朗读的余额不足');
+  assert.equal(manifest.text.zh.errors.quota_stt, '识别的余额不足');
 });
 
 test('出错码：提供方的在 data.code，总线的在 reason；不认得的交 null 照原话说', () => {

@@ -3,12 +3,14 @@
 //! 同一份。握手以后照界面语言问核心的 `human.get`（核心施工 W-1；原来由桥读资源目录经 `web.human` 给）。
 
 import { foldCovered } from '../lib/packages.js';
+import { groupsOf } from '../model/listed.js';
 
 /**
  * @typedef {{tools: Record<string, {name: string, subject?: string, icon?: string, block?: string}>, said: Record<string, string>,
- *   packages: Record<string, string>, icons: Record<string, string>}} Human
+ *   packages: Record<string, string>, icons: Record<string, string>, groups: Record<string, string>}} Human
  *   `said` 的编号带位置（`core/…`、`software/<包>/…`），模板是原文，字段由页面换（`model/words.js` 的 `say`）；`packages` 是每件工具
- *   属于哪个包（核心 X-24 补，旧核心没有）；`icons` 是包的图标（`package.list` 的 `icon`，Lucide 的名字，没写的不在里面）
+ *   属于哪个包（核心 X-24 补，旧核心没有）；`icons` 是包的图标（`package.list` 的 `icon`，Lucide 的名字，没写的不在里面）；
+ *   `groups` 是包列出的场所会话在左栏的组名（`package.list` 的 `connection.sessions`，核心 VL-1，照连接的语言；没写的不在里面）
  */
 
 /**
@@ -24,7 +26,7 @@ export async function loadHuman(conn, language, packages = true) {
     conn.request('human.get', { language }),
     packages ? conn.request('package.list', {}).then((r) => foldCovered(r?.packages ?? []), () => []) : [],
   ]);
-  return { tools: got?.tools ?? {}, said: got?.said ?? {}, packages: got?.packages ?? {}, icons: iconsOf(listed) };
+  return { tools: got?.tools ?? {}, said: got?.said ?? {}, packages: got?.packages ?? {}, icons: iconsOf(listed), groups: groupsOf(listed) };
 }
 
 /** 包的编号 → 它清单里写的图标（只留写了的）。 @param {any[]} listed `package.list` 的 `packages` @returns {Record<string, string>} */
