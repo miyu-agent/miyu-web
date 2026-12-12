@@ -654,6 +654,34 @@ export class App {
   }
 
   /**
+   * `/delete`：删除当前会话，删完进入新建会话的画面（光标放进输入框，同 `newSession`）。
+   * 还没开的新会话、皮肤样张提示没有可删的；回答进行中由核心拒（`turn_running`），留在这个会话里。
+   */
+  async deleteCurrent() {
+    const id = this.current;
+    if (!id || isGallery(id)) {
+      this.composer.say(t('commands.nothing_to_delete'));
+      return;
+    }
+    if (this.store.sessions?.get(id)?.gone) return;
+    const title = this.titleOf(id) || t('sidebar.untitled');
+    const kids = this.descendants(id);
+    for (const kid of [id, ...kids]) this.store.leaving(kid);
+    try {
+      await this.store.conn.request('session.delete', { session: id });
+    } catch (err) {
+      for (const kid of [id, ...kids]) this.store.leaving(kid, false);
+      throw err;
+    }
+    for (const kid of kids) this.store.drop(kid);
+    this.store.drop(id);
+    // 等回应的空档里人自己切走了的，留在人切去的那个会话；还看着被删掉的（或它下面的子会话）才回新建会话的画面
+    if (this.current === id || kids.includes(this.current ?? '')) this.newSession();
+    for (const gone of [id, ...kids]) this.desks.drop(gone);
+    this.composer.say(t('commands.deleted', { title }));
+  }
+
+  /**
    * 删项目，连里面的会话一起删（2026-10-19 项目主人：删除后会话应该一起被删除，不是移出去）：先照左栏删会话那样一个个删（收起来的动画、子代理跟着删），
    * 再删项目（核心的 `project.delete` 只把会话挪出来，没删成的会话就留在外面）。
    * @param {string} id

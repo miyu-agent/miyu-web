@@ -313,6 +313,8 @@
     "undone": "Undone",
     "withdrawn": "Withdrawn",
     "nothing_to_copy": "No reply to copy",
+    "nothing_to_delete": "No session to delete",
+    "deleted": "Deleted \"{title}\"",
     "undone_jobs": "Undone · stopped {count} task(s)",
     "language_changed": "Interface language: {name}",
     "language_unknown": "Language not supported. Available: {choices}",

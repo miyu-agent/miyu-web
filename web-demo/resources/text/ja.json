@@ -313,6 +313,8 @@
     "undone": "取り消しました",
     "withdrawn": "取り消しました",
     "nothing_to_copy": "コピーできる返信がまだありません",
+    "nothing_to_delete": "削除するセッションがありません",
+    "deleted": "「{title}」を削除しました",
     "undone_jobs": "取り消しました · {count} 件のタスクを停止しました",
     "language_changed": "表示言語：{name}",
     "language_unknown": "その言語はありません：{choices} を指定できます",
