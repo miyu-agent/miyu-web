@@ -36,8 +36,9 @@ export function mediaEl(media) {
  * @param {(key: string) => string} t 字
  * @param {Record<Kind, boolean>} own 这一张有没有（存着的、选了没存的；地址还没取到的也算有）
  * @param {Record<Kind, Media|null>} urls 这一张的地址、媒体类型；没有、还没取到的 `null`
- * @param {{image: (kind: Kind, media: Media) => Node, empty: (kind: Kind) => Node, pick: (kind: Kind) => void, touched?: (kind: Kind) => void}} draw
- *   有图的那一张（照 [`mediaEl`] 画图、视频）、空的那一张怎么画；点淡图选一张；点过哪一张（设置页照它在重画以后放回焦点）
+ * @param {{image: (kind: Kind, media: Media) => Node, empty: (kind: Kind) => Node, pick: (kind: Kind) => void, touched?: (kind: Kind) => void, busy?: (kind: Kind) => Node|null}} draw
+ *   有图的那一张（照 [`mediaEl`] 画图、视频）、空的那一张怎么画；点淡图选一张；点过哪一张（设置页照它在重画以后放回焦点）；在传的那一张上
+ *   盖的一层（[`busyLayer`]，核心 P-20）
  */
 export function bgPair(t, own, urls, draw) {
   const shown = backdropsOf({ background: own.background ? 'own' : null, background_dark: own.background_dark ? 'own' : null });
@@ -49,10 +50,34 @@ export function bgPair(t, own, urls, draw) {
     const pic = url ? draw.image(kind, url)
       : borrowed ? borrowedPic(t, kind, borrowed, t(mode === 'dark' ? 'edit.bg_same_light' : 'edit.bg_same_dark'), () => draw.pick(kind))
         : draw.empty(kind);
+    const busy = draw.busy?.(kind);
+    if (busy) /** @type {HTMLElement} */ (pic).append(busy);
     return h('div.setup-bg-slot', { 'data-kind': kind, onclick: () => draw.touched?.(kind) },
       pic, h('span.setup-bg-label', t(mode === 'dark' ? 'edit.bg_dark' : 'edit.bg_light')));
   };
   return h('div.setup-bg-pair', slot('background', 'light'), slot('background_dark', 'dark'));
+}
+
+/**
+ * 在传的那一张小图上盖的一层（核心 P-20：背景可以到 100 MiB，传一阵子）：半透明的底（同附件在传的 `.attach-busy`）、正中百分数、下沿一条
+ * 进度（同装软件包的 `.mk-bar`，主色从左长过去），右上角 × 取消（同移除的那个小 ×）。交回这一层和报进度的函数（0–1）。
+ * @param {(key: string) => string} t @param {() => void} cancel
+ */
+export function busyLayer(t, cancel) {
+  const pct = h('span.setup-pic-pct', '0%');
+  const bar = h('span.setup-pic-bar');
+  const title = t('edit.upload_cancel');
+  const el = h('span.setup-pic-busy', pct, bar,
+    h('button.setup-pic-remove', { type: 'button', title, 'aria-label': title, onclick: (/** @type {Event} */ e) => { e.stopPropagation(); cancel(); } }, icon('x')));
+  return {
+    el,
+    /** @param {number} share 传了多少（0–1） */
+    set: (share) => {
+      const n = Math.max(0, Math.min(100, Math.floor(share * 100)));
+      pct.textContent = `${n}%`;
+      bar.style.setProperty('--pct', `${n}%`);
+    },
+  };
 }
 
 /**

@@ -12,7 +12,7 @@ import { Pairs } from './pairs.js';
 import { personaSave, halfPair, personaName, presetName } from './model.js';
 import { featureTree, withChanges, fallbackSections } from './feature-tree.js';
 import { shrink, store, backgroundBlob, BACKGROUND_ACCEPT } from './avatars.js';
-import { bgPair, mediaEl } from './bg-pair.js';
+import { bgPair, mediaEl, busyLayer } from './bg-pair.js';
 import { refusalText } from './persona-editor.js';
 
 /**
@@ -52,6 +52,8 @@ export class PersonaStep {
       background: { picked: null, version: null, dropped: false },
       background_dark: { picked: null, version: null, dropped: false },
     };
+    /** 在传的那一张背景（核心 P-20）：哪一张、怎么取消、小图上盖的那一层 */
+    this.uploading = /** @type {{kind: string, cancel: () => void, layer: ReturnType<typeof busyLayer>|null}|null} */ (null);
     this.avatarBox = h('div.setup-avatar-box');
     this.backgroundBox = h('div.setup-bg-box');
     this.note = h('p.setup-error', { hidden: true });
@@ -193,6 +195,12 @@ export class PersonaStep {
         image: (kind, media) => pic(kind, mediaEl(media), true),
         empty: (kind) => pic(kind, h('span.setup-pic-empty', icon('image'), t('edit.add_short')), false),
         pick: (kind) => picks[kind].click(),
+        busy: (kind) => {
+          const up = this.uploading;
+          if (up?.kind !== kind) return null;
+          up.layer = busyLayer(t, up.cancel);
+          return up.layer.el;
+        },
       }),
       picks.background, picks.background_dark);
   }
@@ -216,14 +224,27 @@ export class PersonaStep {
     const cfg = this.ctx.config;
     try {
       const blob = await backgroundBlob(file, cfg, this.t);
-      const hash = await store(this.ctx.core, blob, { chunk: cfg.avatar_chunk_bytes, tries: cfg.avatar_tries }, kind);
+      // 照背景的用途传（核心 P-20，最大 100 MiB），小图上盖一层进度、能取消
+      const stop = new AbortController();
+      this.uploading = { kind, cancel: () => stop.abort(), layer: null };
+      this.paintBackground();
+      const hash = await store(this.ctx.core, blob, {
+        chunk: cfg.avatar_chunk_bytes, tries: cfg.avatar_tries, purpose: 'persona_background', signal: stop.signal,
+        progress: (/** @type {number} */ n) => this.uploading?.layer?.set(n / Math.max(1, blob.size)),
+      }, kind);
+      this.uploading = null;
       const b = this.bgs[kind];
       if (b.picked) URL.revokeObjectURL(b.picked.url);
       b.picked = { hash, url: URL.createObjectURL(blob), type: blob.type };
       this.say('');
       this.paintBackground();
     } catch (err) {
-      this.say(refusalText(err));
+      const cancelled = /** @type {any} */ (err)?.name === 'AbortError';
+      if (this.uploading) {
+        this.uploading = null;
+        this.paintBackground();
+      }
+      this.say(cancelled ? '' : refusalText(err));
     }
   }
 

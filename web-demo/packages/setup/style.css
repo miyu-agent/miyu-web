@@ -492,3 +492,14 @@
 .setup-opt-error[hidden], .setup-opt-note[hidden] { display: none; }
 .setup-opt-foot { display: flex; justify-content: flex-end; padding-top: calc(10px * var(--space)); }
 .setup-opt-foot .setup-menu-btn { height: 40px; }
+/* 在传的那一张背景（核心 P-20）：半透明的底（同附件在传的 .attach-busy）、正中百分数、下沿一条进度（同装软件包的 .mk-bar，主色从左长过去）；
+   原来那个移除的小 × 换成取消 */
+.setup-pic-busy {
+  position: absolute; inset: 0; display: grid; place-items: center; border-radius: var(--r-10);
+  background: color-mix(in srgb, var(--surface-1) 62%, transparent); color: var(--text); font: 600 calc(13px * var(--text-scale)) var(--font-ui); font-variant-numeric: tabular-nums;
+}
+.setup-pic-bar {
+  position: absolute; right: calc(10px * var(--space)); bottom: calc(10px * var(--space)); left: calc(10px * var(--space)); height: 4px; border-radius: var(--r-2);
+  background: linear-gradient(90deg, var(--accent) var(--pct, 0%), var(--surface-3) var(--pct, 0%)); transition: background calc(0.2s * var(--motion-scale)) linear;
+}
+.setup-pic:has(> .setup-pic-busy) > .setup-pic-remove, .setup-pic:has(> .setup-pic-busy) .setup-pic-borrowed { display: none; }

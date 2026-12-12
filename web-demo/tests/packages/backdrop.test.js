@@ -91,3 +91,18 @@ test('编辑卡片的背景图（核心 P-18）：两张小图并排、窄了等
   }
   assert.deepEqual(['bg_light', 'bg_dark', 'bg_same_light', 'bg_same_dark'].map((k) => manifest.text.zh.edit[k]), ['浅色', '深色', '同浅色', '同深色']);
 });
+
+test('焦点窗口关掉以后（2026-12-12 主人要修）：焦点回到开它的那个按钮；按钮不在了的回到卡片，Esc 照样关得了卡片', async () => {
+  const { focusBack } = await import('../../packages/setup/focus.js');
+  /** 假的节点：记下被 focus 过 @param {boolean} connected */
+  const node = (connected) => ({ isConnected: connected, focused: false, focus() { this.focused = true; } });
+  const opener = node(true);
+  const card = node(true);
+  assert.equal(focusBack(/** @type {any} */ (opener), /** @type {any} */ (card)), opener);
+  assert.equal(opener.focused, true);
+  const gone = node(false);
+  const card2 = node(true);
+  assert.equal(focusBack(/** @type {any} */ (gone), /** @type {any} */ (card2)), card2);
+  assert.equal(card2.focused, true);
+  assert.equal(focusBack(null, null), null);
+});

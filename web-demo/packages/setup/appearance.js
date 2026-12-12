@@ -15,7 +15,7 @@ import { inkOf } from '../../src/lib/md3/index.js';
 import { shrink, store, backgroundBlob, BACKGROUND_ACCEPT } from './avatars.js';
 import { cropAvatar } from './crop.js';
 import { chooseFocus } from './focus.js';
-import { bgPair, mediaEl } from './bg-pair.js';
+import { bgPair, mediaEl, busyLayer } from './bg-pair.js';
 import { isVideo, stillOf } from '../../src/lib/media-kind.js';
 
 /** 核心收头像、背景图的上限（P-5 头像 1 MiB；P-6 背景图 5 MiB，`blob.put` 收图就封在 5 MiB）：缩小以后还超的再压（`avatars.js` 的 `shrink`） */
@@ -56,6 +56,8 @@ export class Appearance {
     this.backgroundBox = h('div.setup-bg-box');
     /** 背景图那一格最近点的是哪一张（重画以后焦点回到它） @type {'background'|'background_dark'|null} */
     this.focusKind = null;
+    /** 在传的那一张背景（核心 P-20）：哪一张、怎么取消、小图上盖的那一层（重画时换新的） */
+    this.uploading = /** @type {{kind: string, cancel: () => void, layer: ReturnType<typeof busyLayer>|null}|null} */ (null);
   }
 
   /** 照 `persona.get` 的回应记下。 @param {any} got */
@@ -132,6 +134,12 @@ export class Appearance {
       pick: (kind) => picks[kind].click(),
       // 点过哪一张，重画以后焦点回到那一张（不然落到浅色那张上，它的悬停层一直亮着）
       touched: (kind) => { this.focusKind = kind; },
+      busy: (kind) => {
+        const up = this.uploading;
+        if (up?.kind !== kind) return null;
+        up.layer = busyLayer(t, up.cancel);
+        return up.layer.el;
+      },
     });
     const any = !!(urls.background || urls.background_dark);
     this.redraw(this.backgroundBox,
@@ -263,13 +271,29 @@ export class Appearance {
       // 头像不是正方形的先裁；取消了就不换
       const source = part === 'avatar' ? await cropAvatar({ text: this.t, kit: this.kit, from: this.avatarBox }, file) : file;
       if (!source) return;
-      const blob = part === 'avatar'
-        ? await shrink(source, cfg.avatar_side, { maxBytes: AVATAR_BYTES })
-        : await backgroundBlob(source, cfg, this.t);
-      const hash = await store(this.ctx.core, blob, { chunk: cfg.avatar_chunk_bytes, tries: cfg.avatar_tries }, part);
+      if (part === 'avatar') {
+        const blob = await shrink(source, cfg.avatar_side, { maxBytes: AVATAR_BYTES });
+        await this.setPart(part, { blob: await store(this.ctx.core, blob, { chunk: cfg.avatar_chunk_bytes, tries: cfg.avatar_tries }, part) });
+        return;
+      }
+      // 背景（核心 P-20）：照背景的用途传（最大 100 MiB），小图上盖一层进度、能取消
+      const blob = await backgroundBlob(source, cfg, this.t);
+      const stop = new AbortController();
+      this.uploading = { kind: part, cancel: () => stop.abort(), layer: null };
+      this.paintBackground();
+      const hash = await store(this.ctx.core, blob, {
+        chunk: cfg.avatar_chunk_bytes, tries: cfg.avatar_tries, purpose: 'persona_background', signal: stop.signal,
+        progress: (/** @type {number} */ n) => this.uploading?.layer?.set(n / Math.max(1, blob.size)),
+      }, part);
+      this.uploading = null;
       await this.setPart(part, { blob: hash });
     } catch (err) {
-      this.hooks.say(/** @type {any} */ (err)?.data?.message ?? /** @type {any} */ (err)?.message ?? String(err));
+      const cancelled = /** @type {any} */ (err)?.name === 'AbortError';
+      if (this.uploading) {
+        this.uploading = null;
+        this.paintBackground();
+      }
+      this.hooks.say(cancelled ? '' : /** @type {any} */ (err)?.data?.message ?? /** @type {any} */ (err)?.message ?? String(err));
     }
   }
 

@@ -100,3 +100,17 @@ test('一个接一个传：前一个完了（成了、出错都算）才开下�
   assert.deepEqual(log, ['start a', 'end a', 'start b', 'end b', 'start c', 'end c']);
   assert.deepEqual(results.map((r) => r.status), ['fulfilled', 'rejected', 'fulfilled']);
 });
+
+test('人格背景（核心 P-20）：blob.open 带用途；每写完一块报一次进度；取消了的不再写、不存', async () => {
+  const { calls, request } = core(10);
+  /** @type {number[]} */
+  const seen = [];
+  await upload(request, file(10), 'video/mp4', read, { ...LIMITS, purpose: 'persona_background', progress: (n) => seen.push(n) });
+  assert.deepEqual(calls[0], ['blob.open', { name: 'a.png', size: 10, media_type: 'video/mp4', purpose: 'persona_background' }]);
+  assert.deepEqual(seen, [4, 8, 10]);
+  const stop = new AbortController();
+  const second = core(10);
+  const going = upload(second.request, file(10), null, read, { ...LIMITS, signal: stop.signal, progress: () => stop.abort() });
+  await assert.rejects(going, (err) => /** @type {any} */ (err)?.name === 'AbortError');
+  assert.deepEqual(second.calls.map((c) => c[0]), ['blob.open', 'blob.write'], '取消以后不再写、不存');
+});

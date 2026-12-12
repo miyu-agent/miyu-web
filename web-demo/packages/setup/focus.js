@@ -30,6 +30,17 @@ export function fitBox(img) {
 }
 
 /**
+ * 窗口关掉以后焦点放回哪（2026-12-12 主人要修：原来焦点掉到页面上，按 Esc 关不了人格卡片）：开它的那个按钮还在的回到它，不在了的回到
+ * `fallback`（卡片）。交回放到了哪个；都没有的是 `null`。
+ * @param {HTMLElement|null} opener @param {HTMLElement|null} fallback
+ */
+export function focusBack(opener, fallback) {
+  const to = opener?.isConnected ? opener : fallback?.isConnected ? fallback : null;
+  to?.focus({ preventScroll: true });
+  return to;
+}
+
+/**
  * 开窗口选焦点。
  * @param {{text: (key: string) => string, kit: import('./form.js').Kit, from: HTMLElement, preview: (focus: [number, number]|null) => void}} env
  *   字、控件、从哪弹、整页预览（`null` 是不预览了）
@@ -38,6 +49,8 @@ export function fitBox(img) {
  */
 export async function chooseFocus(env, url, focus) {
   const t = env.text;
+  // 开它的那个按钮（「焦点」）：关掉以后焦点回到它，Esc 照样关得了卡片
+  const opener = /** @type {HTMLElement|null} */ (document.activeElement instanceof HTMLElement ? document.activeElement : null);
   const img = new Image();
   img.src = url;
   await img.decode();
@@ -79,6 +92,7 @@ export async function chooseFocus(env, url, focus) {
       // 取消的回到原样；存的等存好、人格重读以后照新的铺
       if (result === null) env.preview(null);
       card.close();
+      focusBack(opener, /** @type {HTMLElement|null} */ (env.from.closest('[tabindex]')));
       resolve(result);
     };
     const body = h('div.setup-focus', pic, h('div.setup-focus-samples', narrow, wide),

@@ -25,12 +25,12 @@ export class TooBigMotion extends Error {}
 
 /**
  * 要传的那张背景图（核心 P-19）：静态图照旧在画布上缩（[`shrink`]）；动图、视频不过画布（缩了只剩第一帧、视频画不上去），不超过设置项
- * `motion_mib` 的原样传，超了的不传、说一句。
+ * `motion_mib`（100，核心 P-20）的原样传，超了的不传、说一句。
  * @param {File|Blob} file @param {{background_side: number, motion_mib: number}} cfg @param {(key: string, fields?: any) => string} t
  * @returns {Promise<Blob>}
  */
 export async function backgroundBlob(file, cfg, t) {
-  const limit = (Number(cfg.motion_mib) || 20) * 1024 * 1024;
+  const limit = (Number(cfg.motion_mib) || 100) * 1024 * 1024;
   const plan = uploadPlan(await motionOfFile(file), file.size, limit);
   if (plan === 'raw') return file;
   if (plan === 'too_big') throw new TooBigMotion(t('edit.motion_too_big', { n: Math.round(limit / 1024 / 1024) }));
@@ -144,7 +144,10 @@ export async function shrink(file, side, opts = {}) {
 
 /**
  * 传成 blob：分块上传（`blob.open`、`blob.write`、`blob.close`），交回内容哈希。
- * @param {any} core @param {Blob} blob @param {{chunk: number, tries: number}} limits @param {string} [name] 起名用（`avatar`、`background`）
+ * @param {any} core @param {Blob} blob
+ * @param {{chunk: number, tries: number, purpose?: string, progress?: (received: number) => void, signal?: AbortSignal}} limits 一块多大、接几次；
+ *   背景照 `persona_background` 的用途传、报进度、能取消（核心 P-20，`upload.js`）
+ * @param {string} [name] 起名用（`avatar`、`background`）
  * @returns {Promise<string>}
  */
 export async function store(core, blob, limits, name = 'avatar') {

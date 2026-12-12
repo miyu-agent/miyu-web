@@ -30,11 +30,15 @@ function resumeAt(err) {
  * @param {{name: string, size: number}} file
  * @param {string|null} mediaType 浏览器给的媒体类型（不合规矩的、空的给 `null`，核心照内容认）
  * @param {(offset: number, length: number) => Promise<Uint8Array>} read 读一段字节
- * @param {{chunk: number, tries: number}} limits 一块多少字节（核心收的上限 512 KiB）、连着几次没往前走就不再接着传
+ * @param {{chunk: number, tries: number, purpose?: string, progress?: (received: number) => void, signal?: AbortSignal}} limits
+ *   一块多少字节（核心收的上限 512 KiB）、连着几次没往前走就不再接着传；用途（核心 P-20：`persona_background` 是人格的背景，最大
+ *   100 MiB）；每写完一块报一次收到了多少；取消（取消了的不再写、不存，抛 `AbortError`，核心那边的上传放一阵自己作废）
  * @returns {Promise<any>} `blob.close` 的回应
  */
-export async function upload(request, file, mediaType, read, { chunk, tries }) {
-  const { upload: id } = await request('blob.open', { name: file.name, size: file.size, ...(mediaType ? { media_type: mediaType } : {}) });
+export async function upload(request, file, mediaType, read, { chunk, tries, purpose, progress, signal }) {
+  const { upload: id } = await request('blob.open', {
+    name: file.name, size: file.size, ...(mediaType ? { media_type: mediaType } : {}), ...(purpose ? { purpose } : {}),
+  });
   let offset = 0;
   let stuck = 0;
   /** 接着传：往前走了的重新数，连着几次没往前走的照原样抛 */
@@ -47,15 +51,18 @@ export async function upload(request, file, mediaType, read, { chunk, tries }) {
   };
   for (;;) {
     while (offset < file.size) {
+      signal?.throwIfAborted();
       const bytes = await read(offset, Math.min(chunk, file.size - offset));
       try {
         const got = await request('blob.write', { upload: id, offset, data: toBase64(bytes) });
         offset = got.received;
         stuck = 0;
+        progress?.(offset);
       } catch (err) {
         resume(err);
       }
     }
+    signal?.throwIfAborted();
     try {
       return await request('blob.close', { upload: id });
     } catch (err) {

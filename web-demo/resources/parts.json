@@ -1864,6 +1864,18 @@
       ".persona-motion-veil"
     ]
   },
+  "setup.pic-busy": {
+    "zh": "人格的背景图：在传时盖在小图上的那一层",
+    "select": [
+      ".setup-pic-busy"
+    ]
+  },
+  "setup.pic-bar": {
+    "zh": "人格的背景图：在传时的进度条",
+    "select": [
+      ".setup-pic-bar"
+    ]
+  },
   "setup.bg-label": {
     "zh": "人格的背景图：小图下面的「浅色」「深色」",
     "select": [

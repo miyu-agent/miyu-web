@@ -63,25 +63,25 @@
     },
     "motion_mib": {
       "type": "number",
-      "default": 20,
+      "default": 100,
       "min": 1,
-      "max": 20,
+      "max": 100,
       "integer": true,
       "name": {
-        "zh": "人格的动图、视频背景最大几 MiB（超了的不传；核心的上限也是 20）",
-        "en": "Largest animated or video persona background in MiB (larger ones are not uploaded; the core also stops at 20)",
-        "ja": "人格の動く背景・動画の上限（MiB、超えたものは送らない。コアの上限も 20）"
+        "zh": "人格的动图、视频背景最大几 MiB（超了的不传；核心的上限也是 100）",
+        "en": "Largest animated or video persona background in MiB (larger ones are not uploaded; the core also stops at 100)",
+        "ja": "人格の動く背景・動画の上限（MiB、超えたものは送らない。コアの上限も 100）"
       },
       "advanced": true
     },
     "avatar_chunk_bytes": {
       "type": "number",
-      "default": 262144,
+      "default": 524288,
       "min": 1024,
       "max": 524288,
       "integer": true,
       "name": {
-        "zh": "传头像时一块多少字节（核心收的上限 512 KiB）",
+        "zh": "传头像、背景图时一块多少字节（核心收的上限 512 KiB）",
         "ja": "アバターを送るときの 1 ブロックのバイト数（コアの上限 512 KiB）"
       }
     },
@@ -224,6 +224,7 @@
         "bg_same_light": "同浅色",
         "bg_same_dark": "同深色",
         "motion_too_big": "动图和视频不能超过 {n} MiB",
+        "upload_cancel": "取消上传",
         "icon": "图标",
         "icon_none": "不用图标",
         "icon_search": "搜索图标",
@@ -453,6 +454,7 @@
         "bg_same_light": "Same as light",
         "bg_same_dark": "Same as dark",
         "motion_too_big": "Animations and videos must be {n} MiB or smaller",
+        "upload_cancel": "Cancel upload",
         "icon": "Icon",
         "icon_none": "No icon",
         "icon_search": "Search icons",
@@ -682,6 +684,7 @@
         "bg_same_light": "ライトと同じ",
         "bg_same_dark": "ダークと同じ",
         "motion_too_big": "アニメーションと動画は {n} MiB 以下にしてください",
+        "upload_cancel": "アップロードを取消",
         "icon": "アイコン",
         "icon_none": "アイコンなし",
         "icon_search": "アイコンを検索",
