@@ -141,6 +141,8 @@ export function coreRow(dialog, item, opts = {}) {
   });
   // 刚存成的：存完整页重读重画了，对勾画在新的这一行上
   if (dialog.justSaved?.(item.key)) row.done();
+  // 软件包页搜到这一项、点进来对到它（`dialog.revealSetting`）
+  row.el.dataset.setting = item.key;
   return row.el;
 }
 

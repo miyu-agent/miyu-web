@@ -26,6 +26,7 @@ import { EXTERNAL_PREFIX } from './tool-model.js';
 import { foldCovered } from '../../src/lib/packages.js';
 import { savedWarnings } from './warned.js';
 import { ChoiceMemo } from './choices-memo.js';
+import { lightUp } from './pkg-hits.js';
 
 /** 刚存成的那一项重画出来还画对勾的时限（毫秒） */
 const SAVED_MS = 1000;
@@ -135,7 +136,40 @@ export class SettingsDialog {
    * @param {string} group @param {'start'|'nearest'} [block]
    */
   reveal(group, block = 'start') {
-    const find = () => /** @type {HTMLElement|null} */ (this.body.querySelector(`[data-group="${group}"]`));
+    this.follow(() => /** @type {HTMLElement|null} */ (this.body.querySelector(`[data-group="${group}"]`)), block);
+  }
+
+  /**
+   * 对到一项设置、亮一下（软件包页搜到包里的设置项，点了进它的信息页：`pkg-hits.js`，2026-12-12 主人）：滚到正中，跟着长高、重画再对
+   * （同 `reveal`）。网页组件的设置读完才画：还没出来的等它出来，人一动、过了 `REVEAL_MS` 不再等。
+   * @param {string} key 设置项的键（那一行的 `data-setting`）
+   */
+  revealSetting(key) {
+    const find = () => /** @type {HTMLElement|null} */ (this.body.querySelector(`[data-setting="${key.replace(/["\\]/g, '\\$&')}"]`));
+    const go = () => {
+      const el = find();
+      if (!el) return false;
+      lightUp(el);
+      this.follow(find, 'center');
+      return true;
+    };
+    if (go()) return;
+    const stop = () => {
+      seen.disconnect();
+      clearTimeout(timer);
+      for (const type of HANDS) this.body.removeEventListener(type, stop);
+    };
+    const seen = new MutationObserver(() => { if (go()) stop(); });
+    seen.observe(this.body, { childList: true, subtree: true });
+    const timer = setTimeout(stop, REVEAL_MS);
+    for (const type of HANDS) this.body.addEventListener(type, stop, { passive: true });
+  }
+
+  /**
+   * `reveal`、`revealSetting` 共用：对到 `find` 找到的那一块，`REVEAL_MS` 里跟着长高、整页重画再对，人一动就不管；找不到的不动。
+   * @param {() => HTMLElement|null} find @param {'start'|'nearest'|'center'} block
+   */
+  follow(find, block) {
     if (!find()) return;
     const pin = () => find()?.scrollIntoView({ block });
     const grown = new ResizeObserver(pin);

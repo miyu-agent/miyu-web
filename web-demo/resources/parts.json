@@ -5218,6 +5218,18 @@
       ".set-pkg-chip span"
     ]
   },
+  "set.pkg-hit": {
+    "zh": "软件包页搜到的设置项：名字下面那一行",
+    "select": [
+      ".set-pkg-hit"
+    ]
+  },
+  "set.pkg-hit-span": {
+    "zh": "set-pkg-hit里的字",
+    "select": [
+      ".set-pkg-hit span"
+    ]
+  },
   "set.use-pick-em": {
     "zh": "set-use-pick里的斜体",
     "select": [

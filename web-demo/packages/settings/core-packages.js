@@ -13,7 +13,7 @@ import { tilde } from '../../src/lib/format.js';
 import { h, icon, replace } from '../../src/lib/dom.js';
 import { coreRow, groupBlock, toggle, textField, findBox, shell } from './rows.js';
 import { cardsOf, sectionsOf, valueLookup } from './package-sections.js';
-import { splitKey, itemFor, pkgSwitch, pkgGroupsOf, mcpStopped, mcpNeedsLogin, packageNames, PKG_FILTERS, pkgKinds, pkgTag, pkgMatch, pkgWords, ownerOf, carriedBy, asksOwnerNumber, byInstalled, pkgListing } from './model.js';
+import { splitKey, itemFor, pkgSwitch, pkgGroupsOf, mcpStopped, mcpNeedsLogin, packageNames, PKG_FILTERS, pkgKinds, pkgTag, pkgWords, ownerOf, carriedBy, asksOwnerNumber, byInstalled, pkgListing } from './model.js';
 import { openPage, probeSites } from './backstage.js';
 import { serverRow } from './mcp-servers.js';
 import { stateText, failed, runAction } from './extensions.js';
@@ -21,6 +21,7 @@ import { pkgFace } from './logos.js';
 import { drawPackages } from './packages.js';
 import { accessTags, ACCESS_MAX } from './market-model.js';
 import { followEnabled, ownSettings } from './pkg-enabled.js';
+import { matchPackages, hitLine } from './pkg-hits.js';
 
 /** 列表上不写的状态：开关已经说了 */
 const QUIET = new Set(['ready', 'off']);
@@ -85,10 +86,14 @@ export function drawCorePackages(dialog, page, web) {
   let round = 0;
   const update = async () => {
     const mine = ++round;
-    const rows = packages.filter((p) => (view.filter === 'all' || pkgKinds(p, carried).includes(view.filter)) && pkgMatch(view.query, ...pkgWords(p)));
+    // 包自己的字对不上、信息页里的设置项对得上的也列（`pkg-hits.js`，2026-12-12 主人）；有自己网页的设置不在信息页里，不算
+    const settingsOf = (/** @type {any} */ p) => (dialog.sites?.get(p.package) ? [] : settingGroups(dialog, p.package).flatMap((g) => g.items));
+    const matched = matchPackages(packages.filter((p) => view.filter === 'all' || pkgKinds(p, carried).includes(view.filter)), view.query, pkgWords, settingsOf);
+    const hitsOf = new Map(matched.map((x) => [x.p.package, x.hits]));
+    const rows = matched.map((x) => x.p);
     // 组里的包（基础系统）没在搜的时候收成一行；自己装的整段排在分组上面（`pkgListing`，2026-12-07 主人选的，原来分组排最前）
     const split = pkgGroupsOf(rows, dialog.pkgGroups, view.query);
-    replace(list, pkgListing(split).map((x) => ('group' in x ? groupRow(dialog, x.group.group, x.group.members.length) : packageRow(dialog, x.row))));
+    replace(list, pkgListing(split).map((x) => ('group' in x ? groupRow(dialog, x.group.group, x.group.members.length) : packageRow(dialog, x.row, false, hitsOf.get(x.row.package)))));
     coreGroup.hidden = !rows.length;
     const plain = view.filter === 'all' && !view.query.trim();
     for (const g of rest) g.hidden = !plain;
@@ -135,8 +140,11 @@ export function followExtension(dialog, entry) {
   return true;
 }
 
-/** 列表上的一行；`child` 的在组那一层里，点了叠一层进信息页。 @param {any} dialog @param {any} p @param {boolean} [child] */
-function packageRow(dialog, p, child = false) {
+/**
+ * 列表上的一行；`child` 的在组那一层里，点了叠一层进信息页。`hits` 是搜到的它的设置项：名字下面一行写是哪几项，点了对到头一项。
+ * @param {any} dialog @param {any} p @param {boolean} [child] @param {any[]} [hits]
+ */
+function packageRow(dialog, p, child = false, hits = []) {
   const t = (/** @type {string} */ key) => dialog.ctx.text(key);
   const id = p.package;
   const missing = p.status === 'program_missing';
@@ -155,10 +163,11 @@ function packageRow(dialog, p, child = false) {
     onclick: (/** @type {MouseEvent} */ e) => {
       if (/** @type {Element} */ (e.target).closest('.set-switch')) return;
       openInfo(dialog, id, child);
+      if (hits.length) dialog.revealSetting(hits[0].key);
     },
   },
   pkgFace(dialog.ctx.core, p),
-  h('div.set-text', h('div.set-name', h('span', p.name ?? id)), p.summary ? h('p.set-desc', p.summary) : null),
+  h('div.set-text', h('div.set-name', h('span', p.name ?? id)), p.summary ? h('p.set-desc', p.summary) : null, hitLine(hits, t('pkg.sep'))),
   state, ...pkgTags(dialog, p), control ? h('div.set-control', control) : null,
   h('span.set-pkg-arrow', icon('chevron-right')));
 }

@@ -233,6 +233,8 @@ function packageRow(dialog, id, key, got, redraw) {
     reset: changed ? () => set(null) : null,
     resetTitle: ctx.text('reset'),
   });
+  // 软件包页搜到这一项、点进来对到它（`dialog.revealSetting`）
+  row.el.dataset.setting = key;
   return row.el;
 }
 

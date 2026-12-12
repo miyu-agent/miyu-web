@@ -321,6 +321,13 @@
 .set-pkg.is-expandable:hover .set-pkg-arrow { color: var(--text-soft); }
 /* 关着的包（核心 UX-1补，每个包都有开关）：图标、名字淡一档，开关照旧 */
 .set-pkg.is-off .set-pkg-face, .set-pkg.is-off .set-name, .set-pkg.is-off .set-desc { opacity: 0.55; }
+/* 搜到包里的设置项（pkg-hits.js，2026-12-12 主人）：名字下面一行写对上的是哪几项，前面一个小图标，一行放不下截掉；点进去对到的那一行
+   铺一层主色的淡底（同选中深一档），过一会淡掉 */
+.set-pkg-hit { display: flex; align-items: center; gap: calc(4px * var(--space)); min-width: 0; margin: calc(3px * var(--space)) 0 0; color: var(--text-soft); font-size: calc(12.5px * var(--text-scale)); line-height: 1.45; }
+.set-pkg-hit .icon { flex: none; width: calc(12px * var(--space)); height: calc(12px * var(--space)); color: var(--text-faint); }
+.set-pkg-hit span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.set-row.is-found { margin-inline: calc(-10px * var(--space)); padding-inline: calc(10px * var(--space)); border-radius: var(--r-10); background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.set-row.is-found.is-fading { background: transparent; transition: background-color calc(0.6s * var(--motion-scale)) ease; }
 /* 核心软件包的一行（core-packages.js）：左边图标，右边状态（只写要留意的）、开关、箭头 */
 /* 软件包页顶上：搜索框、一排筛选（2026-10-20）；一行右边的小标签写它是哪一种 */
 /* 软件包页的搜索框：滚的时候钉在上面，底下垫一层同框的底色（两边铺到框边） */

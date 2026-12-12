@@ -7,7 +7,8 @@ import { h, icon, hasIcon, replace } from '../../src/lib/dom.js';
 import { toggle } from './rows.js';
 import { packageSettings } from './look.js';
 import { sectionKit } from './kit.js';
-import { editableKeys, pkgMatch } from './model.js';
+import { editableKeys } from './model.js';
+import { matchPackages, webSettingItems, hitLine } from './pkg-hits.js';
 
 /**
  * @param {any} dialog
@@ -21,10 +22,11 @@ export function drawPackages(dialog, { exclude = () => new Set() } = {}) {
   /** @type {Promise<any[]>|null} */
   let loading = null;
   const all = () => (loading ??= ctx.packages.list().then((list) => list.filter((p) => p.manifest?.kind !== 'base' && p.id !== 'settings' && !exclude().has(p.id))));
-  // 照搜索框筛（软件包页顶上那一个，`core-packages.js`）：名字、一句说明、编号；交回剩几个
+  // 照搜索框筛（软件包页顶上那一个，`core-packages.js`）：名字、一句说明、编号，对不上的再看它的设置项（`pkg-hits.js`）；交回剩几个
   const draw = async () => {
-    const shown = (await all()).filter((p) => pkgMatch(query, ctx.local(p.manifest?.name ?? p.id), ctx.local(p.manifest?.summary ?? ''), p.id));
-    replace(el, shown.map((p) => {
+    const words = (/** @type {any} */ p) => [ctx.local(p.manifest?.name ?? p.id), ctx.local(p.manifest?.summary ?? ''), p.id];
+    const shown = matchPackages(await all(), query, words, (p) => webSettingItems(ctx, p.manifest));
+    replace(el, shown.map(({ p, hits }) => {
       const m = p.manifest ?? {};
       const why = problemOf(ctx, p);
       const on = p.state !== 'disabled';
@@ -33,12 +35,14 @@ export function drawPackages(dialog, { exclude = () => new Set() } = {}) {
         onclick: (e) => {
           if (!hasSettings || e.target.closest('.set-switch')) return;
           dialog.openSub(ctx.local(m.name ?? p.id), () => webPackagePage(dialog, p.id));
+          if (hits.length) dialog.revealSetting(hits[0].key);
         },
       },
       h('span.set-pkg-face', icon(m.icon && hasIcon(m.icon) ? m.icon : 'puzzle')),
       h('div.set-text',
         h('div.set-name', h('span', ctx.local(m.name ?? p.id))),
         m.summary ? h('p.set-desc', ctx.local(m.summary)) : null,
+        hitLine(hits, ctx.text('pkg.sep')),
         why ? h('p.set-problem.is-error', why) : null),
       h('div.set-control', toggle(on, async () => {
         await ctx.packages.set(p.id, { disabled: on });
