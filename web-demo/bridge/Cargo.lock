@@ -823,7 +823,7 @@ dependencies = [
 [[package]]
 name = "miyu-assemble"
 version = "2026.12.0"
-source = "git+https://github.com/miyu-agent/miyu?rev=d3ad1adbcfe1547536837c6e6e577fcf2449a5ac#d3ad1adbcfe1547536837c6e6e577fcf2449a5ac"
+source = "git+https://github.com/miyu-agent/miyu?rev=82225854e17f71f8ef68136a8129a57957f4dcc1#82225854e17f71f8ef68136a8129a57957f4dcc1"
 dependencies = [
  "miyu-kernel",
 ]
@@ -831,7 +831,7 @@ dependencies = [
 [[package]]
 name = "miyu-client"
 version = "2026.12.0"
-source = "git+https://github.com/miyu-agent/miyu?rev=d3ad1adbcfe1547536837c6e6e577fcf2449a5ac#d3ad1adbcfe1547536837c6e6e577fcf2449a5ac"
+source = "git+https://github.com/miyu-agent/miyu?rev=82225854e17f71f8ef68136a8129a57957f4dcc1#82225854e17f71f8ef68136a8129a57957f4dcc1"
 dependencies = [
  "miyu-config",
  "miyu-heap",
@@ -848,7 +848,7 @@ dependencies = [
 [[package]]
 name = "miyu-config"
 version = "2026.12.0"
-source = "git+https://github.com/miyu-agent/miyu?rev=d3ad1adbcfe1547536837c6e6e577fcf2449a5ac#d3ad1adbcfe1547536837c6e6e577fcf2449a5ac"
+source = "git+https://github.com/miyu-agent/miyu?rev=82225854e17f71f8ef68136a8129a57957f4dcc1#82225854e17f71f8ef68136a8129a57957f4dcc1"
 dependencies = [
  "serde",
  "serde_json",
@@ -868,7 +868,7 @@ dependencies = [
 [[package]]
 name = "miyu-drivers"
 version = "2026.12.0"
-source = "git+https://github.com/miyu-agent/miyu?rev=d3ad1adbcfe1547536837c6e6e577fcf2449a5ac#d3ad1adbcfe1547536837c6e6e577fcf2449a5ac"
+source = "git+https://github.com/miyu-agent/miyu?rev=82225854e17f71f8ef68136a8129a57957f4dcc1#82225854e17f71f8ef68136a8129a57957f4dcc1"
 dependencies = [
  "base64",
  "miyu-kernel",
@@ -879,7 +879,7 @@ dependencies = [
 [[package]]
 name = "miyu-fs"
 version = "2026.12.0"
-source = "git+https://github.com/miyu-agent/miyu?rev=d3ad1adbcfe1547536837c6e6e577fcf2449a5ac#d3ad1adbcfe1547536837c6e6e577fcf2449a5ac"
+source = "git+https://github.com/miyu-agent/miyu?rev=82225854e17f71f8ef68136a8129a57957f4dcc1#82225854e17f71f8ef68136a8129a57957f4dcc1"
 dependencies = [
  "ignore",
  "jiff",
@@ -894,7 +894,7 @@ dependencies = [
 [[package]]
 name = "miyu-heap"
 version = "2026.12.0"
-source = "git+https://github.com/miyu-agent/miyu?rev=d3ad1adbcfe1547536837c6e6e577fcf2449a5ac#d3ad1adbcfe1547536837c6e6e577fcf2449a5ac"
+source = "git+https://github.com/miyu-agent/miyu?rev=82225854e17f71f8ef68136a8129a57957f4dcc1#82225854e17f71f8ef68136a8129a57957f4dcc1"
 dependencies = [
  "libc",
  "rustix",
@@ -904,7 +904,7 @@ dependencies = [
 [[package]]
 name = "miyu-ipc"
 version = "2026.12.0"
-source = "git+https://github.com/miyu-agent/miyu?rev=d3ad1adbcfe1547536837c6e6e577fcf2449a5ac#d3ad1adbcfe1547536837c6e6e577fcf2449a5ac"
+source = "git+https://github.com/miyu-agent/miyu?rev=82225854e17f71f8ef68136a8129a57957f4dcc1#82225854e17f71f8ef68136a8129a57957f4dcc1"
 dependencies = [
  "getrandom 0.4.3",
  "miyu-kernel",
@@ -920,7 +920,7 @@ dependencies = [
 [[package]]
 name = "miyu-kernel"
 version = "2026.12.0"
-source = "git+https://github.com/miyu-agent/miyu?rev=d3ad1adbcfe1547536837c6e6e577fcf2449a5ac#d3ad1adbcfe1547536837c6e6e577fcf2449a5ac"
+source = "git+https://github.com/miyu-agent/miyu?rev=82225854e17f71f8ef68136a8129a57957f4dcc1#82225854e17f71f8ef68136a8129a57957f4dcc1"
 dependencies = [
  "serde",
  "serde_json",
@@ -930,7 +930,7 @@ dependencies = [
 [[package]]
 name = "miyu-log"
 version = "2026.12.0"
-source = "git+https://github.com/miyu-agent/miyu?rev=d3ad1adbcfe1547536837c6e6e577fcf2449a5ac#d3ad1adbcfe1547536837c6e6e577fcf2449a5ac"
+source = "git+https://github.com/miyu-agent/miyu?rev=82225854e17f71f8ef68136a8129a57957f4dcc1#82225854e17f71f8ef68136a8129a57957f4dcc1"
 dependencies = [
  "jiff",
  "miyu-config",
@@ -941,7 +941,7 @@ dependencies = [
 [[package]]
 name = "miyu-pipe"
 version = "2026.12.0"
-source = "git+https://github.com/miyu-agent/miyu?rev=d3ad1adbcfe1547536837c6e6e577fcf2449a5ac#d3ad1adbcfe1547536837c6e6e577fcf2449a5ac"
+source = "git+https://github.com/miyu-agent/miyu?rev=82225854e17f71f8ef68136a8129a57957f4dcc1#82225854e17f71f8ef68136a8129a57957f4dcc1"
 dependencies = [
  "libc",
  "rustix",
@@ -952,7 +952,7 @@ dependencies = [
 [[package]]
 name = "miyu-policy"
 version = "2026.12.0"
-source = "git+https://github.com/miyu-agent/miyu?rev=d3ad1adbcfe1547536837c6e6e577fcf2449a5ac#d3ad1adbcfe1547536837c6e6e577fcf2449a5ac"
+source = "git+https://github.com/miyu-agent/miyu?rev=82225854e17f71f8ef68136a8129a57957f4dcc1#82225854e17f71f8ef68136a8129a57957f4dcc1"
 dependencies = [
  "miyu-assemble",
  "miyu-config",
@@ -967,7 +967,7 @@ dependencies = [
 [[package]]
 name = "miyu-recall"
 version = "2026.12.0"
-source = "git+https://github.com/miyu-agent/miyu?rev=d3ad1adbcfe1547536837c6e6e577fcf2449a5ac#d3ad1adbcfe1547536837c6e6e577fcf2449a5ac"
+source = "git+https://github.com/miyu-agent/miyu?rev=82225854e17f71f8ef68136a8129a57957f4dcc1#82225854e17f71f8ef68136a8129a57957f4dcc1"
 dependencies = [
  "miyu-kernel",
  "serde",
@@ -978,7 +978,7 @@ dependencies = [
 [[package]]
 name = "miyu-seeds"
 version = "2026.12.0"
-source = "git+https://github.com/miyu-agent/miyu?rev=d3ad1adbcfe1547536837c6e6e577fcf2449a5ac#d3ad1adbcfe1547536837c6e6e577fcf2449a5ac"
+source = "git+https://github.com/miyu-agent/miyu?rev=82225854e17f71f8ef68136a8129a57957f4dcc1#82225854e17f71f8ef68136a8129a57957f4dcc1"
 dependencies = [
  "image",
  "material-colors",
@@ -987,7 +987,7 @@ dependencies = [
 [[package]]
 name = "miyu-store"
 version = "2026.12.0"
-source = "git+https://github.com/miyu-agent/miyu?rev=d3ad1adbcfe1547536837c6e6e577fcf2449a5ac#d3ad1adbcfe1547536837c6e6e577fcf2449a5ac"
+source = "git+https://github.com/miyu-agent/miyu?rev=82225854e17f71f8ef68136a8129a57957f4dcc1#82225854e17f71f8ef68136a8129a57957f4dcc1"
 dependencies = [
  "argon2",
  "getrandom 0.4.3",
@@ -1010,7 +1010,7 @@ dependencies = [
 [[package]]
 name = "miyu-wallpaper"
 version = "2026.12.0"
-source = "git+https://github.com/miyu-agent/miyu?rev=d3ad1adbcfe1547536837c6e6e577fcf2449a5ac#d3ad1adbcfe1547536837c6e6e577fcf2449a5ac"
+source = "git+https://github.com/miyu-agent/miyu?rev=82225854e17f71f8ef68136a8129a57957f4dcc1#82225854e17f71f8ef68136a8129a57957f4dcc1"
 dependencies = [
  "notify",
 ]
