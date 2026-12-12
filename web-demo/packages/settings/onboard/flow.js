@@ -242,7 +242,7 @@ export class ProviderFlow {
     };
     idInput.addEventListener('input', () => { idTyped = true; checkId(); this.host.ready(); });
     // 显示名称（2026-10-23 项目主人要的）：可留空，留空的照 ID
-    const nameInput = /** @type {HTMLInputElement} */ (h('input.set-input.ob-input', { type: 'text', placeholder: t('onboard.name_hint'), spellcheck: 'false', autocomplete: 'off' }));
+    const nameInput = /** @type {HTMLInputElement} */ (h('input.set-input.ob-input', { type: 'text', spellcheck: 'false', autocomplete: 'off' }));
     const target = () => /** @type {Target} */ ({ kind: 'custom', driver, base_url: cleanUrl(url.value), id: idOf(), name: nameInput.value.trim() || null });
     // 编号在第一行（2026-10-14 项目主人：编号应该在最上面一项；终端 miyu setup 同一个口径）
     const rows = [this.fieldRow(t('models.form.id'), h('div', idInput, idError)), this.fieldRow(t('onboard.name'), nameInput), this.fieldRow(t('onboard.url'), url), this.fieldRow(t('onboard.driver'), seg), this.fieldRow(t('onboard.key'), keyControl)];

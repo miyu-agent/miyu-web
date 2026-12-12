@@ -132,7 +132,8 @@ export class PresetEditor {
     const t = this.t;
     const was = typeof now === 'number' ? String(now) : '';
     const bad = h('p.setup-error', { hidden: true }, t('edit.unattended_bad'));
-    const input = this.kit.text(was, t('edit.unattended_hint'), (text) => {
+    // 不写占位的说明（2026-12-11 主人：「空着照出厂的 500」这种提示删掉）
+    const input = this.kit.text(was, '', (text) => {
       const typed = text.trim();
       if (typed === was) return;
       bad.hidden = true;

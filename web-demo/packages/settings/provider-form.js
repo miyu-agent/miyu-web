@@ -30,9 +30,9 @@ export function openProviderForm(dialog, id) {
   const input = (/** @type {any} */ attrs) => /** @type {HTMLInputElement} */ (h('input.set-input', { type: 'text', spellcheck: 'false', autocomplete: 'off', ...attrs }));
   const idField = editing ? h('strong.set-form-fixed', editing) : input({ placeholder: t('id_hint') });
   const nameWritten = p?.name && typeof p.name === 'object' && p.name.from === 'config' ? p.name.value : '';
-  // 占位写空着时显示什么：编辑的照现在退到的名字（目录的、编号），新建的是编号
+  // 占位是空着时显示的名字：编辑的照现在退到的名字（目录的、编号），新建的不写
   const fallback = p && typeof p.name === 'object' && p.name.from !== 'config' ? p.name.value : editing;
-  const nameField = input({ value: nameWritten, placeholder: fallback ? t('name_empty', { name: fallback }) : t('name_empty_new') });
+  const nameField = input({ value: nameWritten, placeholder: fallback ?? '' });
   // 画哪几项、包给的值（核心 FX-11）：地址是环境变量引用的、包给的，框空着就是不改（占位写「来自环境变量 X」、包给的地址）
   const plan = formPlan(p, dialog.got, editing);
   const hint = plan.url?.hint;

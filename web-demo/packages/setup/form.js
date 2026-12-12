@@ -72,7 +72,7 @@ export function askFirst(kit, label, ask, run) {
  */
 export function nameFirst(kit, t, hint, create, cancel) {
   const input = kit.field('', hint);
-  const id = kit.field('', t('edit.id_hint'));
+  const id = kit.field('', '');
   id.spellcheck = false;
   id.autocomplete = 'off';
   const err = h('p.setup-error', { hidden: true });

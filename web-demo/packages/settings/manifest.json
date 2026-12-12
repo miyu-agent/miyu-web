@@ -321,9 +321,7 @@
           "cancel": "取消",
           "bad_id": "ID 须以小写字母开头，仅含小写字母、数字、- 和 _，最长 32 个字符",
           "taken_id": "{id} 已存在",
-          "secret_kept": "密钥已保存为 {name}，再次保存将使用新名称",
-          "name_empty": "留空时显示 {name}",
-          "name_empty_new": "留空时显示 ID"
+          "secret_kept": "密钥已保存为 {name}，再次保存将使用新名称"
         },
         "search": "搜索模型",
         "no_match": "无匹配结果",
@@ -510,7 +508,6 @@
         "save_failed": "保存失败：{reason}",
         "back": "上一步",
         "name": "显示名称",
-        "name_hint": "留空则使用 ID 作为显示名称",
         "edit": "修改",
         "mine": "已配好",
         "common": "常用"
@@ -983,9 +980,7 @@
           "cancel": "Cancel",
           "bad_id": "ID must start with a lowercase letter and contain only lowercase letters, digits, - and _ (max 32 characters)",
           "taken_id": "{id} already exists",
-          "secret_kept": "API key saved as {name}, saving again will use the new name",
-          "name_empty": "Empty shows {name}",
-          "name_empty_new": "Empty shows the ID"
+          "secret_kept": "API key saved as {name}, saving again will use the new name"
         },
         "search": "Search models",
         "no_match": "No matches",
@@ -1172,7 +1167,6 @@
         "save_failed": "Save failed: {reason}",
         "back": "Back",
         "name": "Display name",
-        "name_hint": "Leave empty to use the ID as the display name",
         "edit": "Edit",
         "mine": "Configured",
         "common": "Popular"
@@ -1645,9 +1639,7 @@
           "cancel": "キャンセル",
           "bad_id": "ID は小文字で始め、小文字・数字・- ・_ のみ、32 文字以内",
           "taken_id": "{id} はすでにあります",
-          "secret_kept": "キーは {name} として保存済み。もう一度保存すると新しい名前を使います",
-          "name_empty": "空欄なら {name} と表示",
-          "name_empty_new": "空欄なら ID を表示"
+          "secret_kept": "キーは {name} として保存済み。もう一度保存すると新しい名前を使います"
         },
         "search": "モデルを検索",
         "no_match": "見つかりません",
@@ -1834,7 +1826,6 @@
         "save_failed": "保存に失敗しました：{reason}",
         "back": "戻る",
         "name": "表示名",
-        "name_hint": "空欄なら ID を表示名にします",
         "edit": "変更",
         "mine": "設定済み",
         "common": "よく使う"
