@@ -57,3 +57,8 @@ test('表情包卡片：定宽写在外框 figure 上、内层占满宽，不在
   const css = readFileSync(fileURLToPath(new URL('../styles/media.css', import.meta.url)), 'utf8');
   assert.match(css, /\.conversation-media\.is-sticker\s+\.conversation-media-visual\s*\{[^}]*\bwidth:\s*100%/);
 });
+
+test('用户附件栏：.user-attachments 定宽 100%，避免在 justify-items: end 下退成 shrink-to-fit 导致里面的图片卡在 Firefox 里塌成 0', () => {
+  const css = readFileSync(fileURLToPath(new URL('../styles/chat.css', import.meta.url)), 'utf8');
+  assert.match(css, /\.user-attachments\s*\{[^}]*\bwidth:\s*100%/);
+});

@@ -162,8 +162,9 @@
 /* 子代理交回的报告：照她的回答画，字小一档 */
 .note-report { color: var(--text); font-size: calc(14px * var(--text-scale)); line-height: 1.7; }
 
-/* 你的话带的附件：气泡上面靠右一排，放不下折行，和气泡隔 6px（蓝图 web.md「附件」第 6 条） */
-.user-attachments { display: flex; max-width: min(62%, 640px); flex-wrap: wrap; justify-content: flex-end; margin-bottom: calc(6px * var(--space)); gap: calc(8px * var(--space)); }
+/* 你的话带的附件：气泡上面靠右一排，放不下折行，和气泡隔 6px（蓝图 web.md「附件」第 6 条）；
+   定宽 100% 避免在 .user-message 的 justify-items: end 下退成 shrink-to-fit，导致里面 width: min(100%, ...) 的图片卡在 Firefox 里塌成 0 */
+.user-attachments { display: flex; width: 100%; max-width: min(62%, 640px); flex-wrap: wrap; justify-content: flex-end; margin-bottom: calc(6px * var(--space)); gap: calc(8px * var(--space)); }
 .user-attachments .conversation-media { margin: 0; }
 .user-attachments .conversation-media, .user-attachments .conversation-media-visual, .user-attachments .conversation-media img { max-width: min(100%, var(--user-media)); }
 .user-attachments .conversation-media img { max-height: var(--user-media); }
