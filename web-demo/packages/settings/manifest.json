@@ -441,7 +441,8 @@
           "ui": "界面",
           "mascot": "吉祥物",
           "mcp": "MCP",
-          "bundle": "技能包"
+          "bundle": "技能包",
+          "words": "词包"
         },
         "uninstall_ask": "确认卸载「{name}」吗？",
         "web_components": "网页组件", "web_components_desc": "网页界面自带的部件，可以单独停用", "web_part": "网页部分", "web_part_desc": "这个软件包给网页界面加的东西", "web_part_absent": "网页界面没有加载它", "group_count": "{n} 个",
@@ -1101,7 +1102,8 @@
           "ui": "Interface",
           "mascot": "Mascot",
           "mcp": "MCP",
-          "bundle": "Skill pack"
+          "bundle": "Skill pack",
+          "words": "Word pack"
         },
         "uninstall_ask": "Uninstall \"{name}\"?",
         "web_components": "Web components", "web_components_desc": "Parts built into the web UI; each can be turned off", "web_part": "Web part", "web_part_desc": "What this package adds to the web UI", "web_part_absent": "Not loaded by the web UI", "group_count": "{n}",
@@ -1761,7 +1763,8 @@
           "ui": "インターフェース",
           "mascot": "マスコット",
           "mcp": "MCP",
-          "bundle": "スキルパック"
+          "bundle": "スキルパック",
+          "words": "ワードパック"
         },
         "uninstall_ask": "「{name}」をアンインストールしますか？",
         "web_components": "Web コンポーネント", "web_components_desc": "Web UI の組み込み部品。個別にオフにできます", "web_part": "Web パート", "web_part_desc": "このパッケージが Web UI に追加するもの", "web_part_absent": "Web UI に読み込まれていません", "group_count": "{n} 個",

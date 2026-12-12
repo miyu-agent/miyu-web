@@ -26,11 +26,14 @@ test('一个包落在哪几个筛选：照它带了什么，一个包带好几�
   assert.deepEqual(pkgKinds({ kind: 'mascot' }), ['mascot']);
 });
 
-test('小标签：接入的写接入，只带技能脚本的 bundle 写技能包、带服务的写 MCP', () => {
+test('小标签：接入的写接入，只带技能脚本的 bundle 写技能包、只带词的写词包、带服务的写 MCP', () => {
   assert.equal(pkgTag({ kind: 'process', connection: { platform: 'qq' } }), 'connection');
   assert.equal(pkgTag({ kind: 'process' }), 'extension');
   assert.equal(pkgTag({ kind: 'bundle' }), 'bundle');
   assert.equal(pkgTag({ kind: 'bundle', mcp: [{ name: 'gh' }] }), 'mcp');
+  // 只带词的写词包（核心 RW-1 补的 `provides.status_words`，2026-12-12 主人定名）；词以外还带技能的照旧写技能包
+  assert.equal(pkgTag({ kind: 'bundle', provides: { status_words: ['en', 'zh'] } }), 'words');
+  assert.equal(pkgTag({ kind: 'bundle', provides: { status_words: ['zh'], skills: ['draw'] } }), 'bundle');
   assert.equal(pkgTag({ kind: 'ui' }), 'ui');
   assert.equal(pkgTag({ kind: 'builtin' }), 'builtin');
   assert.equal(pkgTag({ kind: 'unheard-of' }), 'builtin');

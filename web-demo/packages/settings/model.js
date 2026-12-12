@@ -597,13 +597,21 @@ export function pkgKinds(p, carried = {}) {
   return kinds;
 }
 
-/** 一行右边的小标签写它是哪一种（文字表 `pkg.kind.*` 的键）：接入的写接入；只带技能、脚本的 `bundle` 写技能包，带服务的写 MCP @param {any} p */
+/**
+ * 一行右边的小标签写它是哪一种（文字表 `pkg.kind.*` 的键）：接入的写接入；只带技能、脚本的 `bundle` 写技能包，带服务的写 MCP，只带运行
+ * 状态行的词的写词包（核心的 `provides` 只有 `status_words`，2026-12-12 主人定名）
+ * @param {any} p
+ */
 export function pkgTag(p) {
   if (p.connection) return 'connection';
   if (p.kind === 'process' || p.kind === 'worker') return 'extension';
-  if (p.kind === 'bundle') return Array.isArray(p.mcp) && p.mcp.length ? 'mcp' : 'bundle';
+  if (p.kind === 'bundle' && Array.isArray(p.mcp) && p.mcp.length) return 'mcp';
+  if (p.kind === 'bundle') return onlyWords(p.provides) ? 'words' : 'bundle';
   return ['builtin', 'ui', 'mascot'].includes(p.kind) ? p.kind : 'builtin';
 }
+
+/** 带的只有运行状态行的词 @param {Record<string, string[]>|undefined} provides */
+const onlyWords = (provides) => !!provides?.status_words && Object.keys(provides).every((kind) => kind === 'status_words');
 
 /**
  * 搜索：名字、一句说明、编号里有这几个字（不分大小写，前后空白不算，`-`、`_`、`.` 当空格；空的都算）
