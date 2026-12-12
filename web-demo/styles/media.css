@@ -181,6 +181,9 @@ p.has-link-card { margin: calc(10px * var(--space)) 0; }
   text-decoration: none; vertical-align: middle; white-space: nowrap;
   transition: background-color calc(150ms * var(--motion-scale)) ease, color calc(150ms * var(--motion-scale)) ease;
 }
+/* 表格一格里最宽到格子宽（2026-12-12 主人：那一列空着，owner/repo 照样被截成「…」）：格子照内容撑开，整张表放不下的照旧在
+   自己的框里横着滚；正文、列表里照旧最宽 18em。 */
+.markdown-body :is(td, th) a.link-chip { max-width: 100%; }
 .markdown-body a.link-chip:hover, .markdown-body a.link-chip:focus-visible { background: var(--surface-3); color: var(--text); }
 .link-chip-icon { width: 14px; height: 14px; flex: none; padding: 1px; border-radius: var(--r-round); background: #fff; object-fit: contain; }
 /* 认不出网站的：链接符号的线条图，没有白底圆、照字的颜色（悬停跟着变深） */

@@ -3,6 +3,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { chipLabel, githubName, hostOf, trailingLinks } from '../src/model/linkchip.js';
 
 const text = (/** @type {string} */ t) => ({ kind: /** @type {const} */ ('text'), text: t });
@@ -57,4 +58,11 @@ test('标签上写什么：GitHub 写仓库名，别的写标题，没有标题�
 test('主机名去掉 www.，认不出的是空串', () => {
   assert.equal(hostOf('https://www.example.com/a'), 'example.com');
   assert.equal(hostOf('坏的'), '');
+});
+
+test('表格一格里的小标签最宽到格子宽，正文里照旧最宽 18em（2026-12-12 主人：表格那一列空着，owner/repo 照样被截成「…」）', () => {
+  const css = readFileSync(new URL('../styles/media.css', import.meta.url), 'utf8');
+  assert.match(css, /\.markdown-body a\.link-chip \{[^}]*max-width: min\(18em, 100%\)/, '正文照旧 18em');
+  const cell = css.match(/\.markdown-body :is\(td, th\) a\.link-chip \{[^}]*\}/)?.[0] ?? '';
+  assert.match(cell, /max-width: 100%/, '表格里最宽到格子宽');
 });
