@@ -134,9 +134,12 @@ const status = (over = {}) => ({
 });
 const tt = (/** @type {string} */ key, /** @type {any} */ fields) => `${key}${fields ? JSON.stringify(fields) : ''}`;
 
-test('照 status.changed 画：没在回答、压缩时不写；等批准空着占位；等回答写「等待回答」；模型没有响应的重试包上原话', () => {
+test('照 status.changed 画：没在回答不写；压缩时写「正在压缩上下文」并保留排队消息；等批准空着占位；等回答写「等待回答」；模型没有响应的重试包上原话', () => {
   assert.equal(lineState(null, tt), null);
-  assert.equal(lineState(status({ compacting: true }), tt), null, '压缩时这一行不写');
+  const compact = lineState(status({ compacting: true, queued: [{ seq: 9, text: '先排着', own: true }] }), tt);
+  assert.ok(compact, '压缩时不把状态行和排队消息一起藏掉');
+  assert.equal(compact?.compacting, 'compacting', '压缩时写压缩状态文案');
+  assert.deepEqual(compact?.queued, [{ seq: 9, text: '先排着', own: true }], '压缩时排队消息照样留着');
   const s = lineState(status(), tt);
   assert.equal(s?.id, 's-1:3');
   assert.equal(s?.start, T0);
@@ -145,6 +148,7 @@ test('照 status.changed 画：没在回答、压缩时不写；等批准空着�
   assert.equal(s?.words, WORDS);
   assert.equal(s?.elapsed(T0), 4200, '用时照事件的 elapsed');
   assert.equal(s?.waiting, null);
+  assert.equal(s?.compacting, null);
   assert.equal(lineState(status({ waiting: 'approve' }), tt)?.waiting, '', '等批准：空着、照样占着地方');
   assert.equal(lineState(status({ waiting: 'ask' }), tt)?.waiting, 'waiting_ask');
   const retry = { attempt: 2, limit: 5, message: 'idle 180s', failover: false, stalled: true };

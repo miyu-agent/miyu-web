@@ -124,15 +124,15 @@ export function retryLine(retry, now) {
 }
 
 /**
- * 照公开事件 `status.changed` 那一份算这一行画什么（蓝图「运行状态行」）：没在回答、正在压缩的不写（压缩的进度那一行在说，
- * 2026-11-02 项目主人）；等批准的空着、照样占着地方（2026-10-23 项目主人：「等待批准」删掉），等回答的写「等待回答」；模型没有
- * 响应的重试（`stalled`，W-1138）前面写「模型没有响应」，原话接在后面。
+ * 照公开事件 `status.changed` 那一份算这一行画什么（蓝图「运行状态行」）：没在回答不写；正在压缩的写「正在压缩上下文」并照旧
+ * 画排队消息（不把整行和排队消息一起藏掉，也不挑思考词）；等批准的空着、照样占着地方（2026-10-23 项目主人：「等待批准」删掉），
+ * 等回答的写「等待回答」；模型没有响应的重试（`stalled`，W-1138）前面写「模型没有响应」，原话接在后面。
  * @param {any} status `status.changed` 交的；没在回答是 `null`
  * @param {(key: string, fields?: any) => string} t 这个包的字
  * @returns {import('./line.js').PulseState|null}
  */
 export function lineState(status, t) {
-  if (!status || status.compacting) return null;
+  if (!status) return null;
   const r = status.retry;
   const retry = r?.stalled ? { ...r, message: r.message ? t('stalled_with', { message: r.message }) : t('stalled') } : r ?? null;
   return {
@@ -142,6 +142,7 @@ export function lineState(status, t) {
     retry,
     queued: status.queued,
     waiting: status.waiting === 'approve' ? '' : status.waiting ? t('waiting_ask') : null,
+    compacting: status.compacting ? t('compacting') : null,
     words: status.words ?? null,
     elapsed: status.elapsed,
   };

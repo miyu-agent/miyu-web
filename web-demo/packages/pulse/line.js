@@ -14,10 +14,11 @@ import { clock } from '../../src/lib/format.js';
 import { Pulse, dotCount, retryLine } from './model.js';
 
 /**
- * @typedef {{id: string, start: number, beat: unknown, retry: {attempt: number, limit: number, message: string, failover?: boolean, due?: number}|null, queued: {seq: number, text: string, own?: boolean}[], waiting?: string|null, words: import('./model.js').Words|null, elapsed: (now?: number) => number}} PulseState
+ * @typedef {{id: string, start: number, beat: unknown, retry: {attempt: number, limit: number, message: string, failover?: boolean, due?: number}|null, queued: {seq: number, text: string, own?: boolean}[], waiting?: string|null, compacting?: string|null, words: import('./model.js').Words|null, elapsed: (now?: number) => number}} PulseState
  *   在跑的那一轮（会话加回合、开始的时刻）、这一轮出过的事的记号（换词的时机）、在等的重试、排着的话（蓝图「排队的消息」）；`waiting` 是
- *   在等你确认、回答时写的那几个字（「等你回答」：静止的，不扫流光、不轮点、不写用时）；`words` 是核心给的词（拿不到是 `null`：
- *   词那一格空着）；`elapsed` 交扣掉等人的那几段以后跑了多久（毫秒）
+ *   在等你确认、回答时写的那几个字（「等你回答」：静止的，不扫流光、不轮点、不写用时）；`compacting` 是正在压缩上下文时写的那几个字
+ *   （「正在压缩上下文」：不挑思考词，照样扫流光、轮点、写用时）；`words` 是核心给的词（拿不到是 `null`：词那一格空着）；`elapsed`
+ *   交扣掉等人的那几段以后跑了多久（毫秒）
  */
 
 export class PulseLine {
@@ -36,6 +37,10 @@ export class PulseLine {
     this.timer = 0;
     /** 画着的那个词是什么时候换上的：变了换一个节点，流光从头扫。 */
     this.drawn = /** @type {number|null} */ (null);
+    /** 进入压缩状态那一刻（毫秒）：点跟着流光从头轮。 */
+    this.compactSince = /** @type {number|null} */ (null);
+    /** 画着的压缩状态记号（会话加回合加文案）：换了一轮或换了语言时流光从头扫。 */
+    this.compactKey = '';
     this.dots = h('span.pulse-dots');
     this.ghost = h('span.pulse-ghost');
     this.shine = h('span.pulse-shine');
@@ -83,19 +88,37 @@ export class PulseLine {
       }
       setText(this.clock, '');
       setText(this.retry, '');
+      this.drawQueue(s.queued);
       return;
     }
     if (this.drawn === -1) this.drawn = null;
-    const word = this.pulse.word({ id: s.id, start: now - ran }, s.beat, now, s.words);
     const { dot_mark: mark, dot_count: count, sweep_seconds: sweep } = this.config;
-    if (this.pulse.shown !== this.drawn) {
-      this.drawn = this.pulse.shown;
-      // 新的节点：CSS 的流光动画从头来
-      const shine = h('span.pulse-shine', word, this.dots, this.ghost, this.clock);
-      this.shine.replaceWith(shine);
-      this.shine = shine;
+    // 正在压缩：固定写「正在压缩上下文」（不挑思考词，也不把整行和排队消息一起藏掉）
+    let shownAt;
+    if (s.compacting) {
+      const key = `${s.id}:${s.compacting}`;
+      if (this.drawn !== -2 || this.compactKey !== key) {
+        this.drawn = -2;
+        this.compactKey = key;
+        this.compactSince = now;
+        const shine = h('span.pulse-shine', s.compacting, this.dots, this.ghost, this.clock);
+        this.shine.replaceWith(shine);
+        this.shine = shine;
+      }
+      shownAt = this.compactSince ?? now;
+    } else {
+      this.compactKey = '';
+      const word = this.pulse.word({ id: s.id, start: now - ran }, s.beat, now, s.words);
+      if (this.pulse.shown !== this.drawn) {
+        this.drawn = this.pulse.shown;
+        // 新的节点：CSS 的流光动画从头来
+        const shine = h('span.pulse-shine', word, this.dots, this.ghost, this.clock);
+        this.shine.replaceWith(shine);
+        this.shine = shine;
+      }
+      shownAt = this.pulse.shown ?? now;
     }
-    const n = dotCount((now - (this.pulse.shown ?? now)) / 1000, sweep, count);
+    const n = dotCount((now - shownAt) / 1000, sweep, count);
     setText(this.dots, mark.repeat(n));
     setText(this.ghost, mark.repeat(count - n));
     setText(this.clock, clock(ran / 1000));

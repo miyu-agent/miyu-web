@@ -83,7 +83,8 @@
       "stalled_with": "模型没有响应：{message}",
       "waiting_ask": "等待回答",
       "withdraw": "撤回",
-      "withdraw_tip": "撤回这条，放回输入框"
+      "withdraw_tip": "撤回这条，放回输入框",
+      "compacting": "正在压缩上下文"
     },
     "en": {
       "retry": " · Retry {attempt}/{limit}: {message}",
@@ -93,7 +94,8 @@
       "stalled_with": "The model stopped responding: {message}",
       "waiting_ask": "Waiting for your answer",
       "withdraw": "Withdraw",
-      "withdraw_tip": "Withdraw this message and put it back in the input box"
+      "withdraw_tip": "Withdraw this message and put it back in the input box",
+      "compacting": "Compacting context"
     },
     "ja": {
       "retry": " · 再試行 {attempt}/{limit}：{message}",
@@ -103,7 +105,8 @@
       "stalled_with": "モデルが応答しません：{message}",
       "waiting_ask": "回答を待っています",
       "withdraw": "取り消す",
-      "withdraw_tip": "このメッセージを取り消して入力欄に戻す"
+      "withdraw_tip": "このメッセージを取り消して入力欄に戻す",
+      "compacting": "コンテキストを圧縮中"
     }
   }
 }
