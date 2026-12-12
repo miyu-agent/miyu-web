@@ -286,6 +286,16 @@ pub async fn within<T>(what: &str, future: impl std::future::Future<Output = T>)
         .unwrap_or_else(|_| panic!("十秒内没等到{what}"))
 }
 
+/// 等一个条件成立，最多十秒，每 20 毫秒看一次。
+pub async fn until(what: &str, done: impl Fn() -> bool) {
+    within(what, async {
+        while !done() {
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+    })
+    .await;
+}
+
 /// 这个路径在不在。
 pub fn exists(path: &Path) -> bool {
     path.exists()

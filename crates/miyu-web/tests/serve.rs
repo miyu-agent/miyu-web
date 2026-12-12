@@ -223,5 +223,6 @@ async fn it_leaves_when_idle_and_cleans_up() {
     let ran = within("空闲退出", serving).await.expect("没崩");
     assert_eq!(ran, Ok(()));
     assert_eq!(address(&home.root), None, "删了 run/webui/address");
-    assert!(!running(&home.root), "放了锁");
+    // 同一个进程里别的测试起子进程时，子进程 exec 之前短暂拿着复制过去的锁的描述符（flock 跟着打开的文件走），等它放掉
+    until("放了锁", || !running(&home.root)).await;
 }

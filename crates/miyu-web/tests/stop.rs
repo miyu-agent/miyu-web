@@ -24,7 +24,8 @@ async fn stop_ends_the_running_one_and_cleans_up() {
     assert_eq!(key(&home).len(), 64, "32 个随机字节");
     assert_eq!(within("停", stop(&home.root)).await, Stopped::Stopped);
     assert_eq!(within("收尾", serving).await.expect("没崩"), Ok(()));
-    assert!(!running(&home.root), "放了锁");
+    // 同一个进程里别的测试起子进程时，子进程 exec 之前短暂拿着复制过去的锁的描述符（flock 跟着打开的文件走），等它放掉
+    until("放了锁", || !running(&home.root)).await;
     assert_eq!(address(&home.root), None, "删了地址");
     assert!(!exists(&runtime(&home.root).join(KEY)), "删了钥匙");
 }

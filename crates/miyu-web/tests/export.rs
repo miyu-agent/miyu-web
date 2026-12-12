@@ -165,16 +165,6 @@ fn count(dir: &Path) -> usize {
     std::fs::read_dir(dir).map_or(0, Iterator::count)
 }
 
-/// 等到 `done` 成真，最多十秒。
-async fn until(what: &str, done: impl Fn() -> bool) {
-    within(what, async {
-        while !done() {
-            tokio::time::sleep(Duration::from_millis(20)).await;
-        }
-    })
-    .await;
-}
-
 /// 起一个 `serve`：导出的没人取的过 `idle` 删，空闲 `quiet` 秒退出。
 async fn start_exports(
     home: &Home,
