@@ -8,9 +8,9 @@ import { poolOrder, isFixedPool } from '../lib/fixed-pools.js';
 import { bare } from '../lib/fuzzy.js';
 
 /**
- * @typedef {{ref: string, title: string, desc: string, current: boolean, usable: boolean, why: string, find: string, logo?: any, brand?: string}} Row 一行：选了交给
+ * @typedef {{ref: string, title: string, desc: string, current: boolean, usable: boolean, why: string, find: string, retryable: boolean, logo?: any, brand?: string}} Row 一行：选了交给
  *   核心的引用、上面一行、下面一行小字、是不是现在用着的、能不能选、不能选为什么（悬停写）、搜索照着找的字（显示名、模型名、供应商）；
- *   `logo`、`brand` 是供应商的图标和名称（核心给图标的才有，`src/lib/logo.js`）
+ *   `retryable` 是不是在冷却、能不能「立刻试一下」；`logo`、`brand` 是供应商的图标和名称（核心给图标的才有，`src/lib/logo.js`）
  */
 
 /**
@@ -30,7 +30,7 @@ export function menuOf(list, current) {
   const models = all.map(({ p, m, name, provider }) => {
     const usable = m.state === 'ok';
     const desc = (seen.get(name)?.size ?? 0) > 1 && name !== m.model ? `${provider} · ${m.model}` : provider;
-    return { ref: m.ref, title: name, desc, current: m.ref === current, usable, why: usable ? '' : why(m), find: `${name}\n${m.model}\n${provider}`, ...(logos ? { logo: p.logo ?? null, brand: provider, pkg: p.package ?? null } : {}) };
+    return { ref: m.ref, title: name, desc, current: m.ref === current, usable, why: usable ? '' : why(m), retryable: m.state === 'cooling', find: `${name}\n${m.model}\n${provider}`, ...(logos ? { logo: p.logo ?? null, brand: provider, pkg: p.package ?? null } : {}) };
   });
   // 三个固定池（核心 Q-1：`fixed`）排最前，照旗舰、日常、轻量；后面是人建的，照列表的先后（同设置页的模型池，`lib/fixed-pools.js`）
   const pools = poolOrder(list.pools ?? []).map((pool) => {
@@ -43,7 +43,7 @@ export function menuOf(list, current) {
     // 固定池写 `@旗舰池`（2026-10-26 项目主人定名；2026-11-09 改成「旗舰池」这样、写成 `@旗舰池`，暗字里不再接 `@flagship`，同终端，W-1118）
     const name = poolName(pool.name);
     const desc = [how, members].filter(Boolean).join(' · ');
-    return { ref, title: name ? `@${name}` : ref, desc, current: ref === current, usable, why: usable ? '' : t('model_menu.pool_empty'), find: `${name ?? ''}\n${ref}\n${members}` };
+    return { ref, title: name ? `@${name}` : ref, desc, current: ref === current, usable, why: usable ? '' : t('model_menu.pool_empty'), retryable: false, find: `${name ?? ''}\n${ref}\n${members}` };
   });
   return { models, pools };
 }
@@ -67,6 +67,29 @@ export function filterRows(rows, query) {
     const lines = r.find.split('\n').map(bare);
     return words.every((w) => lines.some((l) => l.includes(w)));
   });
+}
+
+/**
+ * 「立刻试一下」发给核心的东西：只问这个模型（单引用：冷却中也发——这正是为了清冷却）；一句短问答，
+ * 别把额度耗在试探上。照 `model.call` 的参数。
+ * @param {string} ref 供应商/模型
+ * @returns {{model: string, purpose: string, messages: {role: string, text: string}[], max_tokens: number}}
+ */
+export function probeParams(ref) {
+  return { model: ref, purpose: 'probe', messages: [{ role: 'user', text: t('model_menu.probe_prompt') }], max_tokens: 16 };
+}
+
+/**
+ * 试过以后的话：成了说一声；不成照核心的原话，还在冷却的接着写还得等到几点（`model.list` 里它的 `until`）。
+ * @param {boolean} ok
+ * @param {string} ref 供应商/模型
+ * @param {{message?: string, until?: string}|null} failed
+ * @returns {string}
+ */
+export function probeResultText(ok, ref, failed) {
+  if (ok) return t('model_menu.probe_ok', { model: ref });
+  const wait = failed?.until ? t('model_menu.probe_wait', { time: hhmm(failed.until) }) : '';
+  return t('model_menu.probe_fail', { model: ref, message: failed?.message ?? '', wait });
 }
 
 /** 用不了的为什么：冷却到几点（本地时间）、没设 key。 */

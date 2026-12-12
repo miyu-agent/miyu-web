@@ -255,6 +255,15 @@
 .model-menu-row > .icon { width: calc(15px * var(--space)); height: calc(15px * var(--space)); flex: none; color: var(--accent); opacity: 0; transition: opacity calc(0.15s * var(--motion-scale)) ease; }
 .model-menu-row.is-current > .icon { opacity: 1; }
 .model-menu-note { padding: calc(8px * var(--space)); color: var(--text-faint); font-size: calc(12.5px * var(--text-scale)); }
+/* 冷却中一行的「立刻试一下」：小按钮，点了真发一请求试；暗着的行（opacity .5）上它自己不暗。试过不成话写在行底下（一行）。 */
+.model-menu-row-wrap { display: flex; flex-direction: column; }
+.model-menu-row-wrap > .model-menu-note { padding: calc(2px * var(--space)) calc(8px * var(--space)) calc(6px * var(--space)); font-size: calc(11px * var(--text-scale)); }
+.model-menu-try { display: flex; align-items: center; gap: calc(4px * var(--space)); flex: none; margin-left: auto; padding: calc(3px * var(--space)) calc(7px * var(--space)); border: 0; border-radius: var(--r-6); background: var(--surface-2); color: var(--text-soft); font: calc(12px * var(--text-scale)) var(--font-ui); cursor: pointer; }
+.model-menu-row:not(.is-off) .model-menu-try { margin-left: 0; }
+.model-menu-try:hover { background: var(--surface-3, var(--surface-2)); color: var(--text); }
+.model-menu-try[disabled] { cursor: default; opacity: 0.6; }
+.model-menu-try[aria-busy="true"] .icon { animation: tl-spin calc(900ms * var(--motion-scale)) linear infinite; }
+.model-menu-try .icon { width: calc(13px * var(--space)); height: calc(13px * var(--space)); flex: none; }
 /* 一个模型都没有时的「添加供应商」（同菜单里的一行，不描边；2026-12-01 主人） */
 .model-menu-add { display: flex; align-items: center; gap: calc(6px * var(--space)); width: 100%; padding: calc(7px * var(--space)) calc(8px * var(--space)); border: 0; border-radius: var(--r-6); background: transparent; color: var(--accent); font: calc(13px * var(--text-scale)) var(--font-ui); text-align: left; cursor: pointer; }
 .model-menu-add:hover { background: var(--surface-2); }

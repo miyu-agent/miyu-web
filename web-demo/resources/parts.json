@@ -3778,6 +3778,12 @@
       ".model-menu-add"
     ]
   },
+  "model-menu.try": {
+    "zh": "换模型的菜单：冷却中一行的「立刻试一下」",
+    "select": [
+      ".model-menu-try"
+    ]
+  },
   "composer.model-none": {
     "zh": "输入框的模型按钮：还没有模型时的「选择模型」",
     "select": [

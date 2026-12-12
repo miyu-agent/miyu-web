@@ -39,7 +39,7 @@ import { childrenFromStatus, runningDeepStatus, realTitle } from '../lib/jobs.js
 import { agentLabel } from '../model/notes.js';
 import { SessionsPage } from './sessions-page.js';
 import { listFiles } from '../core/files.js';
-import { footerOf, footerLabel, modelLogo, effortLevels, effortLabel, effortOf, effortChange, defaultModelChange } from '../model/model-menu.js';
+import { footerOf, footerLabel, modelLogo, effortLevels, effortLabel, effortOf, effortChange, defaultModelChange, probeParams, probeResultText } from '../model/model-menu.js';
 import { Crumbs, BackButton } from './crumbs.js';
 import { pathOf } from '../model/tree.js';
 import { draftOf, colorOf } from '../model/project.js';
@@ -315,6 +315,7 @@ export class App {
         },
         chooseEffort: (level) => this.setEffort(level),
         addProvider: () => this.ctx.settings?.open?.('models'),
+        tryModel: (ref) => this.tryModelNow(ref),
       },
       // `@` 选文件（蓝图「`@` 选文件」）：问核心列、找（`fs.list`、`fs.find`，核心施工 W-2），照这个会话的工作目录
       // 新会话没选工作区：它自己的工作区开会话时才建，还是空的，不列；账号工作区那一层里是别的会话各自的目录（2026-11-30 检查：打 `@`
@@ -1341,6 +1342,28 @@ export class App {
     // 框下面那一截照列表写显示名：列表来了重画一次
     this.schedule();
     return this.models;
+  }
+
+  /**
+   * 换模型菜单里冷却中一行的「立刻试一下」（蓝图「换模型的菜单」）：真发一次最小请求，成了核心清冷却；
+   * 不成的把核心的原话带回来。成败都重问一次 `model.list` 好让菜单当场变样（不成时 `until` 照新的）。
+   * @param {string} ref
+   * @returns {Promise<string>}
+   */
+  async tryModelNow(ref) {
+    let ok = false;
+    /** @type {{message?: string, until?: string}|null} */
+    let failed = null;
+    try {
+      await this.store.conn.request('model.call', probeParams(ref));
+      ok = true;
+    } catch (err) {
+      const data = /** @type {any} */ (err)?.data;
+      failed = { message: data?.message ?? err?.message };
+    }
+    await this.loadModels().catch(() => {});
+    if (!ok && failed) failed.until = this.models?.providers?.flatMap((p) => p.models ?? []).find((m) => m.ref === ref)?.until;
+    return probeResultText(ok, ref, failed);
   }
 
   /**

@@ -5,7 +5,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { loadRes } from './support.js';
-import { menuOf, filterRows, footerOf, footerLabel, effortLevels, effortRows, effortLabel, effortOf, effortChange, defaultModelChange, subSide } from '../src/model/model-menu.js';
+import { menuOf, filterRows, footerOf, footerLabel, effortLevels, effortRows, effortLabel, effortOf, effortChange, defaultModelChange, subSide, probeParams, probeResultText } from '../src/model/model-menu.js';
 
 loadRes();
 
@@ -179,3 +179,26 @@ test('思考程度子菜单展开方向：右边够宽向右，右边不够向�
   assert.equal(subSide({ left: 110, right: 380 }, 150, 390), 'over');
 });
 
+
+test('冷却中的行：能立刻试一下；没设 key、可用、池不行', () => {
+  const { models, pools } = menuOf(LIST, 'dev/deepseek-v4-pro');
+  assert.deepEqual(models.map((r) => r.retryable), [false, false, true, false]);
+  assert.deepEqual(pools.map((r) => r.retryable), [false, false]);
+});
+
+test('立刻试一下发的东西：单个模型、只用一句 user、就这么一点额度', () => {
+  assert.deepEqual(probeParams('bigmodel/glm-5.3-flash'), {
+    model: 'bigmodel/glm-5.3-flash',
+    purpose: 'probe',
+    messages: [{ role: 'user', text: '你好。' }],
+    max_tokens: 16,
+  });
+});
+
+test('试过了的结果：成了说一声；不成照核心原话+\'冷却到几点\'', () => {
+  assert.equal(probeResultText(true, 'bigmodel/glm-5.3-flash', null), '「bigmodel/glm-5.3-flash」现在可以用了');
+  assert.equal(
+    probeResultText(false, 'bigmodel/glm-5.3-flash', { message: 'HTTP 403: This model is not available in your country', until: '2026-10-01T14:41:00.000Z' }),
+    '「bigmodel/glm-5.3-flash」还不能用：HTTP 403: This model is not available in your country（冷却到 14:41）',
+  );
+});

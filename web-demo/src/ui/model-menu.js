@@ -17,9 +17,10 @@ import { focusOnOpen } from '../lib/touch.js';
  * @typedef {import('../model/model-menu.js').Row} Row
  * @typedef {{load: () => Promise<any>, cached: () => any, current: () => string|null, choose: (row: Row) => void,
  *   effort: () => {model: string|null, levels: string[], current: string|null}, chooseEffort: (level: string|null) => void,
- *   addProvider?: () => void}} On
+ *   addProvider?: () => void, tryModel?: (ref: string) => Promise<any>}} On
  *   问核心要列表；上一次问到的列表（打开时先照它画，不等）；会话现在的引用（选过还没生效的照选的）；选定了一行；现在的模型（池是 `null`）、它报的思考强度有哪几档、现在是哪一档
- *   （`null` 是默认）；选了一档；一个模型都没有时「添加供应商」（打开设置的「模型」页）
+ *   （`null` 是默认）；选了一档；一个模型都没有时「添加供应商」（打开设置的「模型」页）；冷却中的模型「立刻试一下」
+ *   （真发一次最小请求，成了核心清冷却；回错带上原话和分类）
  */
 
 export class ModelMenu {
@@ -274,7 +275,7 @@ export class ModelMenu {
     this.pages.style.height = `${snapToPixels(height, this.pixelScale())}px`;
   }
 
-  /** 一行：上面名字、下面小字；现在用着的右边一个勾；用不了的暗、不能选，悬停写原因。 */
+  /** 一行：上面名字、下面小字；现在用着的右边一个勾；用不了的暗、不能选，悬停写原因。冷却中的那一行挂「立刻试一下」的小按钮（蓝图「换模型的菜单」）。 */
   rowEl(row) {
     const el = h(`div.model-menu-row${row.usable ? '' : '.is-off'}`, {
       role: 'menuitem', 'aria-disabled': String(!row.usable), title: row.why || null,
@@ -285,9 +286,46 @@ export class ModelMenu {
         if (i >= 0 && i !== this.at) this.mark(i, false);
       },
       onclick: () => this.choose(row),
-    }, 'logo' in row ? logoEl(row.logo, row.brand ?? '', row.pkg ?? null) : null, h('span.model-menu-text', h('span.model-menu-title', { title: row.title }, row.title), h('span.model-menu-desc', row.desc)), icon('check'));
+    }, 'logo' in row ? logoEl(row.logo, row.brand ?? '', row.pkg ?? null) : null, h('span.model-menu-text', h('span.model-menu-title', { title: row.title }, row.title), h('span.model-menu-desc', row.desc)), row.retryable && this.on.tryModel ? this.tryButton(row) : icon('check'));
     el.classList.toggle('is-current', row.current);
-    return el;
+    el.dataset.ref = row.ref;
+    const note = this.failedNote?.ref === row.ref ? this.failedNote.text : '';
+    if (!note) return el;
+    el.setAttribute('title', note);
+    return h('div.model-menu-row-wrap', el, h('div.model-menu-note', note));
+  }
+
+  /** 「立刻试一下」：小按钮，点它不选这一行；试着的时候转圈、灰着、重复点无效（防重复发请求）。 */
+  tryButton(row) {
+    const busy = this.probing?.ref === row.ref;
+    return h('button.model-menu-try', {
+      type: 'button', 'aria-busy': busy, disabled: busy,
+      onmousedown: (/** @type {MouseEvent} */ e) => e.preventDefault(),
+      onclick: (/** @type {MouseEvent} */ e) => { e.stopPropagation(); this.tryModel(row.ref); },
+    }, icon(busy ? 'loader-circle' : 'play'), h('span', busy ? t('model_menu.probe_busy') : t('model_menu.probe')));
+  }
+
+  /**
+   * 真试一次：交回调发最小请求，等回话；成了的行下次重画时就变成可选（列表重问过），不成把话写在这一行下面。
+   * 结果的一句话由回调带回来（核心的原话和冷却到几点它拼好了）；菜单开着时当场重画这一页。
+   * @param {string} ref
+   */
+  async tryModel(ref) {
+    if (this.probing) return;
+    this.probing = { ref };
+    // 试探要等核心回话，鼠标停在按钮上等这一会儿别让离开计时把菜单收起来
+    clearTimeout(this.leaveTimer);
+    this.draw();
+    try {
+      const note = await this.on.tryModel?.(ref);
+      this.failedNote = note ? { ref, text: note } : null;
+    } catch {
+      this.failedNote = null;
+    } finally {
+      this.probing = null;
+      clearTimeout(this.leaveTimer);
+      if (this.isOpen) this.draw();
+    }
   }
 
   /**
