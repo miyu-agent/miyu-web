@@ -1,13 +1,15 @@
 // @ts-check
 //! 一个模型的详情（蓝图 `web.md`「设置页」第 14 条）：点供应商页的一个模型，设置框正中弹一个小窗（2026-11-17 主人验收第 8 条：原来从右边
 //! 滑进来盖着右边整栏，W-1206；照添加供应商、MCP 的小窗：淡遮罩、正中一张卡、进出同它们），只有名字和控件：支持输入、上下文窗口、
-//! 思考程度（2026-11-11 项目主人：原来叫「默认思考强度」）、默认温度、价格（四格加币种，改一项照显示的整份存）。`Esc`、✕、点遮罩收回。
+//! 思考程度（2026-11-11 项目主人：原来叫「默认思考强度」；2026-12-12 主人：档位和选哪档合成一行小标签，`model-effort.js`）、默认温度、
+//! 价格（四格加币种，改一项照显示的整份存）。`Esc`、✕、点遮罩收回。
 
 import { h, icon } from '../../src/lib/dom.js';
 import { leave } from '../../src/lib/motion.js';
 import { coreRow, textField } from './rows.js';
 import { itemFor, inputText, writtenIn, expectFor, LAYER } from './model.js';
 import { modelName } from './model-bits.js';
+import { effortRow } from './model-effort.js';
 
 /**
  * 一个模型的详情：正中的小窗，只有名字和控件；`Esc`、✕、点遮罩收回。挂在设置框上（`providers.js`），每次重画换一张（存了一项重画时
@@ -25,13 +27,6 @@ export function detailModal(dialog, p, m) {
     if (label) it.name = label;
     return coreRow(dialog, it, { compact: true });
   };
-  // 思考强度：只列这个模型报的那几档，前面一个「默认」（选它是删掉这一项）
-  const effort = item('effort');
-  if (effort) {
-    effort.name = ctx.text('models.effort');
-    effort.control = 'select';
-    effort.options = [{ value: null, name: ctx.text('default_mark') }, ...(f.reasoning?.value ?? []).map((v) => ({ value: v, name: v }))];
-  }
   // 先缩回去再重画：重画只换掉没在收的那一张（`dialog.js` 的 `drawBody`）
   const close = () => {
     if (!modal.isConnected || modal.classList.contains('is-leaving')) return;
@@ -44,7 +39,8 @@ export function detailModal(dialog, p, m) {
     h('div.set-rows',
       row('inputs', f.inputs, ctx.text('models.inputs')),
       row('window', f.window, ctx.text('models.window')),
-      effort && effort.options && effort.options.length > 1 ? coreRow(dialog, effort, { compact: true }) : null,
+      // 思考程度：任何模型都有这一行，档位表空着只有「＋」
+      effortRow(dialog, item, f),
       // 默认温度（核心 8-22）：这个模型收温度的才有这一行；空着是不带，照供应商的默认
       f.takes_temperature?.value !== false ? row('temperature', undefined, ctx.text('models.temperature')) : null),
     prices(dialog, item));

@@ -100,7 +100,8 @@ export class SettingsDialog {
         this.body));
     // 设置框挡着拖放：拖文件到框上不弹输入框的「拖到这里」（框里自己收文件的那一块照收，`src/host/files.js` 的 `watchDrop`）
     this.root = h('div.set-layer', { dataset: { dropShield: '' } }, h('div.set-scrim', { onclick: () => this.close() }), this.panel);
-    this.body.addEventListener('focusout', () => setTimeout(() => this.flush(), 0));
+    // 框上弹的小窗（模型详情、添加供应商这类，挂在 `panel` 上）里的框也算：焦点走了补画
+    this.panel.addEventListener('focusout', () => setTimeout(() => this.flush(), 0));
     document.body.append(this.root);
     this.narrow = matchMedia(`(max-width: ${cfg.narrow}px)`);
     // 窄屏：手机的返回键一层层退（`back-history.js`）
@@ -602,10 +603,13 @@ export class SettingsDialog {
     this.drawBody();
   }
 
-  /** 右边有输入框正有焦点、改了还没存。 */
+  /**
+   * 设置框里有输入框正有焦点、改了还没存：右边那一栏的，连框上弹的小窗里的（模型详情挂在 `panel` 上，2026-12-12 连着加思考档位时，存完上一档
+   * 的重画冲掉了正在打的下一档，只存进去头一个字）。
+   */
   editing() {
     const el = /** @type {HTMLElement|null} */ (document.activeElement);
-    return !!el && this.body.contains(el) && el.matches('input:not([type=checkbox]), textarea') && el.dataset.dirty === '1';
+    return !!el && this.panel.contains(el) && el.matches('input:not([type=checkbox]), textarea') && el.dataset.dirty === '1';
   }
 
   /** 焦点走了：攒着的重画补上。 */
