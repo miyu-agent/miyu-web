@@ -87,6 +87,13 @@ export class Chat {
     this.unfolded = /** @type {Set<string>} */ (new Set());
     /** @type {Map<string, {node: HTMLElement, content: HTMLElement|null, sig: string, items: Map<string, {node: HTMLElement, sig: string, view?: ReturnType<typeof segmentView>}>}>} */
     this.blocks = new Map();
+    /**
+     * 时间线的每一段照核心给的编号记在这里，不记在她那一块里：她那一块重画（她开口时这一轮的人格到了、头像换了，签名变了）时
+     * 拿回同一个节点，人点开的一段、段里点开的一步都照旧开着（2026-12-11 主人：后面的时间线收起时，把我正看着的那一段也收了）。
+     * 换会话、整个重画（`reset`）清掉。
+     * @type {Map<string, ReturnType<typeof segmentView>>}
+     */
+    this.segments = new Map();
   }
 
   /** 最上面那一行：`loading` 正在读更早的，`start` 往前翻到头了，`null` 不写。 @param {'loading'|'start'|null} state */
@@ -361,6 +368,7 @@ export class Chat {
 
   dropBlocks() {
     this.blocks.clear();
+    this.segments.clear();
   }
 
   /** 这一句是不是你说的：只有主人一个人（核心 SU-6上），人说的都是你。 */
@@ -422,7 +430,12 @@ function reconcile(parent, known, items, chat) {
     let rec = known.get(it.key);
     if (it.type === 'steps') {
       if (!rec) {
-        const view = segmentView({ where: chat.where, fresh: chat.settled, pin });
+        // 她那一块重画过的：拿回原来那一段（点开的照旧开着），没有的才新建
+        let view = chat.segments.get(it.key);
+        if (!view) {
+          view = segmentView({ where: chat.where, fresh: chat.settled, pin });
+          chat.segments.set(it.key, view);
+        }
         rec = { node: view.el, sig: '', view };
         known.set(it.key, rec);
       }

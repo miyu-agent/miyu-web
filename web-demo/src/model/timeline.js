@@ -30,3 +30,13 @@ export function active(segment) {
   const i = segment.steps.findIndex((s) => s.state !== 'done');
   return i < 0 ? null : i;
 }
+
+/**
+ * 一段展不展开（蓝图「时间线」）：人点过收起那一行的照人（`open`）；没点过的，段里人点开、收起过哪一步（`touched`）就不再自动收起，
+ * 一直开着等人自己收（2026-12-11 主人：运行中点开了一步，她一开口整段收起，看着看着突然没了）；都没碰过的照「进行中展开、做完收起」
+ * （设置 `fold` 关了的不收）。
+ * @param {{open: boolean|null, touched: boolean, finished: boolean, fold: boolean}} o
+ */
+export function segmentExpanded(o) {
+  return o.open ?? (o.touched || !o.finished || !o.fold);
+}

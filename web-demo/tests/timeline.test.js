@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { loadRes } from './support.js';
 import { itemsOf } from '../src/model/entries.js';
-import { active } from '../src/model/timeline.js';
+import { active, segmentExpanded } from '../src/model/timeline.js';
 
 loadRes();
 
@@ -49,4 +49,12 @@ test('用时、计数那两格不用布局隔离（2026-12-06 主人：「准备
   assert.ok(rule, '找得到那一条');
   assert.match(rule, /contain: paint style;/);
   assert.doesNotMatch(rule, /contain:[^;]*layout/);
+});
+
+test('一段展不展开：人点过收起那一行的照人；段里点开过一步的不再自动收起（2026-12-11 主人：看着看着时间线突然收起）；都没点过的进行中展开、做完收起', () => {
+  assert.equal(segmentExpanded({ open: null, touched: false, finished: false, fold: true }), true, '进行中展开');
+  assert.equal(segmentExpanded({ open: null, touched: false, finished: true, fold: true }), false, '做完收起');
+  assert.equal(segmentExpanded({ open: null, touched: true, finished: true, fold: true }), true, '点开过段里一步的：做完也不收');
+  assert.equal(segmentExpanded({ open: false, touched: true, finished: true, fold: true }), false, '人点了收起那一行：照人');
+  assert.equal(segmentExpanded({ open: null, touched: false, finished: true, fold: false }), true, '设置不收起的照旧');
 });

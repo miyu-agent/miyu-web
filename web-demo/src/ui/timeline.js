@@ -8,7 +8,7 @@
 
 import { h, icon } from './dom.js';
 import { res, t } from '../util/res.js';
-import { active } from '../model/timeline.js';
+import { active, segmentExpanded } from '../model/timeline.js';
 import { seconds, jobDuration } from '../model/format.js';
 import { StepView, guard } from './steps.js';
 import { quiet, keepsHead } from '../model/words.js';
@@ -23,6 +23,8 @@ export class SegmentView {
     this.fresh = fresh;
     /** 人点过：开还是关；没点过的是 `null`，照「进行中展开、做完收起」。 */
     this.open = /** @type {boolean|null} */ (null);
+    /** 段里人点开、收起过哪一步：做完也不再自动收起（[`segmentExpanded`]） */
+    this.touched = false;
     /** @type {Map<string, StepView>} */
     this.views = new Map();
     this.segment = /** @type {import('../model/timeline.js').Segment|null} */ (null);
@@ -38,12 +40,13 @@ export class SegmentView {
       { style: `--tl-rows: ${tl.thinking_rows}; --tl-cmd-rows: ${tl.command_rows}; --tl-fold: ${tl.fold_ms}ms; --tl-step: ${tl.step_ms}ms; --tl-sep: ${JSON.stringify(t('timeline.peek_sep'))}` },
       this.summary, h('div.tl-wrap', h('div.tl-clip', this.steps)));
     this.summary.append(this.summaryText, h('span.tl-chevron', icon('chevron-right')));
+    // 段里的一步点开、收起（`steps.js` 发 `tl-toggle`；收起那一行自己的不算）：记下来，这一段做完也不收
+    this.steps.addEventListener('tl-toggle', () => { this.touched = true; });
   }
 
   /** 现在展开着没有。 */
   expanded() {
-    const s = this.segment;
-    return this.open ?? (!s?.finished || !res.timeline.fold);
+    return segmentExpanded({ open: this.open, touched: this.touched, finished: !!this.segment?.finished, fold: !!res.timeline.fold });
   }
 
   /**
