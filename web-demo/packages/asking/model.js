@@ -50,6 +50,15 @@ export function openApproval(item) {
   return make('approve', item, [{ question: '', options }]);
 }
 
+/**
+ * 选项前面那个小方块写什么：一律写序号（按 `1`–`9` 直接选的就是它）；多选题勾上的变主色、写 ✓（2026-12-12 主人选的：原来多选题
+ * 整个换成勾选框，序号没了）。
+ * @param {boolean} multiple @param {boolean} picked @param {number} i 第几项（从 0 起）
+ */
+export function optionMark(multiple, picked, i) {
+  return multiple && picked ? { text: '✓', on: true } : { text: String(i + 1), on: false };
+}
+
 /** 这一道能选的有几行：提问多一行「输入其他答案」。 @param {Drawer} d */
 export function rows(d, q = d.tab) {
   return d.questions[q].options.length + (d.kind === 'ask' ? 1 : 0);

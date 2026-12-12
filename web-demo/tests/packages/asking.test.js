@@ -5,7 +5,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { openAsk, openApproval, press, saveEdit, approvalHead, report, pendingFromStatus, reportOf, multiReady, submitMulti, withReason, askKey, answerParams, countdown, rowEdge } from '../../packages/asking/model.js';
+import { optionMark, openAsk, openApproval, press, saveEdit, approvalHead, report, pendingFromStatus, reportOf, multiReady, submitMulti, withReason, askKey, answerParams, countdown, rowEdge } from '../../packages/asking/model.js';
 
 const fake = JSON.parse(readFileSync(new URL('../fixtures/asking.json', import.meta.url), 'utf8'));
 const ask = (id) => fake.asks.find((a) => a.body.call_id === id);
@@ -261,4 +261,11 @@ test('从会话状态补开的多选题照多选（issue #90）：那一步的�
   assert.ok(multiReady(ticked), '勾了一项就能交');
   // 实时那条路（`question.asked` 的 `body`）本来就是 `multiple`，照旧
   assert.equal(openAsk({ body: { call_id: 'c6', questions: [{ question: 'q', options: [{ label: 'a' }], multiple: true }] } }).questions[0].multiple, true);
+});
+
+test('选项前面的方块：一律写序号；多选题勾上的变主色、写 ✓（2026-12-12 主人：多选题原来整个换成勾选框，序号没了）', () => {
+  assert.deepEqual(optionMark(false, false, 0), { text: '1', on: false }, '单选写序号');
+  assert.deepEqual(optionMark(false, true, 2), { text: '3', on: false }, '单选选中的照旧写序号');
+  assert.deepEqual(optionMark(true, false, 1), { text: '2', on: false }, '多选没勾的写序号');
+  assert.deepEqual(optionMark(true, true, 1), { text: '✓', on: true }, '多选勾上的写 ✓、变主色');
 });

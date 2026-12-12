@@ -43,14 +43,14 @@
   transition: background-color calc(0.12s * var(--motion-scale)) ease;
 }
 .asking-option.is-selected { background: var(--accent-soft); }
-.asking-num, .asking-check {
+.asking-num {
   flex: none; display: grid; place-items: center; width: 18px; height: 18px; margin-top: calc(1px * var(--space)); border-radius: var(--r-5);
   background: var(--surface-2); color: var(--text-faint); font-family: var(--font-mono); font-size: calc(11.5px * var(--text-scale));
   transition: background-color calc(0.12s * var(--motion-scale)) ease, color calc(0.12s * var(--motion-scale)) ease;
 }
 .asking-option.is-selected .asking-num { background: var(--accent); color: var(--on-primary); }
-.asking-check { background: var(--surface-3); }
-.asking-check.is-on { background: var(--accent); color: var(--on-primary); }
+/* 多选题勾上的：同光标停着的那一项一样主色底、白字，写 ✓ */
+.asking-num.is-on { background: var(--accent); color: var(--on-primary); }
 .asking-text { display: grid; gap: calc(2px * var(--space)); min-width: 0; flex: 1; }
 .asking-text { gap: calc(1px * var(--space)); }
 .asking-text strong { color: var(--text); font-size: calc(13.5px * var(--text-scale)); font-weight: 500; line-height: 1.4; overflow-wrap: anywhere; }

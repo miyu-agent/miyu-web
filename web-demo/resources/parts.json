@@ -536,9 +536,9 @@
     ]
   },
   "asking.check": {
-    "zh": "确认和提问：勾选框",
+    "zh": "确认和提问：多选题勾上的序号",
     "select": [
-      ".asking-check"
+      ".asking-num.is-on"
     ]
   },
   "asking.desc": {

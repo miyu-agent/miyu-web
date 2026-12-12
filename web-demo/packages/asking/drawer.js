@@ -4,7 +4,7 @@
 //! 跟着字长高的框：`Enter` 保存、`Shift+Enter` 换行、`Esc` 退出编辑。
 
 import { h, icon, replace } from '../../src/lib/dom.js';
-import { press, saveEdit, cancel, hasReview, onOther, answerOf, approvalHead, multiReady, submitMulti, onDeny, withReason, countdown, rowEdge } from './model.js';
+import { optionMark, press, saveEdit, cancel, hasReview, onOther, answerOf, approvalHead, multiReady, submitMulti, onDeny, withReason, countdown, rowEdge } from './model.js';
 import { isNewline, insertNewline } from '../../src/lib/newline.js';
 
 /** 键 → `model.js` 的按键名 */
@@ -313,13 +313,14 @@ export class Drawer {
         h('span.asking-plan-items', r.each || r.label === skipped || r.label === notice ? r.items.map((x) => h('div', x)) : r.items.join(t('plan.separator'))))));
   }
 
-  /** 一个选项：编号（能多选的是勾选框）、标题、说明；确认的「不允许」在编辑时下面接理由的框。 */
+  /** 一个选项：编号（能多选的勾上了写 ✓，[`optionMark`]）、标题、说明；确认的「不允许」在编辑时下面接理由的框。 */
   option(i, label, description) {
     const d = /** @type {import('./model.js').Drawer} */ (this.d);
     const q = d.questions[d.tab];
     const selected = d.cursor[d.tab] === i;
     const picked = q.multiple ? d.checked[d.tab].has(i) : d.choice[d.tab] === i;
-    const mark = q.multiple ? h(`span.asking-check${picked ? '.is-on' : ''}`, picked ? '✓' : '') : h('span.asking-num', String(i + 1));
+    const m = optionMark(!!q.multiple, picked, i);
+    const mark = h(`span.asking-num${m.on ? '.is-on' : ''}`, m.text);
     // 「不允许」下面一直有理由框（2026-10-07 项目主人：点框是写字，点选项才交）；写的字移走再回来还在
     const reason = d.kind === 'approve' && q.options[i]?.decision === 'deny' ? this.reasonBox() : null;
     return h(`div.asking-option${selected ? '.is-selected' : ''}${picked ? '.is-picked' : ''}`, this.pointerProps(i),
