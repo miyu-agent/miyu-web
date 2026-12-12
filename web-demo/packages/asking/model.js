@@ -34,11 +34,13 @@ function make(kind, item, questions) {
 
 /**
  * 一组题（`question.asked` 的 `body`，`who` 是谁在问）。没有选项的题核心不写 `options`（只能自己写答案）：补成空的，
- * 只剩「输入其他答案」一行（同终端；原来照 `options` 数行时出错，抽屉整个画不出来）。
- * @param {{who?: string, body: {call_id: string, questions: (Omit<Question, 'options'> & {options?: Option[]})[]}}} item
+ * 只剩「输入其他答案」一行（同终端；原来照 `options` 数行时出错，抽屉整个画不出来）。多选有两种写法：
+ * 参数里是 `multiSelect`（模型那一侧），落盘后是 `multiple`（核心「提问的事件」）——`pendingFromStatus` 照条目里
+ * 那一步的参数开问（第 254 条），只认后者会把一切多选当成单选（Space 勾不上、底下也没有「提交」钮）。
+ * @param {{who?: string, body: {call_id: string, questions: (Omit<Question, 'options'> & {multiSelect?: boolean, options?: Option[]})[]}}} item
  */
 export function openAsk(item) {
-  return make('ask', item, item.body.questions.map((q) => ({ ...q, options: q.options ?? [] })));
+  return make('ask', item, item.body.questions.map((q) => ({ ...q, options: q.options ?? [], multiple: q.multiple ?? q.multiSelect ?? false })));
 }
 
 /**

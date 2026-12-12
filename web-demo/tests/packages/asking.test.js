@@ -209,6 +209,19 @@ test('核心记下的回答里空的格不写：只写了自己的字的没有 p
   ]);
 });
 
+test('从会话状态里开问：条目参数里 multiSelect（模型那一侧的写法）认成多选，Space 能勾两项、交出去带两项', () => {
+  const multi = [{ header: '冷数据', question: '要拷哪些？', multiSelect: true, options: [{ label: 'models' }, { label: 'Steam' }, { label: 'Downloads' }] }];
+  const entries = [{ id: 'b76.0', kind: 'tool', name: 'ask_user', call: 'c1', state: 'running', args: JSON.stringify({ questions: multi }) }];
+  const d = pendingFromStatus({ state: 'running', waiting: [{ what: 'ask', entry: 'b76.0', call: 'c1' }] }, entries)[0];
+  assert.equal(d?.questions[0].multiple, true, 'multiSelect 认成 multiple');
+  const ticked = keys(d, 'space', 'down', 'space').d;
+  assert.equal(multiReady(ticked), true, '勾了两项，按钮能点');
+  assert.deepEqual(submitMulti(ticked).done, { kind: 'ask', answers: [{ picked: ['models', 'Steam'] }] }, '交出去带勾的两项');
+  // 内核落盘后的 multiple（question.asked 里就是这个写法）照旧认
+  const asked = openAsk({ body: { call_id: 'm2', questions: [{ question: '拷哪些？', multiple: true, options: [{ label: 'a' }, { label: 'b' }] }] } });
+  assert.deepEqual(submitMulti(keys(asked, 'space', 'down', 'space').d).done, { kind: 'ask', answers: [{ picked: ['a', 'b'] }] });
+});
+
 test('多选题最下面的按钮：勾了才能点；点了交这一道、跳到下一道没答的（光标停在「输入其他答案」上也一样）；只有一道的直接交', () => {
   const two = openAsk({ body: { call_id: 'm', questions: [
     { header: 'a', question: '多选', multiple: true, options: [{ label: 'x' }, { label: 'y' }] },
