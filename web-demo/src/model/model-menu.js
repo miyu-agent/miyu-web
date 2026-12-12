@@ -28,9 +28,10 @@ export function menuOf(list, current) {
   const seen = new Map();
   for (const x of all) seen.set(x.name, (seen.get(x.name) ?? new Set()).add(`${x.p.id}/${x.m.model}`));
   const models = all.map(({ p, m, name, provider }) => {
-    const usable = m.state === 'ok';
+    // 冷却只对模型池生效（主人定，issue #90）：单个模型照发，冷却中的照样能选，悬停写冷却到几点；没设密钥的才暗着
+    const usable = m.state === 'ok' || m.state === 'cooling';
     const desc = (seen.get(name)?.size ?? 0) > 1 && name !== m.model ? `${provider} · ${m.model}` : provider;
-    return { ref: m.ref, title: name, desc, current: m.ref === current, usable, why: usable ? '' : why(m), find: `${name}\n${m.model}\n${provider}`, ...(logos ? { logo: p.logo ?? null, brand: provider, pkg: p.package ?? null } : {}) };
+    return { ref: m.ref, title: name, desc, current: m.ref === current, usable, why: m.state === 'ok' ? '' : why(m), find: `${name}\n${m.model}\n${provider}`, ...(logos ? { logo: p.logo ?? null, brand: provider, pkg: p.package ?? null } : {}) };
   });
   // 三个固定池（核心 Q-1：`fixed`）排最前，照旗舰、日常、轻量；后面是人建的，照列表的先后（同设置页的模型池，`lib/fixed-pools.js`）
   const pools = poolOrder(list.pools ?? []).map((pool) => {

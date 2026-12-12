@@ -23,12 +23,12 @@ const LIST = {
   uses: { chat: 'dev/relay-pass/deepseek-v4.1-flash', vision: null },
 };
 
-test('模型那一页：一个模型一行，上面模型名、下面供应商，别的不写；现在用着的打勾；用不了的不能选、写原因', () => {
+test('模型那一页：一个模型一行，上面模型名、下面供应商，别的不写；现在用着的打勾；没设密钥的不能选、写原因；冷却中的照样能选，悬停写冷却到几点（issue #90：冷却只对模型池生效）', () => {
   const { models } = menuOf(LIST, 'dev/deepseek-v4-pro');
   assert.deepEqual(models.map((r) => [r.ref, r.title, r.desc, r.current, r.usable, r.why]), [
     ['dev/relay-pass/deepseek-v4.1-flash', 'relay-pass/deepseek-v4.1-flash', 'dev', false, true, ''],
     ['dev/deepseek-v4-pro', 'deepseek-v4-pro', 'dev', true, true, ''],
-    ['bigmodel/glm-5.3-flash', 'glm-5.3-flash', 'bigmodel', false, false, '冷却到 14:41'],
+    ['bigmodel/glm-5.3-flash', 'glm-5.3-flash', 'bigmodel', false, true, '冷却到 14:41'],
     ['anthropic/claude-sonnet-5', 'claude-sonnet-5', 'anthropic', false, false, '未设置密钥'],
   ]);
 });
