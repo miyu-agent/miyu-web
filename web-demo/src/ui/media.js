@@ -85,13 +85,15 @@ export function stickerCard(what) {
   const [width, height] = stickerSize(what.width, what.height, res.layout.sticker);
   const fallback = h('div.conversation-media-fallback', { hidden: true }, icon('circle-alert'), h('span', t('media.image_failed')),
     what.alt ? h('span.conversation-media-alt', what.alt) : null);
-  const visual = h('div.conversation-media-visual', { style: `width: min(100%, ${width}px); aspect-ratio: ${width} / ${height}` }, img, fallback);
+  // 宽写在外框 figure 上、内层占满宽（同 `.has-aspect` / `.is-vector`）：外层若留着 `fit-content`、内层写 `min(100%, Npx)` 是循环百分比，
+  // Firefox 162 算内在尺寸时当 0，整张表情包塌成 0x0；宽定在外框上，窄屏下也能按比例一起缩
+  const visual = h('div.conversation-media-visual', { style: `aspect-ratio: ${width} / ${height}` }, img, fallback);
   img.addEventListener('error', () => {
     img.remove();
     fallback.hidden = false;
     visual.style.removeProperty('aspect-ratio');
   }, { once: true });
-  return h('figure.conversation-media.is-sticker', visual);
+  return h('figure.conversation-media.is-sticker', { style: `width: min(100%, ${width}px)` }, visual);
 }
 
 /** 表情包画多大：长边缩到 `long`，比它小的照原样。 @param {number} width @param {number} height @param {number} long @returns {[number, number]} */
