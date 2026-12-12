@@ -151,14 +151,14 @@ flowchart TB
 | `ctx.effect(fn)` | 做一件事，`fn` 交回怎么撤回；别的调用都是它包的 | 调它交回的撤回（只调一次，调两次也只撤一次） |
 | `ctx.<服务>` | 用清单里 `inject` 写了的服务；没写的碰了就报错（照 Cordis 的能力检查） | — |
 | `ctx.provide(名字, 实现)` | 提供一个服务 | 拿掉；用它的包跟着等下一个 |
-| `ctx.on(事件, fn)`、`ctx.emit(事件, …)`、`ctx.publish(事件, …)` | 听、发事件：`session.opened`、`view.changed`、`turn.started`、`turn.ended`、`message.sent`、`config.changed`。`publish` 发状态事件（「现在是什么样」，`view.changed` 用它）：内核记着最后一份，后来才听的当场先拿到它（刷新时包比页面晚起来，不然运行状态行要等下一件事才出来，2026-10-01 项目主人指出）；`emit` 发的是「发生了一件事」，不补 | 不再听 |
+| `ctx.on(事件, fn)`、`ctx.emit(事件, …)`、`ctx.publish(事件, …)` | 听、发事件：`session.opened`、`view.changed`、`status.changed`、`turn.started`、`turn.ended`、`message.sent`、`config.changed`。`status.changed` 是内核发的运行状态（`kernel/run-status.js`，形状和时机见 `web.md`「运行状态行」第 1c 条），不靠哪个包，软件包照它画在回答时的那一行。`publish` 发状态事件（「现在是什么样」，`view.changed` 用它）：内核记着最后一份，后来才听的当场先拿到它（刷新时包比页面晚起来，不然运行状态行要等下一件事才出来，2026-10-01 项目主人指出）；`emit` 发的是「发生了一件事」，不补 | 不再听 |
 | `ctx.slots.declare(名字, 种类)`、`ctx.slots.register(名字, {id, order, key, render})`、`ctx.slots.mount(名字, {…})`、`ctx.slots.watch(名字, fn)`、`ctx.slots.list/single/pick` | 声明挂载位、往自己声明的里挂（`register`，没声明报错）、往别的包声明的里挂（`mount`：还没声明就等着，撤回了跟着没，再声明又挂上，不看加载的先后）、看着一个挂载位变、照表读（见「挂载位」） | 挂的拿下来；声明的连同里面挂的一起收掉；不再看 |
 | `ctx.seam(名字)` | 职能：`provide({id, available, …})`、`use()`（见「职能」） | 拿掉这个提供者 |
 | `ctx.commands.register(规格, 做法)` | 斜杠命令 | 命令列表里没了 |
 | `ctx.keys.bind(按键, 做法, {when})` | 按键 | 解开 |
 | `ctx.config`、`ctx.watchConfig(fn)` | 这个包的设置项的最终值（总是现在的）；听 live 的项当场变（见「配置」） | 不再听 |
 | `ctx.text(路径, 字段)` | 这个包的字（照界面语言，缺的退回 `zh`） | — |
-| `ctx.local(按语言写的一块)` | 照界面语言挑一块数据（`{zh: …, ja: …}`，缺的退回 `zh`；不是按语言写的原样交回），运行状态行的词库这类 | — |
+| `ctx.local(按语言写的一块)` | 照界面语言挑一块数据（`{zh: …, ja: …}`，缺的退回 `zh`；不是按语言写的原样交回），软件包清单里的名字、说明这类 | — |
 
 纤程的状态（照 Cordis）：`inject` 写的服务（带 `?`、`~` 的不算）都在了才「就绪」，跑 `apply`；缺了是「等着」，写明缺哪个；`apply` 抛错、设置项校验不过是「故障」，写明原因，别的包照常；停用是「停了」。它要的服务换了提供者（比如换了主题），整个包撤回重来一遍。状态都列在 `/pkg` 里。
 
@@ -249,7 +249,7 @@ flowchart TB
 | `mermaid` | 可选 | `slots`、`core`、`host`、`markdown`、`lightbox~` | — | — | `markdown.code`（键 `mermaid`） | `max_height` |
 | `lightbox` | 可选 | — | `lightbox` | — | — | — |
 | `todo` | 可选 | `slots`、`chat` | — | — | `composer.above`（order 10） | `rows`、`marks`、`hold_ms` |
-| `pulse` | 可选 | `slots` | — | — | `composer.above`（order 20） | `sweep_seconds`、`dim`、`lift`、`dot_mark`、`dot_count`、`tick_ms`、`words`（json） |
+| `pulse` | 可选 | `slots`、`chat~` | — | — | `composer.above`（order 20）；只听 `status.changed`，词由核心给 | `sweep_seconds`、`dim`、`lift`、`dot_mark`、`dot_count`、`tick_ms` |
 | `attachments` | 可选 | `slots`、`core`、`host`、`composer` | — | — | `composer.plus`（2026-12-07 起；原来 `composer.bar` 挂回形针）、`composer.head`、`composer.payload`；拖文件进来的那一层盖在整页上（挂在 `body` 上，和灯箱一样） | `max_files`、`max_mib`、`count_lines_max` |
 | `jobs` | 可选 | `slots`、`core`、`sessions`、`chat`、`composer` | — | — | `composer.footer`、`composer.float` | `tick_ms` |
 | `asking` | 可选 | `slots`、`chat`、`composer`、`core` | — | — | `composer.takeover`；了结以后留下的经 `chat.item`（键 `asking`）画在她那一轮里 | `max_vh`、`preview_min_width`、`esc_window_ms` |
@@ -280,6 +280,7 @@ flowchart TB
 | `web-demo/src/kernel/boot.js` | 起内核：编进内核的服务、读发行版、加载、状态页 |
 | `web-demo/src/kernel/themes.js` | 外观包（核心 TH-1）：从 `package.list` 挑带网页外观的、清单的编号和种类、订 `packages` 跟着装卸（「外观包」） |
 | `web-demo/src/kernel/prefs.js` | 个人那一层跟着人走：订核心的 `prefs`、照整份换，改了只送改了的键，推来的照它换，掉了队、重连重订；第一次连上搬原来的；旧核心照只记在这台浏览器里；超过上限的退回 |
+| `web-demo/src/kernel/run-status.js` | 运行状态的公开事件 `status.changed`：听 `view.changed`、问核心 `status.words`、跟着核心推的 `status.words.changed` 换词，变了才发（算的那一份在 `src/model/run-status.js`；`web.md`「运行状态行」第 1c 条） |
 | `web-demo/src/kernel/storage.js` | 这台设备上存的：键带账号，旧的不分账号的键第一次读时搬过来，读写兜着 |
 | `web-demo/src/kernel/services.js` | 编进内核的服务的名字（实现现在还在 `src/core/`，搬进内核的时候挪过来） |
 | `web-demo/src/host/` | 宿主：`browser.js` 经桥的那一份（连核心的线和口令、地址、上传、选文件、拖放、缩略图、外链、剪贴板）；`served.js` 经网页软件的那一份（`/ws`、`/media` 的票据、`/page`、`/theme`），桌面窗口也用它；`notify.js` 系统通知（浏览器的 `Notification`）；`files.js` 两份共用的文件处理（选文件、拖放、读附件、存法） |
@@ -295,6 +296,7 @@ flowchart TB
 | `tests/kernel/prefs.test.js` | 订上拿整份照它换（一样的不重新对账）；本地改当场换、只送改了的键、一件件送；推来的整份照它换；掉了队重订；第一次连上核心空的推一次原来的、不空的以核心为准、推着断了接着推；旧核心、不是界面包照只记在这台浏览器里；超过上限的说一句、退回；断着时改的重订以后再送 |
 | `tests/kernel/config.test.js` | 三层合出最终值和来源；个人那一层写错的那一项退回下一层；改回出厂；`live` 和 `reload` |
 | `tests/kernel/slots.test.js` | 三种挂载位的排法；独占的盖住、拿掉露出原来的；兜底；没声明的挂进去报错；声明的包撤回，里面挂的一起收掉 |
+| `tests/kernel/run-status.test.js` | `status.changed` 的形状；一登记就拿到现在的（`null` 或对象）；哪一格变了、核心推了新的词才再发，没变的不发；晚到的回应不盖掉推来的词；旧核心词是 `null`；停用了 `pulse` 照样有，没有软件包自己发它 |
 | `tests/kernel/seams.test.js` | 配置写了的赢；只有一个能用的用它；不止一个没写的报错 |
 | `tests/kernel/loader.test.js` | 按 `id` 对账：新增、拿掉、停用、改配置 |
 | `tests/kernel/themes.test.js` | 外观包（2026-11-02）：只挑带网页外观的、编号放不进地址的和撞了编号的不要；清单的编号照核心的、种类一律可选；起来时订 `packages`、订不上照 `package.list`；换不到票据的照样列着、加载时故障；推来装了的当场加载、卸了的撤下；升级了、加载过又装回来的只说一句刷新；掉了队重订；一件件来 |

@@ -70,20 +70,3 @@ layers = ["system"]
 hidden = true
 name = { en = "Most media tickets", zh = "最多几张媒体票据", ja = "メディアチケットの上限" }
 description = { en = "At most this many /media tickets; the one unused longest goes first.", zh = "/media 票据的数量上限，满了以后丢弃最久没有使用的一张。", ja = "/media のチケットの上限。いっぱいになると一番長く使われていないものから捨てます。" }
-
-# 运行状态行自定义词（网页蓝图 `docs/blueprint/web.md`「运行状态行」第 1b 条，2026-12-10 主人定：高级配置项，设置页留在
-# 「软件包」页「网页界面」那一页）：接在出厂词后面一起轮换，不分语言、不分档；改了当场照新的挑（软件包 `pulse` 跟着 `config.changed` 重读）。
-[settings.status_words]
-type = "list"
-element = "text"
-max = 40
-applies = "now"
-name = { en = "Custom words", zh = "自定义词", ja = "カスタムの言葉" }
-description = { en = "Words the line above the input box cycles through while replying, after the built-in ones. Up to 40 characters each.", zh = "回答时输入框上面那一行轮换的词，接在内置的词后面。每个最多 40 字。", ja = "回答中に入力欄の上の行で順に表示する言葉。内蔵の言葉の後に加わる。1つ40文字まで。" }
-
-[settings.status_words_only]
-type = "bool"
-default = false
-applies = "now"
-name = { en = "Only custom words", zh = "只用自定义词", ja = "カスタムの言葉だけ使う" }
-description = { en = "Use only the custom words. With none written, the built-in ones are used.", zh = "打开后只用自定义词；没有写自定义词时仍用内置的词。", ja = "カスタムの言葉だけを使う。何も書いていなければ内蔵の言葉を使う。" }

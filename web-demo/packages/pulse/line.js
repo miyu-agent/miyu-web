@@ -1,7 +1,7 @@
 // @ts-check
 //! 运行状态行（蓝图 `web.md`「运行状态行」，照 `tui.md`「运行状态行和排队的消息」第 1–4 条）：输入框左上角浮着的一行，
 //! 从 `turn.started` 到 `turn.ended` 一直在；出来、收起照「动效」：高度从 0 长出来、收回去（`unfold`），收的时候字留着。
-//! 挑哪个词、点几个是 `model/pulse.js` 算的，这里只画。
+//! 挑哪个词、点几个是 `model.js` 算的，这里只画；画的是内核公开事件 `status.changed` 那一份（`lineState` 换过）。
 //!
 //! 一行：词、贴着的点和用时一起被流光扫（CSS 的渐变加 `background-clip: text`，一趟 `layout.json` 的 `shimmer.sweep_seconds`；
 //! 换了词换一个节点，亮光从头扫）；点 `.`、`..`、`...` 跟着流光轮，没写满的格子占着地方不画，用时不跟着点跳；用时紧跟在点后面，
@@ -11,19 +11,18 @@
 import { h } from '../../src/lib/dom.js';
 import { unfold } from '../../src/lib/motion.js';
 import { clock } from '../../src/lib/format.js';
-import { Pulse, dotCount, retryLine, ranMs } from './model.js';
+import { Pulse, dotCount, retryLine } from './model.js';
 
 /**
- * @typedef {{id: string, start: number, beat: unknown, retry: {attempt: number, limit: number, message: string, failover?: boolean, due?: number}|null, queued: {seq: number, text: string, own?: boolean}[], waiting?: string|null, shell?: string|null, waited?: number, waitingSince?: number|null}} PulseState
- *   在跑的那一轮（会话加回合、开始的时刻）、这一轮出过的事的记号（`entriesBeat`）、在等的重试、排着的话（蓝图「排队的消息」）；`waiting` 是
- *   在等你确认、回答时写的那几个字（「等你回答」：静止的，不扫流光、不轮点、不写用时）；`waited`、`waitingSince`
- *   是核心会话状态的 `waited_ms`、`waiting_since`（等人的那几段不算用时，`ranMs`）；`shell` 是你用 `!` 跑的命令还在跑时写的那几个字
- *   （「运行命令…」：模型还没开始想，不挑词、不轮点，照样扫流光、写用时）
+ * @typedef {{id: string, start: number, beat: unknown, retry: {attempt: number, limit: number, message: string, failover?: boolean, due?: number}|null, queued: {seq: number, text: string, own?: boolean}[], waiting?: string|null, words: import('./model.js').Words|null, elapsed: (now?: number) => number}} PulseState
+ *   在跑的那一轮（会话加回合、开始的时刻）、这一轮出过的事的记号（换词的时机）、在等的重试、排着的话（蓝图「排队的消息」）；`waiting` 是
+ *   在等你确认、回答时写的那几个字（「等你回答」：静止的，不扫流光、不轮点、不写用时）；`words` 是核心给的词（拿不到是 `null`：
+ *   词那一格空着）；`elapsed` 交扣掉等人的那几段以后跑了多久（毫秒）
  */
 
 export class PulseLine {
   /**
-   * @param {{sweep_seconds: number, dim: number, lift: number, dot_mark: string, dot_count: number, tick_ms: number, words: any}} config 这个包的设置项
+   * @param {{sweep_seconds: number, dim: number, lift: number, dot_mark: string, dot_count: number, tick_ms: number}} config 这个包的设置项
    * @param {(path: string, fields?: any) => string} t 这个包的字
    * @param {((seq: number) => any)|null} [withdraw] 排着的那一行点了：撤回它（核心 `session.withdraw`）；没有的那几行不能点
    */
@@ -73,7 +72,7 @@ export class PulseLine {
     if (!s) return;
     const now = Date.now();
     // 扣掉等你的那几段以后跑了多久：用时、换词都照它（2026-11-12 项目主人：抽屉出来时计时要停）
-    const ran = ranMs(s.start, now, s.waited, s.waitingSince);
+    const ran = s.elapsed(now);
     // 在等你确认、回答：一行静止的字（蓝图「运行状态行」），了结了照常走、流光从头扫
     if (s.waiting != null) {
       if (this.drawn !== -1) {
@@ -87,7 +86,7 @@ export class PulseLine {
       return;
     }
     if (this.drawn === -1) this.drawn = null;
-    const word = this.pulse.word({ id: s.id, start: now - ran }, s.beat, now, this.config.words);
+    const word = this.pulse.word({ id: s.id, start: now - ran }, s.beat, now, s.words);
     const { dot_mark: mark, dot_count: count, sweep_seconds: sweep } = this.config;
     if (this.pulse.shown !== this.drawn) {
       this.drawn = this.pulse.shown;

@@ -16,6 +16,9 @@
 //! 界面语言先照发行版、浏览器定一种（还不知道账号：连不上桥的那句照它写），握手知道账号以后再照个人那一层定一次，变了重装字。职能选出来的提供者也当服务发出去（名字就是
 //! 职能的名字），用它的包跟着重来。
 //!
+//! 运行状态（`run-status.js`）：内核照对话区的 `view.changed` 和核心的 `status.words` 发公开事件 `status.changed`，
+//! 不在哪个软件包里产生（蓝图 `web.md`「运行状态行」第 1c 条）；词跟着配置的订阅：订上、重订以后再问一次。
+//!
 //! 宿主现在只有浏览器一份（`src/host/browser.js`）；桌面端（Tauri）加一份，在这里照所在的平台选。
 
 import { Registry, Fiber, useLanguage } from './context.js';
@@ -42,6 +45,7 @@ import { Prefs } from './prefs.js';
 import { useIcons } from '../lib/dom.js';
 import { usePackageLogos } from '../lib/logo.js';
 import { KERNEL_SERVICES } from './services.js';
+import { followRunStatus } from './run-status.js';
 
 /** 页面开在这台机器上的地址（改访问密码不要当前密码）：同核心认本机的一样，127.x 整段、localhost、::1 */
 const onLoopback = (/** @type {string} */ host) => host === 'localhost' || host === '[::1]' || host === '::1' || /^127\.\d+\.\d+\.\d+$/.test(host);
@@ -102,6 +106,8 @@ export async function boot(root) {
   const storage = ownerStorage(host.store, LEGACY, [.../** @type {any} */ (host).formerAccount ? [/** @type {any} */ (host).formerAccount] : [], 'admin']);
   /** @type {any} */ (host).formerMoved?.();
   const registry = new Registry();
+  // 运行状态（公开事件 `status.changed`）：先发一个 `null`，软件包一登记就拿到现在的
+  const runStatus = followRunStatus(registry, conn);
   /** 输入框上面说一句（还没有输入框的写进控制台） @param {string} text */
   const say = (text) => {
     const composer = registry.get('composer');
@@ -197,7 +203,11 @@ export async function boot(root) {
   const followConfig = () => {
     if (!viaCore) return;
     conn.request('subscribe', { stream: 'config' })
-      .then(readCore)
+      // 运行状态行的词也在这条流上推（`status.words.changed`）：订上、掉了队重订以后重新问一次
+      .then(() => {
+        void runStatus.refresh();
+        return readCore();
+      })
       .then((value) => { if (value && value !== setting) applyLanguage(value); })
       .catch((err) => console.error(`订阅不上配置：${err.message}`));
   };

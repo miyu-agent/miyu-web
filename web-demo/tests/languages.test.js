@@ -113,13 +113,6 @@ test('软件包：名字每种语言都有；字每种语言一份，格和占�
   }
 });
 
-test('运行状态行的词：每一档每种语言各一组', () => {
-  const tiers = json('packages/pulse/manifest.json').settings.words.default.tiers;
-  for (const tier of tiers) {
-    for (const code of CODES) assert.ok(Array.isArray(tier.words[code]) && tier.words[code].length, `第 ${tier.after} 秒那一档没有 ${code}`);
-  }
-});
-
 test('时间线收起那一行：跟着浏览器（auto）的挑核心给的英文那一份，手动定了语言的挑那种语言的（2026-10-01 项目主人定）', async () => {
   assert.equal(TABLE.auto_summary, 'en');
   assert.equal(pick('auto', ['ja-JP'], TABLE).summary, 'en');

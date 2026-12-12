@@ -7,7 +7,8 @@
 //! （`session.policy_changed`）。还没开的新会话先记着，开了会话、说第一句话之前发给核心（蓝图「框下面那一行」）。
 //!
 //! 输入框上面的一叠（蓝图 `web.md`「命令列表」「待办」「运行状态行」）：命令列表归输入框，执行交给 `ui/commands.js`；
-//! 待办、运行状态行是软件包（`todo`、`pulse`），挂进 `composer.above`，照事件 `session.opened`、`view.changed` 画。
+//! 待办、运行状态行是软件包（`todo`、`pulse`），挂进 `composer.above`：待办照事件 `session.opened`、`view.changed` 画，运行状态行照内核
+//! 由 `view.changed` 算出的 `status.changed` 画（`kernel/run-status.js`）。
 //! 框里的附件是软件包（`attachments`），挂进 `composer.plus`（`+` 菜单里的「添加文件」）、`composer.head`、`composer.payload`（蓝图「附件」）。
 
 import { echoFor, withEcho } from '../model/echo.js';
