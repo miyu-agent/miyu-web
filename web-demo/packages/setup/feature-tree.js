@@ -53,16 +53,25 @@ export function fallbackSections(features, name) {
  * @param {Section[]} sections @param {Change[]} changes @returns {Section[]}
  */
 export function withChanges(sections, changes) {
-  const set = new Map(changes.map((c) => [c.key, c.value]));
+  const set = new Map(changes.map((c) => [c.key, c]));
+  /** 工具删掉那一项就是开着（预设只能单独关工具，[`toolChange`]） @param {Change|undefined} c */
+  const toolOn = (c) => (c?.unset ? true : !!c?.value);
   return sections.map((sec) => {
     const items = sec.items.map((f) => ({
       ...f,
-      on: set.has(`features.${f.id}`) ? !!set.get(`features.${f.id}`) : f.on,
-      tools: f.tools?.map((tool) => ({ ...tool, on: set.has(`tools.${tool.id}`) ? !!set.get(`tools.${tool.id}`) : tool.on })),
+      on: set.has(`features.${f.id}`) ? !!set.get(`features.${f.id}`)?.value : f.on,
+      tools: f.tools?.map((tool) => ({ ...tool, on: set.has(`tools.${tool.id}`) ? toolOn(set.get(`tools.${tool.id}`)) : tool.on })),
     }));
     return { ...sec, items, on: items.filter((f) => f.on).length, total: items.length };
   });
 }
+
+/**
+ * 拨一个工具的开关写什么：预设只能单独关掉某个工具（核心 `preset-problems/not_false`：`tools.<编号>` 只收 `false`），关了写
+ * `false`，再打开是删掉那一项（回到跟着功能开），不写 `true`（2026-12-11 主人：关了 qq_avatar 再打开报「只能是 false」）。
+ * @param {string} id @param {boolean} on @returns {Change}
+ */
+export const toolChange = (id, on) => (on ? { key: `tools.${id}`, unset: true } : { key: `tools.${id}`, value: false });
 
 /**
  * 画功能树。能改的（给了 `toggle`、`set`）开关照 `set` 写（成了交 `true`）；只看的（没给）开着的前面 ✓、关着的 — 暗着。`unlisted` 是 `on`
@@ -106,7 +115,7 @@ function feature(o, f, kind) {
   const row = h('div.setup-feature.is-kid', name, ...(EMPTY_KINDS.includes(kind) ? marks(o, f) : []), toggle);
   if (!tools.length) return row;
   return h('div', row, h(`div.setup-tools${f.on ? '' : '.is-off'}`, tools.map((tool) => {
-    const one = o.toggle?.(!!tool.on, (on) => set([{ key: `tools.${tool.id}`, value: on }])) ?? null;
+    const one = o.toggle?.(!!tool.on, (on) => set([toolChange(tool.id, on)])) ?? null;
     if (!f.on) one?.setAttribute('disabled', '');
     return h('div.setup-tool', h('span', tool.name ?? tool.id), one);
   })));
