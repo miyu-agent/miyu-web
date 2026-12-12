@@ -248,3 +248,17 @@ test('理由框的 ↑↓（2026-11-27 主人定）：光标前面的字和空�
   // 只写一行：↑↓ 照旧移走
   assert.deepEqual(rowEdge(30, 30, 30), { top: true, bottom: true });
 });
+
+test('从会话状态补开的多选题照多选（issue #90）：那一步的参数是模型写的 `multiSelect`，事件里才记成 `multiple`', () => {
+  const questions = [{ question: '要哪几样？', options: [{ label: '甲' }, { label: '乙' }], multiSelect: true }, { question: '选一个', options: [{ label: '丙' }] }];
+  const entries = [{ id: 'b80.0', kind: 'tool', name: 'ask_user', call: 'c5', state: 'running', args: JSON.stringify({ questions }) }];
+  const [d] = pendingFromStatus({ state: 'running', waiting: [{ what: 'ask', entry: 'b80.0', call: 'c5' }] }, entries);
+  assert.equal(d.questions[0].multiple, true, '多选');
+  assert.ok(!d.questions[1].multiple, '没写的是单选');
+  assert.ok(!('multiSelect' in d.questions[0]), '只留事件那一种写法');
+  // 空格勾得上，勾了能交
+  const ticked = press(d, 'space').d;
+  assert.ok(multiReady(ticked), '勾了一项就能交');
+  // 实时那条路（`question.asked` 的 `body`）本来就是 `multiple`，照旧
+  assert.equal(openAsk({ body: { call_id: 'c6', questions: [{ question: 'q', options: [{ label: 'a' }], multiple: true }] } }).questions[0].multiple, true);
+});

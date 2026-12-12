@@ -269,9 +269,20 @@ export function pendingFromStatus(status, entries) {
     } catch {
       // 参数读不懂的跳过
     }
-    if (Array.isArray(questions) && questions.length) out.push(openAsk({ body: { call_id: w.call, questions } }));
+    if (Array.isArray(questions) && questions.length) out.push(openAsk({ body: { call_id: w.call, questions: questions.map(asAsked) } }));
   }
   return out;
+}
+
+/**
+ * 那一步的参数是模型写的（`ask_user` 的 `multiSelect`），换成 `question.asked` 事件里的写法（`multiple`，核心 `tools/ask_user.md`）：
+ * 从会话状态补开的多选题原来被当成单选，空格勾不上、交不了（issue #90）。
+ * @param {any} q
+ */
+function asAsked(q) {
+  if (!q || typeof q !== 'object') return q;
+  const { multiSelect, ...rest } = q;
+  return multiSelect === true && rest.multiple === undefined ? { ...rest, multiple: true } : rest;
 }
 
 /**
