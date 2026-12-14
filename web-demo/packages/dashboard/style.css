@@ -14,22 +14,25 @@
 
 /* 一行占满这一栏的高、不被内容撑开：卡片多了在卡里滚（2026-10-24 项目主人：展开了滚不动——原来那一行照内容高，卡片撑出窗口被裁掉） */
 .dash { --dash-edge: color-mix(in srgb, var(--line) 60%, transparent); display: grid; grid-template-rows: minmax(0, 1fr); min-height: 0; height: 100%; color: var(--text); font-family: var(--font-ui); }
-.dash-list { display: flex; flex-direction: column; min-height: 0; padding: calc(10px * var(--space)) calc(6px * var(--space)) 0; overflow: hidden; }
+.dash-list {
+  display: flex; flex-direction: column; min-height: 0; padding: calc(10px * var(--space)) calc(6px * var(--space)) 0;
+  overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: transparent transparent;
+}
+.dash-list:hover { scrollbar-color: var(--scrollbar-color, var(--line-strong) transparent); }
 .side-column.is-overlay .dash-list { padding: calc(10px * var(--space)) calc(6px * var(--space)) 0; }
 /* 什么都还没有：同卡片的样子，一句暗字 */
 .dash-empty { margin: 0 4px; padding: calc(14px * var(--space)); border: 1px solid var(--dash-edge); border-radius: var(--r-12); background: var(--surface-1); box-shadow: var(--card-shadow); color: var(--text-faint); font-size: calc(12.5px * var(--text-scale)); }
 .dash-empty[hidden] { display: none; }
-/* 一张卡放在展开那一层里：空的收成 0 高（同时间线点开一步的缓动）；放不下时待办、文件修改、展示文件先缩（缩得快），后台任务缩得慢，
-   缩了的在卡里滚。不写 `min(…, max-content)`：`min()` 里不认 `max-content`，整条作废回到 `auto`，卡片就缩不了、滚不动 */
-.dash-slot { flex: 0 4 auto; min-height: 0; display: grid; }
-/* 缩到哪为止（第 4 条「窗口很矮」）：后台任务留 5 行，别的留 3 行（`view.js` 照行数写 `--dash-floor`）；本来就不到这么多行的不缩 */
-.dash-slot.is-on { min-height: var(--dash-floor, 0px); }
+/* 一张卡放在展开那一层里：空的收成 0 高（同时间线点开一步的缓动）；放不下时照 `--dash-shrink` 缩（扩展卡先、待办/文件修改/展示文件次、后台任务最后），
+   缩了的在卡里滚；没报行数的插件卡（未写 `--dash-shrink`）默认不缩。不写 `min(…, max-content)`：`min()` 里不认 `max-content`，整条作废回到 `auto`，卡片就缩不了、滚不动 */
+.dash-slot { flex: 0 0 auto; min-height: 0; display: grid; }
+/* 缩到哪为止（第 4 条「窗口很矮」）：后台任务留 5 行，别的留 3 行，扩展卡留 2 行（`cards.js` 照行数写 `--dash-shrink`、`--dash-floor`）；本来就不到这么多行的不缩 */
+.dash-slot.is-on { flex-shrink: var(--dash-shrink, 0); min-height: var(--dash-floor, 0px); }
 .dash-slot.is-on.is-short { flex-shrink: 0; min-height: 0; }
 /* 卡片之间的空写在卡片自己身上（收着的连空一起收掉）；里面那一层左右留 4px，卡片的影不被裁掉。底下多留 28px 给卡片的影（主题的影往下
    伸 20～26px，卡片自己底下只空 10px，原来影在那里被一刀切齐，2026-12-11 主人：卡片的影和下面空白衔接得不好），再用同样多的负外边距
    还回去：占的地方照旧，收着时也是 0 */
 .dash-slot > .unfold-inner { min-height: 0; display: grid; padding: 0 4px 28px; margin-bottom: -28px; }
-.dash-slot:has(.dash-tasks) { flex: 0 1 auto; }
 /* 每张卡最大多高：头一行 36 加「最多露几行」（`--card-rows`，设置 `card_rows`，外壳写上）行、一行 30，加底下的空和边；超出的在卡里滚、头一行钉住
    （2026-10-24 项目主人：43 个后台任务一列铺到底） */
 .dash-card {

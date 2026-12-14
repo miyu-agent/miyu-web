@@ -135,7 +135,6 @@ export class Cards {
     const slot = h('div.unfold.dash-slot', { dataset: { card: id } }, h('div.unfold-inner', el));
     const keep = entry.keep ?? 3;
     const shrink = entry.shrink ?? 4;
-    slot.style.flexShrink = String(shrink);
     /** @type {{slot: HTMLElement, card: Card, on: boolean, rows: number, title: string, dispose?: () => void}} */
     const d = { slot, on: false, rows, title: '', card: /** @type {any} */ (null) };
     d.card = {
@@ -160,10 +159,12 @@ export class Cards {
         this.changed();
         if (on) this.notice('shown', id);
       },
-      // 窗口矮、放不下时缩到哪为止（留 `keep` 行，不超过最多露的）；本来就不到这么多行的、不缩的不缩
+      // 窗口矮、放不下时缩到哪为止（留 `keep` 行，不超过最多露的）；本来就不到这么多行的、不缩的不缩。
+      // 缩的比例经 `--dash-shrink` 交给样式表（不写行内 `flexShrink`）：没调 `size()` 的插件卡默认不缩，`.is-short` / `.is-folded` 的 `flex-shrink: 0` 也不被行内样式盖住
       size: (n) => {
         const floor = Math.min(keep, d.rows);
         slot.classList.toggle('is-short', shrink === 0 || n <= floor);
+        slot.style.setProperty('--dash-shrink', String(shrink));
         slot.style.setProperty('--dash-floor', `${CHROME_PX + floor * ROW_PX}px`);
       },
       maxRows: () => d.rows,
