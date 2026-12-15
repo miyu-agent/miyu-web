@@ -285,7 +285,7 @@
         "by_global": "跟随全局",
         "follow_global": "跟随全局默认"
       },
-      "options": {"title": "选项", "close": "关闭", "back": "返回", "persona": "人格", "preset": "预设", "workspace": "工作区", "path": "路径", "path_hint": "绝对路径，如 ~/code", "use": "使用", "browse": "浏览文件夹"},
+      "options": {"title": "选项", "close": "关闭", "back": "返回", "persona": "人格", "preset": "预设", "workspace": "工作区", "path": "路径", "path_hint": "绝对路径，如 ~/code", "use": "使用", "browse": "浏览文件夹", "save_default": "设为默认"},
       "folders": {
         "open": "选择文件夹…",
         "open_short": "选择文件夹",
@@ -515,7 +515,7 @@
         "by_global": "Follows global",
         "follow_global": "Follow global default"
       },
-      "options": {"title": "Options", "close": "Close", "back": "Back", "persona": "Persona", "preset": "Preset", "workspace": "Workspace", "path": "Path", "path_hint": "Absolute path, e.g. ~/code", "use": "Use", "browse": "Browse folders"},
+      "options": {"title": "Options", "close": "Close", "back": "Back", "persona": "Persona", "preset": "Preset", "workspace": "Workspace", "path": "Path", "path_hint": "Absolute path, e.g. ~/code", "use": "Use", "browse": "Browse folders", "save_default": "Set as default"},
       "folders": {
         "open": "Select folder…",
         "open_short": "Select folder",
@@ -745,7 +745,7 @@
         "by_global": "全体設定に従う",
         "follow_global": "全体の既定に従う"
       },
-      "options": {"title": "オプション", "close": "閉じる", "back": "戻る", "persona": "人格", "preset": "プリセット", "workspace": "ワークスペース", "path": "パス", "path_hint": "絶対パス（例：~/code）", "use": "使用", "browse": "フォルダを参照"},
+      "options": {"title": "オプション", "close": "閉じる", "back": "戻る", "persona": "人格", "preset": "プリセット", "workspace": "ワークスペース", "path": "パス", "path_hint": "絶対パス（例：~/code）", "use": "使用", "browse": "フォルダを参照", "save_default": "デフォルトに設定"},
       "folders": {
         "open": "フォルダを選ぶ…",
         "open_short": "フォルダを選ぶ",

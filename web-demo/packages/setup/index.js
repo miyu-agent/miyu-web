@@ -10,7 +10,7 @@
 import { h, icon, replace, hasIcon } from '../../src/lib/dom.js';
 import { short } from '../../src/lib/format.js';
 import { Menu } from './menu.js';
-import { personaName, presetName, presetTokens, defaultUsable, presetInUse, personaInUse, dirName, readPath, remember, tilde, lastChoice } from './model.js';
+import { personaName, presetName, presetTokens, defaultUsable, presetInUse, personaInUse, dirName, readPath, remember, tilde, lastChoice, unsavedDefaults } from './model.js';
 import { Catalog } from './catalog.js';
 import { backdropsOf } from './backdrops.js';
 import { ListPage, problemText } from './page.js';
@@ -525,6 +525,30 @@ export function apply(ctx) {
     });
   };
 
+  /**
+   * 「选项」里人格、预设那一行的软盘图标（`options.js` 的 `optionsView`）：跟默认的不一样才给（`model.js` 的 `unsavedDefaults`）。
+   * 点了一条 `config.set` 写成默认（「无人格」写成删掉这一项，同设置页「默认人格」），重读列表、重画这一屏；拒了写进提示。
+   * @param {(o?: {still?: boolean}) => void} redraw
+   */
+  const saveDefaults = (redraw) => {
+    const diff = unsavedDefaults(inUse(), catalog.personaDefault, catalog.presetDefault, catalog.personas ?? []);
+    /** @param {string} key @param {string|null|undefined} value */
+    const save = (key, value) => async () => {
+      try {
+        await ctx.core.request('config.set', { layer: 'system', changes: [value == null ? { key, unset: true } : { key, value }] });
+      } catch (err) {
+        return ctx.composer.say(/** @type {any} */ (err)?.message ?? String(err));
+      }
+      await catalog.load().catch(() => {});
+      // 原地重画、不淡入：软盘不画了，别的不动
+      if (menu.open) redraw({ still: true });
+    };
+    return {
+      savePersona: 'persona' in diff ? save('persona.default', diff.persona) : null,
+      savePreset: 'preset' in diff ? save('preset.default', diff.preset) : null,
+    };
+  };
+
   /** 人格写给人看的名字（无人格的写「无人格」） @param {string|null} id */
   const personaLabel = (id) => (id ? nameOf(id) : t('no_persona'));
   /**
@@ -533,7 +557,7 @@ export function apply(ctx) {
    */
   const openOptionsMenu = () => {
     const keep = (/** @type {any[]} */ rows) => rows.map((r) => ({ ...r, keep: true }));
-    const main = () => menu.show(optsBtn, optionsView({
+    const main = (/** @type {{still?: boolean}} */ o = {}) => menu.show(optsBtn, optionsView({
       t,
       personas: !!catalog.personas,
       presets: !!catalog.presets,
@@ -545,12 +569,13 @@ export function apply(ctx) {
       },
       openPersona: personas,
       openPreset: presets,
+      ...saveDefaults(main),
       openWorkspace: () => {
         if (!touchFirst()) return openWorkspaces(optsBtn, false, main);
         menu.close();
         openWorkspaceCard(workspaceDeps());
       },
-    }));
+    }), { still: !!o?.still });
     const personas = () => menu.show(optsBtn, {
       title: t('options.persona'), back: main,
       rows: keep(personaRows(inUse().persona ?? null, (p) => { chat.setDraft({ persona: p ?? false }); main(); }, personas, () => menu.close())),

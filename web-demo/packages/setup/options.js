@@ -14,17 +14,23 @@ import { plainPath } from './model.js';
 
 /**
  * 「选项」小菜单的第一屏：三行「名字　暗字的值 ›」，读不到列表的那一样（旧核心）不列。点一行翻进那一页（`keep`：菜单不收）。
+ * 人格、预设选的和默认的不一样时，值前面多一个软盘图标（值照旧和别的行右对齐）（`savePersona`、`savePreset`，没给的不画）：点了把它设成默认（2026-12-15 主人：
+ * 「可以加一个小的软盘图标代表保存为默认」，原来这里改的只管这一个新会话，默认只能去设置页改）。
  * @param {{t: (key: string) => string, personas: boolean, presets: boolean, persona: () => string, preset: () => string, workspace: () => string,
- *   openPersona: () => void, openPreset: () => void, openWorkspace: () => void}} d
+ *   openPersona: () => void, openPreset: () => void, openWorkspace: () => void, savePersona?: (() => void)|null, savePreset?: (() => void)|null}} d
  * @returns {import('./menu.js').View}
  */
 export function optionsView(d) {
-  const line = (/** @type {string} */ key, /** @type {string} */ value, /** @type {() => void} */ open) => ({ title: d.t(`options.${key}`), side: value, more: true, keep: true, pick: open });
+  /** @param {string} key @param {string} value @param {() => void} open @param {(() => void)|null} [save] */
+  const line = (key, value, open, save) => ({
+    title: d.t(`options.${key}`), side: value, more: true, keep: true, pick: open,
+    ...(save ? { action: { icon: 'save', title: d.t('options.save_default'), run: save, lead: true } } : {}),
+  });
   return {
     title: '',
     rows: [
-      ...(d.personas ? [line('persona', d.persona(), d.openPersona)] : []),
-      ...(d.presets ? [line('preset', d.preset(), d.openPreset)] : []),
+      ...(d.personas ? [line('persona', d.persona(), d.openPersona, d.savePersona)] : []),
+      ...(d.presets ? [line('preset', d.preset(), d.openPreset, d.savePreset)] : []),
       line('workspace', d.workspace(), d.openWorkspace),
     ],
   };

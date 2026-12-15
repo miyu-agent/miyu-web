@@ -261,6 +261,31 @@ test('「选项」点开是贴着按钮的小菜单（2026-11-20 主人验收：
   assert.deepEqual(/** @type {any[]} */ (optionsView({ ...d, presets: false }).rows).map((r) => r.title), ['<options.persona>', '<options.workspace>']);
 });
 
+test('「选项」里选的和默认的不一样时，人格、预设那一行多一个软盘图标，点了设成默认（2026-12-15 主人）；一样的不画', async () => {
+  const { optionsView } = await import('../../packages/setup/options.js');
+  const { unsavedDefaults } = await import('../../packages/setup/model.js');
+  /** @type {string[]} */
+  const saved = [];
+  const d = {
+    t: (/** @type {string} */ k) => `<${k}>`, personas: true, presets: true, persona: () => 'Miyu', preset: () => '开发', workspace: () => '默认工作区',
+    openPersona: () => {}, openPreset: () => {}, openWorkspace: () => {},
+  };
+  const rows = /** @type {any[]} */ (optionsView({ ...d, savePersona: () => saved.push('persona'), savePreset: null }).rows);
+  assert.deepEqual(rows.map((r) => r.action?.icon ?? null), ['save', null, null], '只有给了的那一行有');
+  assert.equal(rows[0].action.title, '<options.save_default>');
+  assert.equal(rows[0].action.lead, true, '放在值前面，值和别的行右对齐');
+  rows[0].action.run();
+  assert.deepEqual(saved, ['persona']);
+  assert.ok(/** @type {any[]} */ (optionsView(d).rows).every((r) => !r.action), '都没给的一行都不画');
+
+  const personas = /** @type {any[]} */ ([{ persona: 'miyu' }, { persona: 'dev' }]);
+  assert.deepEqual(unsavedDefaults({ persona: 'miyu', preset: 'full' }, 'miyu', null, personas), {}, '没写预设的默认是 full');
+  assert.deepEqual(unsavedDefaults({ persona: 'dev', preset: 'chat' }, 'miyu', 'full', personas), { persona: 'dev', preset: 'chat' });
+  assert.deepEqual(unsavedDefaults({ persona: null, preset: 'full' }, 'miyu', null, personas), { persona: null }, '无人格写 null（删掉这一项）');
+  assert.deepEqual(unsavedDefaults({ persona: null, preset: 'full' }, 'gone', null, personas), {}, '默认指着没有的人格当没设');
+  assert.deepEqual(unsavedDefaults({ persona: 'miyu', preset: false }, 'miyu', null, personas), {}, '旧核心的无工具写不进配置');
+});
+
 test('系统的选目录对话框（W-1209，菜单和「选项」卡片共用）：交回选的、取消、已经开着一个；开不了的是 null', async () => {
   const { askDir } = await import('../../packages/setup/folders.js');
   const ctx = (/** @type {any} */ pickDir) => ({ text: (/** @type {string} */ k) => k, host: pickDir ? { files: { pickDir } } : undefined });

@@ -9,9 +9,9 @@ import { keepInView } from '../../src/lib/touch.js';
 
 /**
  * @typedef {{title: string, desc?: string, side?: string, icon?: string, glyph?: string, current?: boolean, off?: boolean, tip?: string, label?: string, more?: boolean, still?: boolean,
- *   danger?: boolean, keep?: boolean, wrap?: boolean, mono?: boolean, mouse?: boolean, action?: {icon: string, title: string, run: () => void, key?: string}, pick: (el: HTMLElement) => void}} Row
+ *   danger?: boolean, keep?: boolean, wrap?: boolean, mono?: boolean, mouse?: boolean, action?: {icon: string, title: string, run: () => void, key?: string, lead?: boolean}, pick: (el: HTMLElement) => void}} Row
  *   `label` 是左边暗字的名字（名字、值一行的样子，左上角的「会话信息」），`more` 末尾一个 ›，`still` 只是看的、点不了、不亮，`keep` 点了不收菜单，
- *   `wrap` 值太长换行写全（不截断），`mono` 值用等宽暗字（会话编号），`mouse` 只用鼠标点（不进键盘的上下、打开时不停在它上面，悬停照样亮），`action` 行末一个图标按钮（带 `key` 的，移到这一行按这个键也一样：人格、预设的编辑是 `e`）
+ *   `wrap` 值太长换行写全（不截断），`mono` 值用等宽暗字（会话编号），`mouse` 只用鼠标点（不进键盘的上下、打开时不停在它上面，悬停照样亮），`action` 行末一个图标按钮（带 `key` 的，移到这一行按这个键也一样：人格、预设的编辑是 `e`；`lead` 的放在右边暗字前面，暗字照旧和别的行右对齐：「选项」的设为默认）
  * @typedef {{section: string}} Section
  * @typedef {{divider: true}} Divider 一道细线
  * @typedef {{title: string, rows: (Row|Section|Divider)[], note?: string, foot?: HTMLElement[], back?: () => void, below?: boolean, action?: {icon: string, title: string, run: () => void}, card?: string}} View
@@ -50,10 +50,22 @@ export class Menu {
 
   get open() { return !this.el.hidden; }
 
-  /** 在 `anchor` 旁边打开一屏（已经开着的换成这一屏）：`below` 开在它下面（左上角那一条），不然开在上面。 @param {HTMLElement} anchor @param {View} view */
-  show(anchor, view) {
+  /** 一行里的图标按钮（`Row` 的 `action`）：点了不算选这一行。 @param {{icon: string, title: string, run: () => void}} a */
+  actionOf(a) {
+    return h('button.setup-menu-action.is-inline', {
+      type: 'button', title: a.title, 'aria-label': a.title, onmousedown: (/** @type {MouseEvent} */ e) => e.preventDefault(),
+      onclick: (/** @type {MouseEvent} */ e) => { e.stopPropagation(); a.run(); },
+    }, icon(a.icon));
+  }
+
+  /**
+   * 在 `anchor` 旁边打开一屏（已经开着的换成这一屏）：`below` 开在它下面（左上角那一条），不然开在上面。
+   * `still`：同一屏原地重画（「选项」设为默认以后软盘不画了），不缓大小、不淡入（2026-12-15 主人：点了设为默认菜单会闪一下）。
+   * @param {HTMLElement} anchor @param {View} view @param {{still?: boolean}} [o]
+   */
+  show(anchor, view, o = {}) {
     // 开着换一屏的：记下原来多大，换完从原来的大小缓到新的（2026-10-20 项目主人：宽的会话信息换到窄的换人格没有动画）
-    const before = this.el.hidden ? null : { width: this.el.offsetWidth, height: this.el.offsetHeight };
+    const before = this.el.hidden || o.still ? null : { width: this.el.offsetWidth, height: this.el.offsetHeight };
     this.anchor = anchor;
     this.view = view;
     this.items = [];
@@ -69,12 +81,10 @@ export class Menu {
         onmouseleave: (/** @type {MouseEvent} */ e) => { if (r.mouse) /** @type {HTMLElement} */ (e.currentTarget).classList.remove('is-selected'); },
         onclick: () => this.pick(r),
       }, r.icon ? icon(r.icon) : r.glyph != null ? h('span.setup-menu-glyph', { 'aria-hidden': 'true' }, r.glyph) : null, r.label != null ? h('span.setup-menu-label', r.label) : null, text,
+        r.action?.lead ? this.actionOf(r.action) : null,
         // 右边暗字的一小格（预设占多少 token，发版前 check 4，W-1119）
         r.side ? h('span.setup-menu-side', r.side) : null,
-        r.action ? h('button.setup-menu-action.is-inline', {
-          type: 'button', title: r.action.title, 'aria-label': r.action.title, onmousedown: (/** @type {MouseEvent} */ e) => e.preventDefault(),
-          onclick: (/** @type {MouseEvent} */ e) => { e.stopPropagation(); r.action?.run(); },
-        }, icon(r.action.icon)) : null,
+        r.action && !r.action.lead ? this.actionOf(r.action) : null,
         // 现在的那一项不打勾、名字照 accent 色，右边不留打勾的空档（2026-10-20 项目主人）
         r.more ? h('span.setup-menu-more', icon('chevron-right')) : null);
       if (!r.still && !r.mouse) this.items.push({ el, row: r });

@@ -63,6 +63,21 @@ export function personaInUse(chosen, fallback, list) {
 }
 
 /**
+ * 「选项」里哪几样跟默认的不一样、能设成默认（软盘图标，2026-12-15 主人）：`now` 是空会话实际要用的（`inUse`），默认的照配置项算（同
+ * `personaInUse`、`presetInUse` 不选时）。交回要写进 `persona.default`、`preset.default` 的值，一样的不列；无人格写 `null`（删掉这一项），
+ * 旧核心的无工具（`false`）写不进配置，不列。
+ * @param {{persona: string|null, preset: string|false}} now @param {string|null} personaDefault @param {string|null} presetDefault @param {Persona[]} personas
+ * @returns {{persona?: string|null, preset?: string}}
+ */
+export function unsavedDefaults(now, personaDefault, presetDefault, personas) {
+  /** @type {{persona?: string|null, preset?: string}} */
+  const out = {};
+  if (now.persona !== personaInUse(null, personaDefault, personas)) out.persona = now.persona;
+  if (now.preset !== false && now.preset !== presetInUse(null, presetDefault)) out.preset = now.preset;
+  return out;
+}
+
+/**
  * 新会话先选上上一次的（2026-10-09 项目主人：不然每次新会话都要选好麻烦）：会话表里最新的那个顶层会话的人格、预设。工作区不跟
  * （2026-10-22 项目主人：上一个会话换到 `~` 以后新建会话也跟着在 `~`，不对），新会话一律从默认工作区开始。
  * 那个会话没人格的选「无人格」（`false`）；人格、预设已经没了、写错了的不选（照默认的）；一个会话都没有的交 `null`。
