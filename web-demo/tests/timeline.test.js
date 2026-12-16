@@ -75,3 +75,8 @@ test('收着那一行写哪一步：没做完的里排在最后的；都做完�
   assert.equal(headStep({ type: 'steps', key: 's', turn: 1, finished: false, steps: [step('running'), step('running')] }), 1, '同时在跑的写最晚开始的');
   assert.equal(headStep({ type: 'steps', key: 's', turn: 1, finished: false, steps: [step('done'), step('done')] }), 1, '两步之间的空当留最后那一步');
 });
+
+test('收起那一行的每种 tone 都有颜色（核心 view.md：added、removed、error；2026-12-15 主人报「2 err」不标红）', () => {
+  const css = readFileSync(new URL('../styles/timeline.css', import.meta.url), 'utf8');
+  for (const tone of ['added', 'removed', 'error']) assert.match(css, new RegExp(`\\.tl-${tone} \\{ color: var\\(--`), tone);
+});

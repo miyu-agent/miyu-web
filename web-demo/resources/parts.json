@@ -4899,6 +4899,12 @@
       ".tl-removed"
     ]
   },
+  "tl.error": {
+    "zh": "时间线：摘要里出错的次数",
+    "select": [
+      ".tl-error"
+    ]
+  },
   "tl.wrap": {
     "zh": "一段展开、收起",
     "select": [

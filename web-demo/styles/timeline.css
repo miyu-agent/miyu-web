@@ -33,6 +33,8 @@
 .tl-summary.is-failed { color: var(--danger); }
 .tl-added { color: var(--diff-add); }
 .tl-removed { color: var(--diff-del); }
+/* 收起那一行里出错的几次（核心 `summary` 的 `tone: error`，「2 err」）：红色（2026-12-15 主人报：原来没有这一条，照常色） */
+.tl-error { color: var(--danger); }
 
 /* 一段展开、收起：高度从 0 长出来、收回去，多长照 timeline.json 的 fold_ms（--tl-fold，0.38 秒） */
 .tl-wrap { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows var(--tl-fold) var(--tl-ease), opacity var(--tl-fold) ease; }

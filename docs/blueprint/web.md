@@ -1462,7 +1462,7 @@
    - `words`：出厂的写法，可用可不用：`row(step)` 一步那一行的图标、标题、补充，`peek(step)` 收着时预览的那一截，`details(step)` 点开的各段，`thinkingTail(text)` 在想时最后几行，`commandLines(step)`、`active(segment)` 现在在转的是第几步；
    - `markdown(el, text)`：照现在选的回答排版画一段（知识库的文档这类）。
    - 在走的用时：页面里带 `tl-timer` 类、`data-since`（毫秒时刻）的元素由对话区走表（`data-format` 是 `secs`、`tenths`、`job`，`data-lead` 是前面的字），不用自己开计时器。
-3. **一段的样子**（对外的约定，改字段算破坏，在这里记下来）：`{key, turn, finished, steps, summary}`；`summary` 是收起那一行（核心算好的 `{failed, spans: [{text, tone}]}`，`tone` 是 `base`、`dim`、`accent`、`fail` 这类）；`steps` 是一串思考 `{key, kind: 'thought', text, state: 'thinking'|'done', start, end}` 和工具 `{key, kind: 'tool', name, args, parsed, state: 'preparing'|'running'|'done', status, callId, start, end, duration, title, lines, images, approval, files, detail, skill, job, toTitle}`（各字段的意思照 `src/model/timeline.js` 的类型说明，那里是准的）。
+3. **一段的样子**（对外的约定，改字段算破坏，在这里记下来）：`{key, turn, finished, steps, summary}`；`summary` 是收起那一行（核心算好的 `{failed, spans: [{text, tone}]}`，`tone` 是 `added`、`removed`、`error`（核心 `view.md`），没写 `tone` 的照正文色；三种分别画 `.tl-added`、`.tl-removed`、`.tl-error`）；`steps` 是一串思考 `{key, kind: 'thought', text, state: 'thinking'|'done', start, end}` 和工具 `{key, kind: 'tool', name, args, parsed, state: 'preparing'|'running'|'done', status, callId, start, end, duration, title, lines, images, approval, files, detail, skill, job, toTitle}`（各字段的意思照 `src/model/timeline.js` 的类型说明，那里是准的）。
 4. **回答排版的提供者交什么**：`{id, name, render(container, source, options)}`：把原文画进容器（换掉里面原来的）。`options`：`streaming` 还在收（半截的写法要画得出来；在收的回答每一帧最多调一次、每次给整段原文，要画得快），`say(字, 好坏)` 提示一句（复制了），`hooks` 四个接口，别的包靠它们接进回答里，**换上去的排版要照着问**，不然 mermaid 图、媒体卡片、链接卡片就没了：
    - `code(语言, 原文, 定了没有)`：围起来的代码，交回节点的用它顶替代码块（mermaid），交回 `null` 的自己画；
    - `line(一行)`：独占一行的字，交回节点的这一行单独画成它、段落在这里断开（音视频、图片卡片）；
