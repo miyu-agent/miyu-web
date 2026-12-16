@@ -149,8 +149,6 @@ export function peek(step) {
   // 只看末尾那一截（够写满还富余）：想得长的，不必每来一段字就把全文扫一遍（蓝图「性能」）
   const room0 = res.timeline.peek_chars;
   const raw = step.kind === 'thought' ? step.text : '';
-  // 一段一句的摘要：每一段都是标题，名字那一格已经写了最新的，这里不再接
-  if (step.kind === 'thought' && summarized(step) && lastPart(raw) && !raw.includes('**')) return '';
   // 标题已经写在名字那一格：这一小段里不再带（还没写完的半截标题也不带）
   const text = plainMarkdown(withoutTitles(raw.length > room0 * 4 ? raw.slice(-room0 * 4) : raw)).replace(/\s+/g, ' ').trim();
   const room = res.timeline.peek_chars;
@@ -425,48 +423,16 @@ const TITLE_LINE = /(?:^|\n[ \t]*\n)[ \t]*\*\*([^*\n]{1,120})\*\*[ \t]*(?=\n|$)/
 /** 末尾还没写完的那半截标题（`**Plann`）：先不画 */
 const OPEN_TITLE = /(?:^|\n)[ \t]*\*\*[^*\n]*\*?$/;
 
-/** 供应商编号 → 驱动（`model.list` 的 `providers[].driver`，`setProviderDrivers` 写）：认哪一轮的思考是 Responses 的摘要 */
-const drivers = /** @type {Map<string, string>} */ (new Map());
-
-/**
- * 记下每家供应商用什么驱动（拿到 `model.list` 时调）。
- * @param {any} list `model.list` 的回应
- */
-export function setProviderDrivers(list) {
-  drivers.clear();
-  for (const p of Array.isArray(list?.providers) ? list.providers : []) {
-    if (typeof p?.id === 'string' && typeof p?.driver === 'string') drivers.set(p.id, p.driver);
-  }
-}
-
-/**
- * 这一步的思考是不是 OpenAI Responses 的摘要：核心把每一段摘要（summary part）用空行接起来，有的模型（muse-ember 这类）一段只有一句
- * 标题式的话、不带 `**`。
- * @param {{endpoint?: string|null}} step
- */
-function summarized(step) {
-  return !!step.endpoint && drivers.get(step.endpoint) === 'openai-responses';
-}
-
-/** 一段一句的摘要（不带 `**` 的那种）：最后一段就是现在的标题；一段里有几行、太长的不算。 @param {string} text */
-function lastPart(text) {
-  const parts = text.split(/\n[ \t]*\n/).map((p) => p.trim()).filter(Boolean);
-  const last = parts.at(-1);
-  return last && !last.includes('\n') && last.length <= 200 ? last.replace(/^\*\*|\*\*$/g, '') : null;
-}
-
 /** 每一步认到哪、最后一个标题是什么：流式的字只往后长，每次只扫新来的那一截（不每来一段字就把全文扫一遍；蓝图「性能」） */
 const titles = /** @type {Map<string, {len: number, head: string, title: string|null}>} */ (new Map());
 
 /**
  * 思考那一步现在的标题：最后一个标题行；没有的是 `null`。
- * @param {{key: string, text: string, endpoint?: string|null}} step
+ * @param {{key: string, text: string}} step
  * @returns {string|null}
  */
 export function thoughtTitle(step) {
   const text = step.text ?? '';
-  // Responses 的摘要：先照 `**标题**` 认，没有的一段一句，最后一段就是标题
-  if (summarized(step) && !/(?:^|\n)[ \t]*\*\*[^*\n]+\*\*[ \t]*(?:\n|$)/.test(text)) return lastPart(text);
   let seen = titles.get(step.key);
   // 字不是接着上一次的（换了会话、改写了）：从头认
   if (!seen || text.length < seen.len || !text.startsWith(seen.head)) seen = { len: 0, head: '', title: null };

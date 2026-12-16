@@ -387,3 +387,11 @@ test('思考标题：句子里的加粗、没写完的半截都不算；流式�
   // 换了一段字（不是接着长的）：从头认
   assert.equal(thoughtTitle({ key, text: 'plain thinking, no titles' }), null);
 });
+
+test('没有加粗标题的思考摘要：段落不当标题，那一行写「正在思考」接窥视（2026-12-16 主人：段落写长了退回去，来回跳）', () => {
+  const text = 'The user wants three separate ls commands, each in its own call.';
+  const step = thought(text, 0, null, { key: 't-plain-summary', state: 'thinking', endpoint: 'opencode-go' });
+  assert.equal(thoughtTitle(step), null);
+  assert.equal(row(step).name, '正在思考');
+  assert.ok(peek(step).endsWith('its own call.'), peek(step));
+});

@@ -25,7 +25,6 @@ import { coreSpecs, dirName, interjects } from '../model/commands.js';
 import { readSkills } from '../model/skills.js';
 import { rank, byActivity, openAtStart } from '../model/session.js';
 import { lockedListed, ownRows } from '../model/listed.js';
-import { setProviderDrivers } from '../model/words.js';
 import { ChatWidth } from './chat-width.js';
 import { SideColumn } from './side.js';
 import { SidebarWidth } from './sidebar-width.js';
@@ -1382,8 +1381,6 @@ export class App {
   /** 问一次 `model.list`，记下来（新会话框下面照它写默认的那一个）。 */
   async loadModels() {
     this.models = await this.store.conn.request('model.list', {});
-    // 每家供应商的驱动：认思考摘要的标题（`model/words.js`）
-    setProviderDrivers(this.models);
     // 框下面那一截照列表写显示名：列表来了重画一次
     this.schedule();
     return this.models;
