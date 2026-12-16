@@ -70,3 +70,72 @@ layers = ["system"]
 hidden = true
 name = { en = "Most media tickets", zh = "最多几张媒体票据", ja = "メディアチケットの上限" }
 description = { en = "At most this many /media tickets; the one unused longest goes first.", zh = "/media 票据的数量上限，满了以后丢弃最久没有使用的一张。", ja = "/media のチケットの上限。いっぱいになると一番長く使われていないものから捨てます。" }
+
+# 时间线的样式（网页蓝图 `docs/blueprint/web.md`「时间线」的「样式」，2026-12-15 主人定）：三选一，选了哪种露哪几项。终端界面不分样式。
+# 出厂值同 `web-demo/resources/timeline.json`；网页连上时读、改了当场照新的画
+# （`web-demo/src/model/timeline-style.js`）。
+[settings.timeline_style]
+type = "option"
+choices = [
+  { value = "line", name = { en = "Single line", zh = "单行显示", ja = "1 行表示" }, description = { en = "Only the current step, in one line. Click to see every step.", zh = "只显示正在做的那一步。点开看每一步。", ja = "実行中のステップだけを 1 行で表示する。クリックですべて表示。" } },
+  { value = "steps", name = { en = "Every step", zh = "每步都显示", ja = "すべてのステップ" }, description = { en = "Every step in its own line, with previews.", zh = "每一步一行，带预览。", ja = "ステップごとに 1 行、プレビュー付き。" } },
+  { value = "limited", name = { en = "Limited area", zh = "限制显示区域", ja = "表示領域を制限" }, description = { en = "Every step, but only the latest lines while running.", zh = "每一步都显示，进行中只露最新的几行。", ja = "すべてのステップを表示し、実行中は最新の数行だけ見せる。" } },
+]
+default = "line"
+applies = "now"
+name = { en = "Timeline style", zh = "时间线样式", ja = "タイムラインの表示" }
+description = { en = "How the steps of a running reply are shown.", zh = "回答进行中的步骤怎么显示。", ja = "返答中のステップの表示方法。" }
+
+[settings.timeline_steps]
+name = { en = "Expanded by default", zh = "默认展开", ja = "既定で展開" }
+shown_when = { timeline_style = "steps" }
+
+[settings.timeline_steps.expand_thought]
+type = "bool"
+default = false
+applies = "now"
+name = { en = "Expand thoughts", zh = "展开思考", ja = "思考を展開" }
+description = { en = "Show thoughts in full instead of a preview.", zh = "思考默认显示全文，不只显示预览。", ja = "思考をプレビューではなく全文で表示する。" }
+
+[settings.timeline_steps.expand_command]
+type = "bool"
+default = false
+applies = "now"
+name = { en = "Expand commands", zh = "展开命令", ja = "コマンドを展開" }
+description = { en = "Show commands in full instead of a preview.", zh = "命令默认显示全文，不只显示预览。", ja = "コマンドをプレビューではなく全文で表示する。" }
+
+[settings.timeline_steps.expand_edit]
+type = "bool"
+default = false
+applies = "now"
+name = { en = "Expand edits", zh = "展开编辑", ja = "編集を展開" }
+description = { en = "Show edit diffs in full instead of a preview.", zh = "编辑的差异默认显示全文，不只显示预览。", ja = "編集の差分をプレビューではなく全文で表示する。" }
+
+[settings.timeline_preview]
+name = { en = "Preview", zh = "预览", ja = "プレビュー" }
+shown_when = { timeline_style = ["steps", "limited"] }
+
+[settings.timeline_preview.fold]
+type = "bool"
+default = true
+applies = "now"
+name = { en = "Auto-fold timeline", zh = "自动折叠时间线", ja = "タイムラインの自動折りたたみ" }
+description = { en = "Fold the finished steps into one line once the reply is done.", zh = "回复完成后，把这一段的步骤折叠为一行。", ja = "返答が終わったら、その一連のステップを1行に折りたたむ。" }
+
+[settings.timeline_preview.thought_rows]
+type = "int"
+min = 0
+max = 60
+default = 10
+applies = "now"
+name = { en = "Thought preview rows", zh = "思考预览行数", ja = "思考のプレビュー行数" }
+description = { en = "How many of the latest lines a thought shows while it runs. 0 shows none.", zh = "思考进行中滚着显示最新的几行，0 为不预览。", ja = "思考中に表示する最新の行数。0 で表示しない。" }
+
+[settings.timeline_preview.command_rows]
+type = "int"
+min = 0
+max = 60
+default = 8
+applies = "now"
+name = { en = "Command preview rows", zh = "命令预览行数", ja = "コマンドのプレビュー行数" }
+description = { en = "How many lines of a command the timeline previews. 0 shows none.", zh = "时间线里命令最多预览几行，0 为不预览。", ja = "タイムラインでコマンドをプレビューする最大行数。0 で表示しない。" }

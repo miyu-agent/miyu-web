@@ -4905,6 +4905,12 @@
       ".tl-error"
     ]
   },
+  "tl.steps": {
+    "zh": "一段里的步（限制显示区域时限高、上沿羽化）",
+    "select": [
+      ".tl-steps"
+    ]
+  },
   "tl.wrap": {
     "zh": "一段展开、收起",
     "select": [

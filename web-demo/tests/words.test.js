@@ -115,6 +115,15 @@ test('命令写在下面的几行：最多 8 行，放不下时让出最后一�
   assert.deepEqual(commandLines(tool('shell', { command: nine })), { lines: eight.split('\n').slice(0, 7), more: true });
   assert.equal(commandLines(tool('shell', {}, { state: 'preparing', parsed: null })), null);
   assert.equal(commandLines(tool('read', { file_path: '/a' })), null);
+  // 预览行数 0（2026-12-15 主人）：不画那几行，点开时命令写进参数
+  const before = res.timeline.command_rows;
+  res.timeline.command_rows = 0;
+  try {
+    assert.equal(commandLines(tool('shell', { command: 'ls' })), null);
+    assert.ok(details(tool('shell', { command: 'ls', description: '列目录' }, { output: 'a' }))[0].text.includes('ls'), '命令全文进参数');
+  } finally {
+    res.timeline.command_rows = before;
+  }
 });
 
 test('点开的细节：参数一行一个「键: 值」，再是结果；没有的段不写', () => {

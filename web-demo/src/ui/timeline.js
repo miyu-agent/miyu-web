@@ -42,11 +42,16 @@ export class SegmentView {
     /** 这一步换上来的时刻（`performance.now()`）：至少露 `line_hold_ms` 才换 */
     this.headAt = 0;
     this.holdTimer = 0;
+    this.featherFrame = 0;
+    /** 限制显示区域：上一次量出来旧步从上面裁掉了没有（`feather`）；裁掉了的进行中也画收起那一行，下面一道浅线 */
+    this.clipped = false;
+    /** 限制显示区域：人点了进行中的收起那一行，这一段放开、照每步都显示画（再点收回去）；做完照常 */
+    this.free = false;
     // 在想时滚几行、命令写几行：CSS 照它定高（`timeline.json`）
     const tl = res.timeline;
     this.el = h(`div.tl-segment${fresh ? '' : '.is-static'}`,
       // 一行里几段之间的分隔（`·`，蓝图「时间线」的「工具一行」）：CSS 照它画
-      { style: `--tl-rows: ${tl.thinking_rows}; --tl-cmd-rows: ${tl.command_rows}; --tl-fold: ${tl.fold_ms}ms; --tl-step: ${tl.step_ms}ms; --tl-sep: ${JSON.stringify(t('timeline.peek_sep'))}` },
+      { style: `--tl-rows: ${tl.thinking_rows}; --tl-cmd-rows: ${tl.command_rows}; --tl-min-rows: ${tl.limit_min_rows ?? 7}; --tl-fold: ${tl.fold_ms}ms; --tl-step: ${tl.step_ms}ms; --tl-sep: ${JSON.stringify(t('timeline.peek_sep'))}` },
       this.summary, this.line, h('div.tl-wrap', h('div.tl-clip', this.steps)));
     this.summary.append(this.summaryText, h('span.tl-chevron', icon('chevron-right')));
     // 段里的一步点开、收起（`steps.js` 发 `tl-toggle`；收起那一行自己的不算）：记下来，这一段做完也不收
@@ -65,6 +70,12 @@ export class SegmentView {
   toggle() {
     // 钉住这一段（顶上不动、下面长出来收回去）：一行的写法里收起那一行进行中是藏着的，钉它量出来是 0，整页跳到顶（2026-12-15 主人报）
     this.el.dispatchEvent(new CustomEvent('tl-toggle', { bubbles: true }));
+    // 限制显示区域里进行中的：放开、收回限高（2026-12-15 主人），不收起整段
+    if (res.timeline.limit && this.segment && !this.segment.finished) {
+      this.free = !this.free;
+      this.update(this.segment);
+      return;
+    }
     this.open = !this.expanded();
     if (this.segment) this.update(this.segment);
   }
@@ -99,12 +110,17 @@ export class SegmentView {
     this.el.classList.toggle('is-open', expanded);
     if (folding) this.el.dispatchEvent(new CustomEvent('tl-fold', { bubbles: true, detail: { wrap: this.el.querySelector(':scope > .tl-wrap') } }));
     const lineMode = !!res.timeline.line;
+    // 限制显示区域：进行中的一段限高、里面的步点不开（`timeline.css` 的 `.is-limited`）；人点开放开了的这一段照每步都显示
+    const limitOn = !!res.timeline.limit && !this.free;
+    const limited = limitOn && !segment.finished;
+    this.el.classList.toggle('is-limited', limitOn);
     // 一行的写法：那一行换成摘要时也不淡入，字直接换（`timeline.css` 的 `.is-line`）
     this.el.classList.toggle('is-line', lineMode);
     // 一行的写法：收着、进行中的那一行（正在做的那一步）
     const holding = this.drawLine(segment, lineMode && !segment.finished && !expanded);
     // 收起那一行：做完了才有；一行的写法里进行中点开了的也有（打头那一行，点了收起），没有核心给的字时写正在做的那一步
-    const header = !holding && (segment.finished || (lineMode && expanded));
+    // 限制显示区域里进行中、旧步裁掉了的（或人放开了的）也有：点它放开、收回
+    const header = !holding && (segment.finished || (lineMode && expanded) || (!!res.timeline.limit && (limited ? this.clipped : this.free)));
     this.summary.hidden = !header;
     if (header) {
       // 字变了才换：换一次淡入一次
@@ -132,6 +148,7 @@ export class SegmentView {
       }
       // 只有一步的一段点开：工具照常画标题行、这一步先开着（10-18），只有思考的直接铺开
       view.noPreview = lineMode;
+      view.locked = limited;
       view.bare = bare && !keepsHead(step);
       view.lead = bare && keepsHead(step);
       view.update(step, spinning === j, !segment.finished);
@@ -145,6 +162,31 @@ export class SegmentView {
       view.el.remove();
       this.views.delete(key);
     }
+    this.feather(limited);
+  }
+
+  /**
+   * 限制显示区域里旧的步从上面裁掉了的，上沿羽化（2026-12-15 主人）：没裁到的不羽化，不然第一行白白淡掉。量高要排版，一帧最多量一次。
+   * @param {boolean} limited
+   */
+  feather(limited) {
+    if (!limited) {
+      this.steps.classList.remove('is-clipped');
+      return;
+    }
+    if (this.featherFrame) return;
+    this.featherFrame = requestAnimationFrame(() => {
+      this.featherFrame = 0;
+      // 贴着底排的，从上面溢出去的不算进 scrollHeight：看第一步的上沿是不是在框上沿之上
+      const first = this.steps.firstElementChild;
+      const over = !!first && first.getBoundingClientRect().top < this.steps.getBoundingClientRect().top - 1;
+      this.steps.classList.toggle('is-clipped', over);
+      // 裁到没裁到换了：收起那一行跟着露、藏
+      if (over !== this.clipped) {
+        this.clipped = over;
+        if (this.segment && !this.segment.finished) this.update(this.segment);
+      }
+    });
   }
 }
 

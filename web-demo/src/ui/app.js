@@ -25,6 +25,7 @@ import { coreSpecs, dirName, interjects } from '../model/commands.js';
 import { readSkills } from '../model/skills.js';
 import { rank, byActivity, openAtStart } from '../model/session.js';
 import { lockedListed, ownRows } from '../model/listed.js';
+import { STYLE_KEYS, timelineStyle } from '../model/timeline-style.js';
 import { ChatWidth } from './chat-width.js';
 import { SideColumn } from './side.js';
 import { SidebarWidth } from './sidebar-width.js';
@@ -567,6 +568,10 @@ export class App {
     // 新会话框下面写默认的模型：起来时问一次（问不到的不写，菜单打开时再问）
     this.loadModels().catch(() => {});
     this.loadDefaultLevel().catch(() => {});
+    // 时间线的样式先照出厂的定下来（读到核心配置以前画的也是这一种），再读核心配置
+    this.timelineBase = { ...res.timeline, expand: { ...res.timeline.expand } };
+    Object.assign(res.timeline, timelineStyle(this.timelineBase, null));
+    this.loadTimelineStyle().catch(() => {});
     // 模型、供应商、池的配置变了（设置页、第一次引导、别的头、命令行改的）：重读模型列表，新会话框下面照新的默认写（2026-10-10 项目主人：
     // 引导里选了模型，框下面照旧写原来那个）
     this.store.conn.onPush((method, params) => {
@@ -579,6 +584,7 @@ export class App {
       const keys = Object.keys(params?.keys ?? {});
       if (keys.some((k) => /^(models|providers|pools)\./.test(k))) this.loadModels().catch(() => {});
       if (keys.includes('permission.start_read_only')) this.loadDefaultLevel().catch(() => {});
+      if (keys.some((k) => STYLE_KEYS.includes(k))) this.loadTimelineStyle().catch(() => {});
     });
   }
 
@@ -1502,6 +1508,18 @@ export class App {
   }
 
   /** 问一次新会话默认权限级别（`permission.start_read_only`）：带当前工作区（项目配置也能收紧成只读）；无权传路径时退回不带路径。 */
+  /**
+   * 时间线的样式（`model/timeline-style.js`，核心配置里的 `web.timeline_*`）：起来时读一次、改了重读，盖到 `res.timeline` 上，整页重画。
+   * 读不到的（旧核心、清单里还没有这几项）照 `timeline.json` 的出厂值。
+   */
+  async loadTimelineStyle() {
+    const got = await this.store.conn.request('config.get', { keys: STYLE_KEYS }).catch(() => null);
+    const next = timelineStyle(this.timelineBase, got);
+    const changed = Object.entries(next).some(([k, v]) => JSON.stringify(v) !== JSON.stringify(/** @type {any} */ (res.timeline)[k]));
+    Object.assign(res.timeline, next);
+    if (changed) this.chat.restyle();
+  }
+
   async loadDefaultLevel() {
     const seq = ++this.defaultLevelSeq;
     const cwd = !this.current ? (this.draft.cwd ?? this.cwd) : this.cwd;

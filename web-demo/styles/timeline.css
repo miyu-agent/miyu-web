@@ -369,3 +369,27 @@
 .tl-nested-state.is-faint { color: var(--text-faint); }
 .tl-nested-more { margin: calc(2px * var(--space)) 0 calc(6px * var(--space)) calc(26px * var(--space)); }
 .tl-nested-more pre { max-height: 220px; overflow: auto; }
+
+/* 限制显示区域（web.timeline_style = limited，2026-12-15 主人，同终端「时间线」第 20 条）：进行中的一段最多露刚好放得下一步完整的思考、
+   一步完整的命令（加「⋮」那一行）的高度，再加两行标题；里面贴着底排，超出的旧步从上面裁掉，不加提示。里面的步点不开、悬停不变亮
+   （`steps.js` 的 `locked`）；做完收成一行以后点开照常。最矮 `limit_min_rows` 行。裁掉了旧步的（`timeline.js` 的 `feather` 量出来
+   加 `.is-clipped`）上沿羽化两行高，没裁到的不羽化。 */
+.tl-segment.is-limited.is-live > .tl-wrap .tl-steps {
+  display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden;
+  max-height: calc(max(var(--tl-min-rows) * 1.75 * 12px, var(--tl-rows) * 1.75 * 12px, (var(--tl-cmd-rows) + 1) * 1.7 * 11px) * var(--text-scale) + 56px * var(--space));
+}
+.tl-segment.is-limited.is-live > .tl-wrap .tl-steps.is-clipped {
+  --tl-feather: calc(2 * 1.75 * 12px * var(--text-scale));
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 var(--tl-feather));
+  mask-image: linear-gradient(to bottom, transparent 0, #000 var(--tl-feather));
+}
+.tl-segment.is-limited.is-live .tl-row, .tl-segment.is-limited.is-live .tl-command { pointer-events: none; cursor: default; }
+/* 裁掉了旧步时上面露收起那一行（进行中的字），下面一道浅线，再下面是羽化的步；点它这一段放开（去掉 `.is-limited`，照每步都显示，箭头朝下），再点收回。
+   箭头限高时朝右（点了往下展开） */
+.tl-segment.is-limited.is-live > .tl-summary { position: relative; margin-bottom: calc(4px * var(--space)); }
+.tl-segment.is-limited.is-live > .tl-summary::after {
+  content: ''; position: absolute; left: 0; right: 0; bottom: calc(-3px * var(--space)); height: 1px; background: var(--line); pointer-events: none;
+}
+.tl-segment.is-limited.is-live > .tl-summary > .tl-chevron { transform: none; }
+.tl-segment.is-limited.is-live .tl-window, .tl-segment.is-limited.is-live .tl-thought-body { cursor: auto; }
+.tl-segment.is-limited.is-live .tl-window:hover, .tl-segment.is-limited.is-live .tl-thought-body:hover { color: var(--tl-think); }

@@ -110,10 +110,20 @@ fn every_key_asked_for_is_declared_in_the_manifest() {
         .iter()
         .map(|setting| format!("web.{}", setting.name))
         .collect();
-    assert_eq!(declared, KEYS);
+    let (server, page) = declared.split_at(KEYS.len());
+    assert_eq!(server, KEYS);
+    // 时间线那几项是页面读的（`web-demo/src/model/timeline-style.js` 的 `STYLE_KEYS`），服务端不读
+    let style =
+        std::fs::read_to_string(shipped_root().join("../web-demo/src/model/timeline-style.js"))
+            .unwrap();
+    assert!(!page.is_empty());
+    for key in page {
+        assert!(style.contains(&format!("'{key}'")), "{key} 页面要读");
+    }
     let hidden: Vec<bool> = manifest
         .settings
         .iter()
+        .take(KEYS.len())
         .map(|setting| setting.hidden)
         .collect();
     assert_eq!(

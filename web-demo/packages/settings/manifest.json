@@ -140,6 +140,17 @@
       },
       "advanced": true
     },
+    "move_items": {
+      "type": "map",
+      "of": "text",
+      "default": {
+        "web.timeline_": "general/timeline"
+      },
+      "name": {
+        "zh": "挪到别的页另起一组的项（键名开头 → 页/组）"
+      },
+      "advanced": true
+    },
     "hide_prefixes": {
       "type": "list",
       "of": "text",
@@ -180,6 +191,7 @@
   },
   "text": {
     "zh": {
+      "groups": { "timeline": "时间线" },
       "title": "设置",
       "source_line": "Miyu 网页 · AGPL-3.0-or-later · ",
       "source_link": "源代码",
@@ -844,6 +856,7 @@
       }
     },
     "en": {
+      "groups": { "timeline": "Timeline" },
       "title": "Settings",
       "source_line": "Miyu Web · AGPL-3.0-or-later · ",
       "source_link": "Source code",
@@ -1508,6 +1521,7 @@
       }
     },
     "ja": {
+      "groups": { "timeline": "タイムライン" },
       "title": "設定",
       "source_line": "Miyu Web · AGPL-3.0-or-later · ",
       "source_link": "ソースコード",

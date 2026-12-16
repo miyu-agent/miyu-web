@@ -251,6 +251,8 @@ export function commandLines(step) {
   if (!command) return null;
   const lines = command.split('\n');
   const rows = res.timeline.command_rows;
+  // 0 为不预览（2026-12-15 主人）：那几行不画，点开时命令写进参数
+  if (rows <= 0) return null;
   return lines.length > rows ? { lines: lines.slice(0, rows - 1), more: true } : { lines, more: false };
 }
 
@@ -330,7 +332,7 @@ export function details(step) {
     ];
   }
   const lines = commandLines(step);
-  const shown = lines && !lines.more ? ['command', 'description'] : lines ? ['description'] : [];
+  const shown = lines && !lines.more ? ['command', 'description'] : kindOf(step.name) === 'command' ? ['description'] : [];
   const args = pretty(step, shown);
   // 通用的结构化结果（核心 W-11 补：links、table、images）：换掉「结果」那一块，参数照旧
   const card = step.status === 'ok' ? generic(step.detail) : null;

@@ -3,7 +3,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { navGroups, pkgKinds, pkgTag, pkgMatch, pkgWords, ownerOf, search } from '../../packages/settings/model.js';
+import { navGroups, pkgKinds, pkgTag, pkgMatch, pkgWords, ownerOf, search, buildPages } from '../../packages/settings/model.js';
 
 const ORDER = ['general', 'user', 'models', 'usage', 'personas', 'memory', 'knowledge', 'presets', 'skills', 'scripts', 'mcp', 'packages', 'backstage', 'advanced'];
 
@@ -151,4 +151,30 @@ test('软件包带的供应商（核心 PV-4：几项的来源是 {layer: packag
   const { readFileSync } = await import('node:fs');
   const manifest = JSON.parse(readFileSync(new URL('../../packages/settings/manifest.json', import.meta.url), 'utf8'));
   assert.equal(manifest.text.zh.models.from_package, '来自软件包 {name}');
+});
+
+test('网页的时间线样式挪到通用页「时间线」一组（2026-12-15 主人，move_items）：带上它那一节的条件，网页界面那一组不再有', () => {
+  const schema = {
+    pages: [{ id: 'general', name: '通用' }, { id: 'packages', name: '软件包' }],
+    groups: [
+      { id: 'status_line', name: '运行状态行', page: 'general' },
+      { id: 'web', name: '网页界面', page: 'packages', sections: [{ id: 'timeline_steps', name: '默认展开', shown_when: { key: 'web.timeline_style', is: ['steps'] } }, { id: 'timeline_preview', name: '预览' }] },
+    ],
+    items: [
+      { key: 'ui.status_words', group: 'status_line' },
+      { key: 'web.port', group: 'web' },
+      { key: 'web.timeline_style', group: 'web' },
+      { key: 'web.timeline_steps.expand_thought', group: 'web', section: 'timeline_steps' },
+      { key: 'web.timeline_preview.thought_rows', group: 'web', section: 'timeline_preview' },
+    ],
+  };
+  const pages = buildPages(/** @type {any} */ (schema), { items: {} }, { moveItems: { 'web.timeline_': 'general/timeline' }, groupName: (id) => `名字:${id}` });
+  const general = pages.find((p) => p.id === 'general');
+  const timeline = general?.groups.find((g) => g.id === 'timeline');
+  assert.equal(timeline?.name, '名字:timeline');
+  assert.deepEqual(timeline?.items.map((i) => i.key), ['web.timeline_style', 'web.timeline_steps.expand_thought', 'web.timeline_preview.thought_rows']);
+  assert.deepEqual(timeline?.items.map((i) => /** @type {any} */ (i).when?.is ?? null), [null, ['steps'], null]);
+  const web = pages.find((p) => p.id === 'packages')?.groups.find((g) => g.id === 'web');
+  assert.deepEqual(web?.items.map((i) => i.key), ['web.port']);
+  assert.equal(general?.groups[0].id, 'status_line', '挪来的组排在通用页原来那几组后面');
 });

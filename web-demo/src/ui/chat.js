@@ -253,6 +253,12 @@ export class Chat {
     this.el.scrollTop = top;
   }
 
+  /** 时间线的样式换了（`ui/app.js` 的 `loadTimelineStyle`）：段连同点开过的样子一起重建，再整个重画。 */
+  restyle() {
+    this.segments.clear();
+    this.redraw();
+  }
+
   /** 看着你说的话：先交现在的一份，以后每画一次交一份；交回怎么不看。 */
   onPrompts(fn) {
     this.promptWatchers.add(fn);

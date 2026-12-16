@@ -28,6 +28,7 @@ import { savedWarnings } from './warned.js';
 import { ChoiceMemo } from './choices-memo.js';
 import { lightUp } from './pkg-hits.js';
 import { versionsLine } from './versions.js';
+import { shown, valueLookup } from './package-sections.js';
 
 /** 刚存成的那一项重画出来还画对勾的时限（毫秒） */
 const SAVED_MS = 1000;
@@ -257,7 +258,8 @@ export class SettingsDialog {
     this.got = got;
     const cfg = this.ctx.config;
     // 「读取其他目录的技能」两项画在技能页顶上（`tool-pages.js`），通用的页不列
-    this.pages = buildPages(schema, got, { merge: cfg.merge, moveGroups: cfg.move_groups, hide: [...(cfg.hide_prefixes ?? []), EXTERNAL_PREFIX, ...headless(this.heads)] });
+    this.pages = buildPages(schema, got, { merge: cfg.merge, moveGroups: cfg.move_groups, moveItems: cfg.move_items,
+      groupName: (id) => this.ctx.text(`groups.${id}`), hide: [...(cfg.hide_prefixes ?? []), EXTERNAL_PREFIX, ...headless(this.heads)] });
   }
 
   /**
@@ -490,6 +492,7 @@ export class SettingsDialog {
     else if (this.current === 'skills' || this.current === 'scripts' || this.current === 'mcp') kids = drawToolPage(this, this.current);
     else if (entry?.section) kids = entry.section.render?.(sectionKit(this)) ?? null;
     else if (page) {
+      const valueOf = valueLookup(this.pages);
       // 通用页最上面是主题卡片（2026-10-10 项目主人：外观页只有主题三个选择，并进通用、放在最上面）。
       // 一组就是一个核心拉起的扩展的（「接入」页的接入QQ，设计 30 第五节）：组名下面先是运行、权限两行，再是它的设置项
       kids = [
@@ -499,7 +502,8 @@ export class SettingsDialog {
         this.current === 'user' ? avatarGroup(this) : null,
         ...page.groups.flatMap((g) => (this.extensions.entries.has(g.id)
           ? h('section.set-group', h('h3.set-group-name', g.name), this.extensions.body(g.id, g.items.map((item) => coreRow(this, item)).filter(Boolean)))
-          : groupBlock(g.name, g.items.map((item) => coreRow(this, item))))),
+          // 从包里挪来的项（`move_items`）照它那一节的条件藏（时间线样式选了哪种露哪几项）
+          : groupBlock(g.name, g.items.filter((item) => shown(item.when, valueOf)).map((item) => coreRow(this, item))))),
         // 「访问」一组（第 12c 条，2026-10-30 项目主人：原来单独一页，放进通用）：核心没有「用户身份」页的头像也放这里
         this.current === 'general' ? accessGroup(this, !this.pages.some((p) => p.id === 'user')) : null,
         // 最底下一行源码链接（蓝图「设置」第 12a 条，2026-10-26 许可证换成 AGPL-3.0-or-later：第 13 条要让用网页的人拿得到源码）

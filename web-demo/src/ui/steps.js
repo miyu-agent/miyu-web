@@ -47,6 +47,8 @@ export class StepView {
     this.headline = false;
     /** 一行的写法：没点开的步下面不带预览（在想时滚着的窗口、命令的头几行、读图的小图），默认都不点开。 */
     this.noPreview = false;
+    /** 限制显示区域里进行中的一段（`timeline.js`）：点不开，做完收起以后再点（同终端「时间线」第 20 条）。 */
+    this.locked = false;
     // 先告诉对话区钉住被点的这一行（内容往下长，`follow.js`），再开、关
     const toggle = guard(() => {
       // 铺开画的（一段里只有这一步、人点开了那一段）：这一步一直开着，点内容收起整段（2026-09-30 项目主人：原来只能点那一段的
@@ -55,8 +57,8 @@ export class StepView {
         this.foldSegment();
         return;
       }
-      // 点不开的（忘掉、删知识库文档）
-      if (quiet(this.step)) return;
+      // 点不开的（忘掉、删知识库文档）、限制显示区域里进行中的
+      if (quiet(this.step) || this.locked) return;
       this.row.dispatchEvent(new CustomEvent('tl-toggle', { bubbles: true }));
       this.open = !this.opened();
       this.update(this.step, this.spinning, this.live);
@@ -166,7 +168,7 @@ export class StepView {
         this.peek?.classList.toggle('is-overflow', tail.offsetWidth > (this.peek?.clientWidth ?? 0));
       });
     }
-    const rolling = !this.noPreview && this.live && !open && !!step.text.trim();
+    const rolling = !this.noPreview && this.live && !open && !!step.text.trim() && res.timeline.thinking_rows > 0;
     // 没变的不写：写 `hidden` 浏览器就要重新查样式
     if (this.window.hidden !== !rolling) this.window.hidden = !rolling;
     this.el.classList.toggle('is-rolling', rolling);
