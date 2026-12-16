@@ -45,6 +45,7 @@ function stage(parts, view, lack = 0) {
     get scrollTop() { top = Math.max(0, Math.min(top, this.scrollHeight - this.clientHeight - lack)); return top; },
     set scrollTop(v) { top = v; },
     addEventListener() {},
+    getBoundingClientRect: () => ({ top: 0 }),
   };
   const follow = new Follow(/** @type {any} */ (el), /** @type {any} */ (list), /** @type {any} */ (spacer));
   follow.idle = false;
@@ -56,7 +57,13 @@ function stage(parts, view, lack = 0) {
     seen = list.offsetHeight;
     ro?.fn();
   };
-  return { el, list, spacer, follow, parts, resized };
+  /** 内容里 `name` 那一块顶上的一行（点开、收起时钉住的那一行）：在屏幕上的位置照滚动位置算 @param {string} name */
+  const row = (name) => {
+    const names = Object.keys(parts);
+    const at = () => names.slice(0, names.indexOf(name)).reduce((a, k) => a + parts[k], 0);
+    return { getBoundingClientRect: () => ({ top: at() - el.scrollTop }), closest: () => ({}) };
+  };
+  return { el, list, spacer, follow, parts, resized, row };
 }
 
 /** 往前走 `ms`：一帧 16ms，先叫到点的定时器，再叫这一帧排着的；`each` 每帧先叫（改高度、报尺寸变了） @param {number} ms @param {() => void} [each] */
@@ -140,4 +147,53 @@ test('一段收起、上面不长：视口照收起刚开始算好的终点缓�
   for (let i = 1; i < tops.length; i++) assert.ok(tops[i] <= tops[i - 1] + 0.5, `第 ${i} 帧往回跳：${tops[i - 1]} → ${tops[i]}`);
   // 一轮结束了：垫的慢慢收掉，到底
   assert.equal(s.el.scrollTop, 1040);
+});
+
+/** 点了一步收起：那一步的内容（`name`）在 `step_ms` 里收到 0，每帧报一次尺寸变了 @param {ReturnType<typeof stage>} s @param {string} name */
+function collapse(s, name) {
+  const from = s.parts[name];
+  const start = clock;
+  const ms = 180;
+  return () => {
+    s.parts[name] = Math.round(from * (1 - Math.min(1, (clock - start) / ms)));
+    s.resized();
+  };
+}
+
+test('滚到一段长思考的末尾点正文收起（它是最后一段，好几屏长）：那一行落到视口上沿看得见，钉完以后不留一屏空白（2026-12-16 lite2 报）', () => {
+  const s = stage({ above: 2000, head: 30, body: 3000 }, 800);
+  s.follow.anchor();
+  run(1000);
+  assert.equal(s.el.scrollTop, 4230);
+  s.follow.idle = true;
+  const head = s.row('head');
+  s.follow.toggled(/** @type {any} */ (head));
+  const shrink = collapse(s, 'body');
+  /** @type {number[]} */
+  const seen = [];
+  run(200, () => { shrink(); seen.push(head.getBoundingClientRect().top); });
+  assert.ok(seen.every((y) => y >= 0 && y < 800), `收的时候被点的那一行在视口里：${seen.slice(0, 3)}…`);
+  run(1500);
+  const gap = s.el.scrollTop + s.el.clientHeight - s.list.offsetHeight;
+  assert.ok(gap <= 1, `钉完以后底下还垫着 ${gap}px 空白`);
+  assert.equal(s.follow.follow, true);
+});
+
+test('收起的那一段后面还有几轮：那一行落到视口上沿，收完视口不在空白里（2026-12-16 lite2 报）', () => {
+  const s = stage({ above: 1000, head: 30, body: 1000, after: 400 }, 762);
+  s.follow.anchor();
+  run(1000);
+  // 人往上滚到那段思考的末尾
+  s.el.scrollTop = 1430;
+  s.follow.leave();
+  s.follow.idle = true;
+  const head = s.row('head');
+  s.follow.toggled(/** @type {any} */ (head));
+  const shrink = collapse(s, 'body');
+  run(200, shrink);
+  const y = head.getBoundingClientRect().top;
+  assert.ok(y >= 0 && y < 762, `被点的那一行在视口里：${y}`);
+  run(1500);
+  const gap = s.el.scrollTop + s.el.clientHeight - s.list.offsetHeight;
+  assert.ok(gap <= 1, `钉完以后底下还垫着 ${gap}px 空白`);
 });

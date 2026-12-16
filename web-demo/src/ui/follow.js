@@ -15,7 +15,8 @@
 //!   下面接着排，不跳到底（`base`：新的一屏从这里起），排满一屏以后照常跟着最新的。换了会话才忘掉。
 //! - 她的一段正文长过视口：第一行顶到视口最上面就停住，停住以后上面的内容变短（前面那一段收起）它也钉在那里；
 //!   她开始下一步回到最底下接着跟；一段只停一次，人滚过的不动。
-//! - 点开、收起时间线：被点的那一行留在屏幕原来的地方，内容往下长、往上收，收完照人在不在底下重新定跟不跟。
+//! - 点开、收起时间线：被点的那一行留在屏幕原来的地方（已经滚到视口上面的落到视口上沿），内容往下长、往上收，收完照人在不在
+//!   底下重新定跟不跟；这一轮没在答的，收完把垫的空白收掉。
 //! - 人滚上去就钉住，滚回底再跟着（要真往下滚到底，`followAfter`；在底下时滚轮往下也算，`back`，W-1076）；你发出一句话，清掉垫的空白，回到最底下。往上滚的那一下（滚轮往上、`PageUp`、`↑`、`Home`）
 //!   就算离开：滚轮是一小段一小段平滑地滚，头一小段还在「算在底下」的范围里，不这样的话下一段字来了又被拉回底下，一抖一抖的。
 //!   只有人动过（按下指针、滚轮、触摸、翻页键）以后一小会儿（`scroll_intent_ms`）里的滚动算人滚的：内容变矮时浏览器自己把视口
@@ -404,17 +405,23 @@ export class Follow {
   /**
    * 人点开、收起了时间线的一段、一步：被点的那一行钉在原地，动画走完照人在不在底下重新定（一段照 `timeline.json` 的
    * `fold_ms`、一步（回报那一行照一步做）照 `step_ms`）。
+   * 那一行已经滚到视口上面的（展开了很长的一段，滚到末尾点内容收起），钉在视口上沿：钉在原地的话收完它和后面的都在视口上面，
+   * 底下垫着空白，最后一段好几屏长的整屏都是空的（2026-12-16 lite2 报，安卓上同样改）。钉完以后这一轮没在答的，垫的空白收掉：
+   * 跟着最新的慢慢收到底（`release`），没跟着的只留到视口底下够用的（`trim`）。
    * @param {Element} node 被点的那一行 @param {number|null} [hold] 换上去的时间线说了钉多久（毫秒，`env.pin`）
    */
   toggled(node, hold = null) {
     const ms = typeof hold === 'number' && hold >= 0 ? hold : node.closest('.tl-step, .note') ? res.timeline.step_ms : res.timeline.fold_ms;
-    this.hold = { node, top: offsetIn(node, this.el) };
+    this.hold = { node, top: Math.max(0, offsetIn(node, this.el)) };
     this.fold = null;
     clearTimeout(this.holdTimer);
     this.holdTimer = window.setTimeout(() => {
       this.hold = null;
       this.follow = atBottom(this.el, res.layout.follow_within);
       if (this.follow) this.floor = this.el.scrollTop;
+      if (!this.idle) return;
+      if (this.follow) this.release();
+      else this.trim();
     }, ms);
   }
 
