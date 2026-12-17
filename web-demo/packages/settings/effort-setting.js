@@ -42,3 +42,13 @@ export function effortOptions(ref, list, value, unsetName) {
   if (typeof value === 'string' && value && !options.some((o) => o.value === value)) options.push({ value, name: value });
   return options;
 }
+
+/**
+ * 空值那一项叫什么：这一项清单里自己写了 `default` 的（核心 PC-5 允许），删掉以后用的是那个默认、不是跟随模型，写「默认（off）」；
+ * 没写的写「跟随模型的设置」（2026-12-17 直播线实测：直播包写的 `default = "off"`）。
+ * @param {{default?: any}} item @param {(path: string, fields?: any) => string} text 设置包的字
+ */
+export function unsetName(item, text) {
+  const own = item?.default;
+  return typeof own === 'string' && own ? text('effort_default', { value: own }) : text('effort_unset');
+}

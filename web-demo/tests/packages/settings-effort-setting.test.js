@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { effortOptions, followedModel } from '../../packages/settings/effort-setting.js';
+import { effortOptions, followedModel, unsetName } from '../../packages/settings/effort-setting.js';
 
 const list = {
   providers: [{ id: 'og', models: [
@@ -43,5 +43,15 @@ test('设置页认这个类型：effort 画成下拉，选第一项从这一层�
   const src = readFileSync(new URL('../../packages/settings/rows.js', import.meta.url), 'utf8');
   assert.match(src, /if \(item\.type === 'effort' && !env\) \{/);
   assert.match(src, /followedModel\(\/\*\* @type \{any\} \*\/ \(item\)\.model, dialog\.schema, dialog\.got\)/);
-  assert.match(src, /save\(v === null \? \{ unset: true \} : \{ value: v \}\)/);
+  assert.match(src, /select\(dialog, options, own \?\? null, \(v\) => save\(v === null \? \{ unset: true \} : \{ value: v \}\)\)/);
+});
+
+test('空值那一项：这一项自己写了 default 的写「默认（off）」（删掉以后用的是它），没写的写跟随模型', () => {
+  const text = (/** @type {string} */ path, /** @type {any} */ fields) => (path === 'effort_default' ? `默认（${fields.value}）` : '跟随模型的设置');
+  assert.equal(unsetName({ default: 'off' }, text), '默认（off）');
+  assert.equal(unsetName({}, text), '跟随模型的设置');
+  assert.equal(unsetName({ default: '' }, text), '跟随模型的设置');
+  const src = readFileSync(new URL('../../packages/settings/rows.js', import.meta.url), 'utf8');
+  assert.match(src, /const own = writtenIn\(item\.entry, LAYER\) \? value : null;/, '用默认值的照没设算');
+  assert.match(src, /effortOptions\(ref, dialog\.models, own, unsetName\(item,/);
 });

@@ -12,7 +12,7 @@ import { ChoiceMemo } from './choices-memo.js';
 import { focusOnOpen } from '../../src/lib/touch.js';
 import { menuOptions, noticeFor } from './option-menu.js';
 import { noticeIn } from './confirm.js';
-import { effortOptions, followedModel } from './effort-setting.js';
+import { effortOptions, followedModel, unsetName } from './effort-setting.js';
 
 /**
  * 一组：组名，下面一行行。
@@ -212,8 +212,10 @@ function control(dialog, item, value, save, saveSecret) {
     // 选思考强度的（核心 PC-5）：下拉，第一项跟随模型自己的设置（从这一层删掉），后面是同一个包里那个选模型的项现在那个模型的档位；
     // 那一项改了存完整页重读重画，档位当场跟着换
     const ref = followedModel(/** @type {any} */ (item).model, dialog.schema, dialog.got);
-    const options = effortOptions(ref, dialog.models, value, ctx.text('effort_unset'));
-    return select(dialog, options, value ?? null, (v) => save(v === null ? { unset: true } : { value: v }));
+    // 没写、用的是清单默认值的照没设算：选中第一项（「默认（off）」），默认值不当成存着的值多列一项
+    const own = writtenIn(item.entry, LAYER) ? value : null;
+    const options = effortOptions(ref, dialog.models, own, unsetName(item, (path, fields) => ctx.text(path, fields)));
+    return select(dialog, options, own ?? null, (v) => save(v === null ? { unset: true } : { value: v }));
   }
   if (PICKS.has(item.type) && !env) {
     // 选模型（`reference`）、人格、预设（W-1096）、知识库（PC-3）的：下拉，第一项「继承默认设置」（照核心的默认，写在说明里）；列表里没有的现值照原样留一项
