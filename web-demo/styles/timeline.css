@@ -60,10 +60,11 @@
 }
 .tl-node { display: grid; flex: 0 0 var(--tl-col); width: var(--tl-col); height: var(--tl-col); place-items: center; color: var(--tl-soft); transition: color calc(0.15s * var(--motion-scale)) ease; }
 .tl-node .icon { width: calc(13px * var(--space)); height: calc(13px * var(--space)); }
-/* 名字照旧不缩，放不下先挤后面的对象；只是最宽到这一行减去节点那一格，再长截掉加省略号（issue #104：工具名长的，窄屏上把时间线撑宽；
-   窄屏另见末尾） */
+/* 名字照旧不缩，放不下先挤后面的对象；只是最宽到外面那一格（.tl-head，它跟着这一行缩），再长截掉加省略号（issue #104：工具名长的，
+   窄屏上把时间线撑宽；窄屏另见末尾）。百分比照的是按内容定宽的 .tl-head，不能再扣节点那一格：原来写「100% 减节点那一格」，名字后面
+   什么都没有时被扣掉 20px，「这一轮不说」截成「这一…」（2026-12-17 主人看直播会话） */
 .tl-name {
-  flex: 0 0 auto; max-width: calc(100% - var(--tl-col) - var(--tl-gap)); overflow: hidden; color: var(--text); text-overflow: ellipsis; white-space: nowrap;
+  flex: 0 0 auto; max-width: 100%; overflow: hidden; color: var(--text); text-overflow: ellipsis; white-space: nowrap;
 }
 /* 执行命令的名字那一格写的是她起的短标题（2026-11-12）：长了同对象那样一起挤 */
 .tl-name.is-titled { flex: 0 1 auto; min-width: 0; }
