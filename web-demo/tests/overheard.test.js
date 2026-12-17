@@ -43,7 +43,7 @@ test('连着的旁听收成一行，放在叫 AI 的那句和她那一轮前面�
   // 点开看的是原来那几条，每条带发言人（照群友名字那一行的写法）
   const first = blocks[0].item;
   assert.deepEqual(first.items.map((/** @type {any} */ it) => [it.text, it.speaker.name]), [['今晚谁值班', 'qq:20001'], ['我昨天值过了', 'qq:20017'], ['那就老王吧', 'qq:20001']]);
-  assert.equal(t('overheard', { count: first.count }), '群里另有 3 条');
+  assert.equal(t('overheard', { count: first.count }), '另有 3 条');
 });
 
 test('她这一轮还没结束时来的旁听不切开她的一轮：挪到这一轮后面', () => {
