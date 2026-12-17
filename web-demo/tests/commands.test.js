@@ -5,7 +5,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { loadRes } from './support.js';
-import { typed, menuTyped, filter, find, read, Menu, keptAttachments, revertedEntries, talkAfterRefusal, refusalText, contextMin, baseName, dirName, compactLineArg, lineOutOfRange, pinnedLine, undoQueued, interjects } from '../src/model/commands.js';
+import { typed, menuTyped, filter, find, read, Menu, keptAttachments, revertedEntries, talkAfterRefusal, refusalText, contextMin, baseName, dirName, compactLineArg, lineOutOfRange, pinnedLine, undoQueued, interjects, forVenue } from '../src/model/commands.js';
+import { readFileSync } from 'node:fs';
 
 const res = loadRes();
 const list = res.commands.commands;
@@ -378,4 +379,17 @@ test('Ctrl+Enter 在回答时打断的条件（照 TUI）：这一下发出去�
   assert.equal(interjects(false, [{}]), true, '没写 own 的当自己的（同 undoQueued）');
   assert.equal(interjects(false, [{ own: false }]), false, '只有别处来的排着');
   assert.equal(interjects(false, []), false, '框空着、什么都没排着：不做事');
+});
+
+test('平台会话（listed_by）里网页自己碰会话的命令只在核心给这个会话的目录里有同名时列（2026-12-17 主人定）', () => {
+  const local = [{ name: 'new', summary: '', run: 'new' }, { name: 'undo', session: true, summary: '', run: 'revert' },
+    { name: 'stop', session: true, summary: '', run: 'stop' }, { name: 'help', summary: '', run: 'help' }];
+  const core = [{ name: 'stop', summary: '', run: 'core' }, { name: 'remember', aliases: ['rem'], summary: '', run: 'core' }];
+  assert.deepEqual(forVenue(local, core, true).map((s) => s.name), ['new', 'stop', 'help'], '/undo 核心目录里没有：不列');
+  assert.deepEqual(forVenue(local, core, false).map((s) => s.name), ['new', 'undo', 'stop', 'help'], '本机会话照旧全列');
+  assert.deepEqual(forVenue([{ name: 'rem', session: true, summary: '', run: 'x' }], core, true).map((s) => s.name), ['rem'], '别名对得上也算');
+  // 出厂的 commands.json 里碰会话的几条都标了 session
+  const tagged = JSON.parse(readFileSync(new URL('../resources/commands.json', import.meta.url), 'utf8')).commands.filter((/** @type {any} */ c) => c.session).map((/** @type {any} */ c) => c.name);
+  for (const name of ['undo', 'edit', 'clear', 'rename', 'delete', 'model']) assert.ok(tagged.includes(name), name);
+  for (const name of ['new', 'sessions', 'language', 'help']) assert.ok(!tagged.includes(name), name);
 });

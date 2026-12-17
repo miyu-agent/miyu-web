@@ -13,7 +13,7 @@ import { seqOf } from './entries.js';
 
 /**
  * @typedef {{form: string, summary: string}} Usage 一种写法（核心 O-6 四补的 `usage`）：`/loop stop`，和它的一句说明
- * @typedef {{name: string, aliases?: string[], summary: string, run: string, args?: boolean, argument?: string, usage?: Usage[], later?: boolean}} Spec
+ * @typedef {{name: string, aliases?: string[], summary: string, run: string, args?: boolean, argument?: string, usage?: Usage[], later?: boolean, session?: boolean}} Spec
  *   一条命令：名字（不带 `/`）、别名、列表里的说明、做什么（`ui/commands.js` 照它找处理）、名字后面能不能接参数、参数的提示（核心的命令带）；
  *   有几种写法的（核心给的 `usage`）帮助里一行一种（菜单照 shell 的语法提要一条一行，`argument` 写几种）；`later` 是空会话里列着的核心的命令（要造好的会话才能执行）
  */
@@ -47,6 +47,19 @@ export function mergeSpecs(local, core) {
   const taken = new Set(local.flatMap((s) => [s.name, ...(s.aliases ?? [])]));
   return [...own, ...core.filter((s) => ![s.name, ...(s.aliases ?? [])].some((n) => taken.has(n)))];
 }
+/**
+ * 平台会话（软件包列出的场所会话，会话表那一项带 `listed_by`）里网页自己的命令列哪些（2026-12-17 主人定，直播线报的：打 `/` 列了 32 条，
+ * 核心给这个会话的只有 6 条）：不碰这个会话的照列（`/new`、`/help`……）；碰这个会话的（规格带 `session`：`/undo`、`/edit`……）只在核心给这个
+ * 会话的目录里有同名（或别名）时列，没有的打了照旧交核心、照拒绝的话说。不是平台会话的照旧全列。
+ * @param {Spec[]} local @param {Spec[]} core 核心给这个会话的（`command.catalog {session}`） @param {boolean} venue
+ * @returns {Spec[]}
+ */
+export function forVenue(local, core, venue) {
+  if (!venue) return local;
+  const known = new Set(core.flatMap((s) => [s.name, ...(s.aliases ?? [])]));
+  return local.filter((s) => !s.session || known.has(s.name));
+}
+
 /**
  * @typedef {{kind: 'command', spec: Spec, words: string|null}|{kind: 'unlisted', name: string, words: string|null, opens?: boolean}|{kind: 'unknown'}|{kind: 'later', name: string, words: string|null}|{kind: 'needs_words', spec: Spec}|{kind: 'empty_fixed', spec: Spec}|{kind: 'talk'}} Line
  *   回车时框里那一行是什么（`later`：空会话里打了核心的命令；`unlisted`：列表里没有的名字，`words` 是后面的字，没写的是 `null`；

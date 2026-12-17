@@ -20,7 +20,7 @@ import { replyOf, latestReply } from '../model/reply.js';
 import { Refusal } from '../core/connection.js';
 
 /** @typedef {import('../model/commands.js').Spec} Spec */
-import { mergeSpecs } from '../model/commands.js';
+import { mergeSpecs, forVenue } from '../model/commands.js';
 
 export { refusalText };
 /** @typedef {import('./app.js').App} App */
@@ -39,13 +39,18 @@ export class Commands {
     this.core = [];
     /** 空会话里：核心认的那些命令的名字、别名（小写），打了提示开了会话才能用，不当话发出去 @type {Set<string>} */
     this.later = new Set();
+    /** 正在看的是平台会话（会话表那一项带 `listed_by`）：网页自己碰会话的命令照核心的目录筛（`forVenue`） */
+    this.venue = false;
   }
 
   /** 现在的全部：出厂的在前，登记的照登记的先后，核心的接在后面（和网页撞名的不要，`mergeSpecs`）。 */
-  list() { return mergeSpecs([...this.base, ...this.extra], this.core); }
+  list() { return mergeSpecs(forVenue([...this.base, ...this.extra], this.core, this.venue), this.core); }
 
-  /** 换上核心的那一份。 @param {Spec[]} specs */
-  setCore(specs) { this.core = specs; }
+  /** 换上核心的那一份；`venue` 是这一份是不是给平台会话的。 @param {Spec[]} specs @param {boolean} [venue] */
+  setCore(specs, venue = false) {
+    this.core = specs;
+    this.venue = venue;
+  }
 
   /** 换上空会话里要等会话的那几个名字。 @param {Set<string>} names */
   setLater(names) { this.later = names; }

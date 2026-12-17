@@ -1005,10 +1005,13 @@ export class App {
       return;
     }
     this.commands.setLater(new Set());
+    // 平台会话（软件包列出的场所会话）：网页自己碰会话的命令照核心给它的目录筛；问回来以前先照空的筛，不先露出用不了的
+    const venue = !!this.store.summary(session)?.listed_by;
+    if (venue !== this.commands.venue) this.commands.setCore([], venue);
     const got = await this.store.conn.request('command.catalog', { session }).catch(() => null);
     if (this.current !== session || !got) return;
     this.setSkills(got.skills, session);
-    this.commands.setCore(coreSpecs(got.commands ?? []));
+    this.commands.setCore(coreSpecs(got.commands ?? []), venue);
     this.composer.menu.update(this.composer.input.value);
   }
 

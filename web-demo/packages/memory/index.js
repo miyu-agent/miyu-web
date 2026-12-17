@@ -25,7 +25,7 @@ export function apply(ctx) {
     ctx.settings?.open?.('memory');
   };
   ctx.commands.register({ name: 'memory', summary: ctx.text('command') }, () => open(null));
-  ctx.commands.register({ name: 'dream', summary: ctx.text('dream_command'), args: true, argument: '[stop]' }, (/** @type {string|null|undefined} */ words) => dream(ctx, words));
+  ctx.commands.register({ name: 'dream', session: true, summary: ctx.text('dream_command'), args: true, argument: '[stop]' }, (/** @type {string|null|undefined} */ words) => dream(ctx, words));
   // 整理时人说了话：把她叫醒，那一块收起，整理转到后台跑完（2026-10-20 项目主人：「做梦中还能回复我的消息，这不合理」）
   ctx.on('message.sent', (/** @type {any} */ e) => {
     if (running && running.session === e?.session) running.background();

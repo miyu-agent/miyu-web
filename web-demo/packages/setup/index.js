@@ -723,9 +723,9 @@ export function apply(ctx) {
       listOf(t('info.switch_preset'), presetRows(now, (p) => { if (p !== now) confirmInList(session, { preset: p === false ? null : p }); }, () => pickFor('preset')));
     }
   };
-  ctx.commands.register({ name: 'persona', summary: t('command_persona') }, () => pickFor('persona'));
-  ctx.commands.register({ name: 'preset', summary: t('command_preset') }, () => pickFor('preset'));
-  ctx.commands.register({ name: 'workspace', summary: t('command'), args: true }, async (words) => {
+  ctx.commands.register({ name: 'persona', session: true, summary: t('command_persona') }, () => pickFor('persona'));
+  ctx.commands.register({ name: 'preset', session: true, summary: t('command_preset') }, () => pickFor('preset'));
+  ctx.commands.register({ name: 'workspace', session: true, summary: t('command'), args: true }, async (words) => {
     const text = (words ?? '').trim();
     // 空会话里没写路径：开工作区的卡片（输入框上面不再有工作区按钮，W-1209）
     if (!text) return chat.current() ? openWorkspaces(pathBtn ?? info, true) : void openWorkspaceCard(workspaceDeps());

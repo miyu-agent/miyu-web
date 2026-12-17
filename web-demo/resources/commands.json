@@ -1,5 +1,5 @@
 {
-  "note": "斜杠命令（蓝图 web.md「斜杠命令」）：照 TUI 演示的 commands.json，去掉网页用不上的 /icons、/exit 和别的演示命令（/demo-todo 2026-10-07 也删了）。run 是做什么（src/ui/commands.js 的 RUNS），都是真的（假命令 2026-10-07 删了，/help 做成真的）。aliases 是别名，args 是名字后面能接参数。summary 每种语言各写一句（蓝图 web.md「界面语言」，照 TUI 那一份）。",
+  "note": "斜杠命令（蓝图 web.md「斜杠命令」）：照 TUI 演示的 commands.json，去掉网页用不上的 /icons、/exit 和别的演示命令（/demo-todo 2026-10-07 也删了）。run 是做什么（src/ui/commands.js 的 RUNS），都是真的（假命令 2026-10-07 删了，/help 做成真的）。aliases 是别名，args 是名字后面能接参数，session 是碰正在看的这个会话（平台会话里只在核心给这个会话的命令目录里有同名的才列，2026-12-17 主人定）。summary 每种语言各写一句（蓝图 web.md「界面语言」，照 TUI 那一份）。",
   "opens_session": [
     "loop"
   ],
@@ -11,6 +11,7 @@
   "commands": [
     {
       "name": "undo",
+      "session": true,
       "aliases": [
         "rewind"
       ],
@@ -23,6 +24,7 @@
     },
     {
       "name": "restore",
+      "session": true,
       "summary": {
         "zh": "恢复刚才撤回的内容",
         "en": "Bring back what you just undid",
@@ -32,6 +34,7 @@
     },
     {
       "name": "redo",
+      "session": true,
       "summary": {
         "zh": "撤回你最近发出的一句话，用原来的话重新来一次",
         "en": "Undo the last message you sent and run it again",
@@ -41,6 +44,7 @@
     },
     {
       "name": "edit",
+      "session": true,
       "summary": {
         "zh": "编辑上一条消息并重新发送",
         "en": "Edit the last message and resend",
@@ -50,6 +54,7 @@
     },
     {
       "name": "compact",
+      "session": true,
       "summary": {
         "zh": "压缩上下文，可附摘要要求",
         "en": "Compact the context, optionally with summary instructions",
@@ -60,6 +65,7 @@
     },
     {
       "name": "clear",
+      "session": true,
       "aliases": [
         "reset"
       ],
@@ -72,6 +78,7 @@
     },
     {
       "name": "stop",
+      "session": true,
       "summary": {
         "zh": "停止这个会话中所有正在运行的任务",
         "en": "Stop everything running in the session",
@@ -81,6 +88,7 @@
     },
     {
       "name": "recap",
+      "session": true,
       "summary": {
         "zh": "回顾AI的进展：进行中、已完成、待完成",
         "en": "Recap the AI's progress: in progress, done, to do",
@@ -99,6 +107,7 @@
     },
     {
       "name": "delete",
+      "session": true,
       "summary": {
         "zh": "删除当前会话",
         "en": "Delete this session",
@@ -121,6 +130,7 @@
     },
     {
       "name": "rename",
+      "session": true,
       "summary": {
         "zh": "重命名会话；不带名字时让 AI 重新起一个，写 - 去掉标题",
         "en": "Rename the session; with no name, the AI picks a new title; - removes it",
@@ -141,6 +151,7 @@
     },
     {
       "name": "model",
+      "session": true,
       "summary": {
         "zh": "切换本会话的模型，可附模型名或 @池名",
         "en": "Switch this session's model, optionally a model name or @pool",
@@ -151,6 +162,7 @@
     },
     {
       "name": "context",
+      "session": true,
       "summary": {
         "zh": "查看上下文明细；带数值设这个会话的上下文上限（如 128k），off 去掉",
         "en": "Show the context breakdown; with a number, cap this session's context (e.g. 128k), off to remove",
@@ -161,6 +173,7 @@
     },
     {
       "name": "compact-line",
+      "session": true,
       "summary": {
         "zh": "设这个会话的压缩线：/compact-line 70，off 跟着设置",
         "en": "Set this session's compaction line: /compact-line 70, off to follow settings",
