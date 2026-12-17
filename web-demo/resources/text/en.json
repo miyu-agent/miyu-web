@@ -470,6 +470,7 @@
     "external": "External",
     "external_speaker": "{name} ({id})",
     "external_manager": "{who} · Admin",
+    "external_owner": "Owner",
     "poke": "{who} poked you{suffix}",
     "tail": "Showing the last {count} lines",
     "no_output": "No output saved",

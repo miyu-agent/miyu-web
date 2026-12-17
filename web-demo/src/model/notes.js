@@ -69,10 +69,15 @@ function externalName(by) {
   return by.role === 'manager' ? t('notes.external_manager', { who }) : who;
 }
 
-/** 场所里的人是谁：「昵称（qq:号）」，没名字的写号，号也没有的写「外部」（不带管理员的记号）。 @param {any} by */
+/**
+ * 场所里的人是谁：「昵称（qq:号）」，没名字的写号，号也没有的写「外部」（不带管理员的记号）。认出是主人的（`owner: true`）只写名字，
+ * 没名字的写「主人」（2026-12-17 主人看直播会话：「shorin（live:owner）」看着奇怪）。
+ * @param {any} by
+ */
 function externalWho(by) {
   const id = typeof by?.id === 'string' ? by.id : '';
   const name = typeof by?.name === 'string' ? by.name.trim() : '';
+  if (by?.owner === true) return name || res.text.notes.external_owner;
   return name && id ? t('notes.external_speaker', { name, id }) : name || id || res.text.notes.external;
 }
 

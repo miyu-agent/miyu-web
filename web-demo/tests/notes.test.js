@@ -35,6 +35,15 @@ test('场所里的人（核心 VW-2：from 多一格 name，venue.name）：写�
   assert.equal(of({ kind: 'external', venue, id: 'qq:1', name: '<b>x</b>' }).name, '<b>x</b>（qq:1）');
 });
 
+test('场所里认出是主人的（by.owner，2026-12-17 主人看直播会话：「shorin（live:owner）」看着奇怪）：只写名字，没名字的写「主人」', () => {
+  const of = (by) => speakerOf(by, new Map(), null);
+  const venue = 'live:260445';
+  assert.deepEqual(of({ kind: 'external', venue, id: 'live:owner', owner: true, name: 'shorin' }), { kind: 'external', name: 'shorin' });
+  assert.deepEqual(of({ kind: 'external', venue, id: 'live:owner', owner: true }), { kind: 'external', name: '主人' }, '没名字的不写号');
+  assert.deepEqual(of({ kind: 'external', venue: 'qq:group:1', id: 'qq:10001', owner: true, role: 'manager', name: 'shorin' }), { kind: 'external', name: 'shorin · 管理员' });
+  assert.deepEqual(of({ kind: 'external', venue, id: 'live:fan', owner: false, name: '路人' }), { kind: 'external', name: '路人（live:fan）' }, '别人照旧带号');
+});
+
 test('模型连上了却一直不出字（核心 YC-3 的 stalled，W-1138）：写「模型没有响应」，原话接在后面', () => {
   assert.equal(failureText({ class: 'stalled', message: '空闲超时：180 秒没有收到新的内容' }), '模型没有响应：空闲超时：180 秒没有收到新的内容');
   assert.equal(failureText({ class: 'stalled' }), '模型没有响应');
