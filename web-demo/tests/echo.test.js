@@ -38,3 +38,12 @@ test('别人说的、一样的字不算你这句交回来了', () => {
   const echo = /** @type {any} */ (echoFor('好', 's1', false, []));
   assert.equal(withEcho([said('好', 'session')], echo, 's1').done, false);
 });
+
+test('能操作的场所会话（核心 VL-4）：主人在界面上说的话记成平台上认出是主人的那个人（external、owner），交回来了照样换掉先画的那句', () => {
+  const said = (/** @type {any} */ speaker) => ({ type: 'user', text: '再说一段长的', speaker });
+  const echo = echoFor('再说一段长的', 'live', false, []);
+  const back = [said({ kind: 'external', name: 'shorin', owner: true })];
+  assert.equal(withEcho(back, echo, 'live').done, true, '原来只认 person，先画的那句一直挂着（2026-12-17 直播会话）');
+  // 平台上别人说了一字不差的话不算交回来
+  assert.equal(withEcho([said({ kind: 'external', name: '路人' })], echo, 'live').done, false);
+});

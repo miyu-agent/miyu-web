@@ -47,7 +47,8 @@ export function speakerOf(by, jobs, parent = null) {
     return { kind: 'session', name: t('notes.session_speaker', { id: shortSession(String(by.id ?? '')) }), id: by.id };
   }
   if (by?.kind === 'harness') return { kind: 'harness', name: t('notes.harness_speaker', { name: by.name ?? '' }) };
-  if (by?.kind === 'external') return { kind: 'external', name: externalName(by) };
+  // 认出是主人的带上 `owner`：能操作的场所会话里主人在界面上说的话也记成这样（核心 VL-4），先画的那一句照它认（`echo.js`）
+  if (by?.kind === 'external') return { kind: 'external', name: externalName(by), ...(by.owner === true ? { owner: true } : {}) };
   // 到点的定时任务、循环交进来的（核心 J-1 上、J-2）：「定时任务 t3」，循环的写「循环」，AI 自己挂的定时触发（核心 FX-21：没有 `loop`、
   // 不是人建的）写「定时触发」
   if (by?.kind === 'schedule') {

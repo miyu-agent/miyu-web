@@ -13,8 +13,15 @@
  *   先画成跑着的那种（`ui/shell.js`）
  */
 
+/**
+ * 这一句是不是你说的：人（`person`），或者平台上认出是主人的那个人（`external` 带 `owner`）——能操作的场所会话里主人在界面上说的话
+ * 核心记成后一种（核心 VL-4；2026-12-17 直播会话：原来只认前一种，先画的那句一直挂着）。
+ * @param {any} it
+ */
+const fromYou = (it) => !it.speaker || it.speaker.kind === 'person' || (it.speaker.kind === 'external' && it.speaker.owner === true);
+
 /** 正文里你说的、和 `text` 一字不差的几条 @param {any[]} items @param {string} text */
-const countSaid = (items, text) => items.filter((it) => it.type === 'user' && (!it.speaker || it.speaker.kind === 'person') && it.text === text).length;
+const countSaid = (items, text) => items.filter((it) => it.type === 'user' && fromYou(it) && it.text === text).length;
 
 /**
  * 按发送时要不要先画：交回要记下的，不画的交 `null`。
