@@ -16,6 +16,7 @@
     { "id": "app" },
     { "id": "rail" },
     { "id": "mermaid" },
+    { "id": "tree" },
     { "id": "lightbox" },
     { "id": "asking" },
     { "id": "setup" },

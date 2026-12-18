@@ -1158,6 +1158,54 @@
       ".mermaid-figure"
     ]
   },
+  "tree.source-toggle": {
+    "zh": "目录树卡片：源码、目录树的切换",
+    "select": [
+      ".tree-source-toggle"
+    ]
+  },
+  "tree.body": {
+    "zh": "目录树卡片：树那一块",
+    "select": [
+      ".tree-body"
+    ]
+  },
+  "tree.row": {
+    "zh": "目录树卡片：一行",
+    "select": [
+      ".tree-row"
+    ]
+  },
+  "tree.indent": {
+    "zh": "目录树卡片：缩进的细竖线",
+    "select": [
+      ".tree-indent"
+    ]
+  },
+  "tree.chevron": {
+    "zh": "目录树卡片：文件夹的箭头",
+    "select": [
+      ".tree-chevron"
+    ]
+  },
+  "tree.icon": {
+    "zh": "目录树卡片：文件夹、文件的图标",
+    "select": [
+      ".tree-icon"
+    ]
+  },
+  "tree.comment": {
+    "zh": "目录树卡片：注释",
+    "select": [
+      ".tree-comment"
+    ]
+  },
+  "tree.copy-path": {
+    "zh": "目录树卡片：复制路径",
+    "select": [
+      ".tree-copy-path"
+    ]
+  },
   "dock.pulse": {
     "zh": "── 运行状态行和排着的话",
     "select": [

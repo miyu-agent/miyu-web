@@ -1,0 +1,49 @@
+/* 目录树卡片（软件包 tree；蓝图 web.md「目录树卡片」）：卡片、头一行、复制照代码块（.code-block、.code-toolbar、.code-copy-button），
+   这里只写树自己的：切源码的按钮、一行一项、缩进的细竖线、悬停露出的复制路径 */
+.tree-actions { display: flex; align-items: center; gap: calc(2px * var(--space)); }
+/* 「源码」「目录树」是字：用界面字体，样子同 mermaid 图那一排，颜色照代码块的头一行 */
+.tree-source-toggle {
+  height: 23px; padding: 0 calc(8px * var(--space)); border: 0; border-radius: var(--radius); background: transparent;
+  color: color-mix(in srgb, var(--code-ink) 60%, transparent); font: calc(11px * var(--text-scale)) var(--font-ui); white-space: nowrap; cursor: pointer;
+  transition: background-color calc(0.15s * var(--motion-scale)) ease, color calc(0.15s * var(--motion-scale)) ease;
+}
+.tree-source-toggle:hover { background: color-mix(in srgb, var(--code-ink) 12%, transparent); color: var(--code-ink); }
+.tree-source-toggle.is-active { background: color-mix(in srgb, var(--code-ink) 16%, transparent); color: var(--code-ink); }
+
+/* 树：同代码那一截的字号、行高、最高 420px 自己滚；宽了横着滚 */
+.tree-body {
+  max-height: 420px; padding: calc(4px * var(--space)) calc(10px * var(--space)) calc(13px * var(--space)); overflow: auto; color: var(--code-ink);
+  font-family: var(--font-code); font-size: calc(12.5px * var(--text-scale)); line-height: 1.7;
+}
+.tree-body[hidden], .tree-row[hidden] { display: none; }
+.tree-row {
+  --tree-step: 1.4em;
+  display: flex; width: max-content; min-width: 100%; box-sizing: border-box; align-items: center; gap: calc(5px * var(--space));
+  padding: 0 calc(6px * var(--space)); border-radius: var(--radius); white-space: pre;
+}
+.tree-row:hover { background: color-mix(in srgb, var(--code-ink) 6%, transparent); }
+.tree-row.is-dir { cursor: pointer; }
+.tree-row:focus-visible { outline: var(--focus-ring, 2px solid var(--accent)); outline-offset: -2px; }
+/* 一层一条细竖线，对着上一层箭头的正中（箭头那一格 1em 宽） */
+.tree-indent {
+  flex: none; width: calc(var(--tree-depth, 0) * var(--tree-step)); align-self: stretch; margin-right: calc(-5px * var(--space));
+  background-image: repeating-linear-gradient(to right, transparent 0 0.5em, color-mix(in srgb, var(--code-ink) 16%, transparent) 0.5em calc(0.5em + 1px), transparent calc(0.5em + 1px) var(--tree-step));
+}
+.tree-chevron { display: grid; flex: none; width: 1em; place-items: center; color: color-mix(in srgb, var(--code-ink) 45%, transparent); }
+.tree-chevron .icon { width: calc(11px * var(--space)); height: calc(11px * var(--space)); transform: rotate(90deg); transition: transform calc(0.15s * var(--motion-scale)) ease; }
+.tree-row.is-folded .tree-chevron .icon { transform: none; }
+.tree-icon { display: grid; flex: none; place-items: center; color: color-mix(in srgb, var(--code-ink) 55%, transparent); }
+.tree-icon .icon { width: calc(13px * var(--space)); height: calc(13px * var(--space)); }
+.tree-comment { color: var(--tok-c); font-style: italic; }
+/* 复制路径：悬停这一行才露（触屏上一直露），小一号的复制按钮 */
+.tree-copy-path {
+  display: grid; flex: none; width: 22px; height: 20px; place-items: center; margin-left: calc(4px * var(--space)); padding: 0; border: 0;
+  border-radius: var(--radius); background: transparent; color: color-mix(in srgb, var(--code-ink) 55%, transparent); cursor: pointer; opacity: 0;
+  transition: opacity calc(0.15s * var(--motion-scale)) ease, background-color calc(0.15s * var(--motion-scale)) ease;
+}
+.tree-copy-path .icon { width: calc(12px * var(--space)); height: calc(12px * var(--space)); }
+.tree-row:hover .tree-copy-path, .tree-copy-path:focus-visible { opacity: 1; }
+.tree-copy-path:hover { background: color-mix(in srgb, var(--code-ink) 12%, transparent); color: var(--code-ink); }
+@media (hover: none) { .tree-copy-path { opacity: 1; } }
+/* 切到源码：代码那一截照树的高度（card.js 量好写上），长了在里面滚 */
+.tree-block > pre.tree-source { box-sizing: border-box; }

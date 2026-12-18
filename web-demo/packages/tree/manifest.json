@@ -1,0 +1,48 @@
+{
+  "id": "tree",
+  "version": "0.1.0",
+  "name": {
+    "zh": "目录树卡片",
+    "en": "Directory tree cards",
+    "ja": "ディレクトリツリーカード"
+  },
+  "summary": {
+    "zh": "将回答中的目录树画成可折叠的卡片",
+    "en": "Render directory trees in replies as collapsible cards",
+    "ja": "回答中のディレクトリツリーを折りたためるカードにする"
+  },
+  "kind": "optional",
+  "description": {
+    "zh": "AI 回答里用 ├──、└── 画的目录树，写完以后画成卡片：文件夹能收起、展开，每一行能复制从根拼起的路径，能切回源码、复制原文；停用了照代码块写。"
+  },
+  "inject": [
+    "slots",
+    "markdown"
+  ],
+  "styles": [
+    "style.css"
+  ],
+  "text": {
+    "zh": {
+      "label": "目录树",
+      "source": "源码",
+      "tree": "目录树",
+      "copy": "复制原文",
+      "copy_path": "复制路径"
+    },
+    "en": {
+      "label": "Directory tree",
+      "source": "Source",
+      "tree": "Tree",
+      "copy": "Copy source",
+      "copy_path": "Copy path"
+    },
+    "ja": {
+      "label": "ディレクトリツリー",
+      "source": "ソース",
+      "tree": "ツリー",
+      "copy": "ソースをコピー",
+      "copy_path": "パスをコピー"
+    }
+  }
+}
