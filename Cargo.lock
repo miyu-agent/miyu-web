@@ -1184,7 +1184,7 @@ dependencies = [
 
 [[package]]
 name = "miyu-desk"
-version = "2026.12.3"
+version = "2026.12.4"
 dependencies = [
  "serde_json",
  "tokio",
@@ -1364,7 +1364,7 @@ dependencies = [
 
 [[package]]
 name = "miyu-web"
-version = "2026.12.3"
+version = "2026.12.4"
 dependencies = [
  "base64 0.22.1",
  "futures-util",
@@ -1388,7 +1388,7 @@ dependencies = [
 
 [[package]]
 name = "miyu-webserve"
-version = "2026.12.3"
+version = "2026.12.4"
 dependencies = [
  "futures-util",
  "http-body-util",
@@ -2946,7 +2946,7 @@ checksum = "3ad82d2a33cdc9674dc7465672f271e096168fcdbe0f799d9e6db8c5892679dc"
 
 [[package]]
 name = "xtask"
-version = "2026.12.3"
+version = "2026.12.4"
 dependencies = [
  "serde_json",
 ]
