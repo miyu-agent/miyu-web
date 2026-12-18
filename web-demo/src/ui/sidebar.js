@@ -68,6 +68,8 @@ export class Sidebar {
     this.renameInput = null;
     /** 多选：在不在多选、勾了哪些、上一次点的（`Shift` 连选从它起） */
     this.selecting = false;
+    /** 在一个项目里多选（项目的 ⋯ 菜单里的「多选」，2026-12-18 主人）：那个项目的编号；`null` 是「会话」那一栏的多选 @type {string|null} */
+    this.selectIn = null;
     this.selected = /** @type {Set<string>} */ (new Set());
     this.anchor = /** @type {string|null} */ (null);
     /** 正在删的：不再画（在收的动画里）；还有几批在收（收的时候不重画） */
@@ -264,16 +266,23 @@ export class Sidebar {
   drawGroup() {
     const button = (name, label, run, cls = '', disabled = false) =>
       h(`button.icon-button.session-group-button${cls}`, { type: 'button', title: label, 'aria-label': label, disabled, onclick: run }, icon(name));
-    this.groupTitle.textContent = this.selecting ? t('sidebar.selected', { count: this.selected.size }) : t('sidebar.sessions');
+    const loose = this.selecting && !this.selectIn;
+    this.groupTitle.textContent = loose ? t('sidebar.selected', { count: this.selected.size }) : t('sidebar.sessions');
     // 全选、删除照多选时能勾的（「会话」那一栏的：不在项目里、没置顶的）
-    const known = new Set(this.on.projects().list.map((p) => p.project));
-    const order = this.last[0].filter((it) => !it.pinned && !lockedListed(it) && !(this.on.projects().supported && it.project && known.has(it.project))).map((it) => it.session);
-    replace(this.groupTools, this.selecting
+    const order = this.pickable();
+    replace(this.groupTools, loose
       ? [button('check-check', t('sidebar.select_all'), () => { this.selected = new Set(order); this.render(...this.last); }),
         button('trash-2', t('sidebar.delete'), () => this.removeAll(order.filter((id) => this.selected.has(id))), '.is-danger', this.selected.size === 0),
         button('x', t('sidebar.select_exit'), () => this.select(false))]
       : [button('list-checks', t('sidebar.select'), () => this.select(true), '.is-select')]);
-    this.el.classList.toggle('is-selecting', this.selecting);
+    this.el.classList.toggle('is-selecting', loose);
+  }
+
+  /** 多选时能勾的，照左栏的先后：「会话」那一栏的（不在项目里、没置顶的、能操作的）；在一个项目里多选的是那个项目里没置顶的 */
+  pickable() {
+    const known = new Set(this.on.projects().list.map((p) => p.project));
+    const inProject = (/** @type {any} */ it) => this.on.projects().supported && !!it.project && known.has(it.project);
+    return this.last[0].filter((it) => !it.pinned && !lockedListed(it) && (this.selectIn ? inProject(it) && it.project === this.selectIn : !inProject(it))).map((it) => it.session);
   }
 
   /**
@@ -305,9 +314,11 @@ export class Sidebar {
     const rest = archiveLast(split.rest.filter((it) => !fromTerminal(it)));
     const terminal = split.rest.filter(fromTerminal);
     const limit = (/** @type {string} */ key) => this.shownIn.get(key) ?? res.layout.sidebar_rows;
-    const cap = this.selecting ? { shown: rest, more: false } : capTops(rest, pinned.some((it) => it.session === current) ? null : current, limit('loose'));
+    // 「会话」那一栏在多选（不是在一个项目里多选）
+    const looseSel = this.selecting && !this.selectIn;
+    const cap = looseSel ? { shown: rest, more: false } : capTops(rest, pinned.some((it) => it.session === current) ? null : current, limit('loose'));
     // 左栏还没列进来的（分段加载，`store.listMore`）也算还有：点了「显示更多」接着列
-    const restMore = cap.more || (!this.selecting && this.on.unlisted() > 0);
+    const restMore = cap.more || (!looseSel && this.on.unlisted() > 0);
     const termCap = capTops(terminal, current, limit('terminal'));
     const listedCaps = split.groups.map((g) => ({ ...g, cap: capTops(g.rows, current, limit(`listed:${g.package}`)) }));
     const perProject = showProjects ? projectRows(kept, projects.list) : new Map();
@@ -321,6 +332,8 @@ export class Sidebar {
     // 多选时只列顶层的；平常照树排
     const tree = (list) => treeRows(list, (id) => this.on.kids(id), { current, open: this.openTree, done: this.doneOpen });
     const pinnedRows = pinned.length ? tree(pinned) : [];
+    // 多选时的行：只列顶层的、能勾
+    const flat = (/** @type {any[]} */ list) => list.map((it) => ({ kind: /** @type {const} */ ('session'), session: it.session, depth: 0, item: it, hasKids: false, open: false, pick: true }));
     // 一个项目一块：收着的、里面有在跑的写 `(N)`；默认有在跑的、正在看的在里面的展开（同子代理的树），人点过的照人点的
     const topOf = current ? pathOf(current, (id) => this.on.parentOf?.(id) ?? null)[0] : null;
     const blocks = showProjects ? projects.list.map((p) => {
@@ -328,14 +341,16 @@ export class Sidebar {
       const count = list.reduce((n, it) => n + (it.running ? 1 : 0) + this.busyBelow(it.session), 0);
       const here = !!topOf && kept.some((it) => it.session === topOf && it.project === p.project);
       const open = this.projectOpen.get(p.project) ?? (count > 0 || here);
+      // 在这个项目里多选：行换成勾选框（只列顶层的、全部露出，同「会话」那一栏的多选）；置顶的不在这里
+      const picking = this.selectIn === p.project;
       // 展开着的露前几个（`sidebar_project_rows`），正在看的不在里面的排在最后照样露；点了「显示更多」露全部（2026-12-18 主人，issue #111）
-      const pcap = this.projectAll.has(p.project) ? { shown: list, more: false } : capTops(list, topOf, res.layout.sidebar_project_rows);
+      const pcap = picking || this.projectAll.has(p.project) ? { shown: list, more: false } : capTops(list, topOf, res.layout.sidebar_project_rows);
+      const less = !picking && this.projectAll.has(p.project) && list.length > res.layout.sidebar_project_rows;
       // 收着的也画着里面的会话（藏在收起来的那一截里）：展开、收起只在原地换样子，高度缓过去，中途重画也不打断（2026-10-19 项目主人：收起动画有问题）
-      return { project: p, open, count, rows: tree(pcap.shown), more: pcap.more, less: this.projectAll.has(p.project) && list.length > res.layout.sidebar_project_rows };
+      return { project: p, open, count, rows: picking ? flat(list.filter((it) => !it.pinned)) : tree(pcap.shown), more: pcap.more, less, picking };
     }) : [];
     // 「会话」那一栏照时间分组：「最近」那一组没有自己的头（就是这一栏的头），别的一组一个头，组里照树排；多选时只列顶层的、能勾
-    const flat = (/** @type {any[]} */ list) => list.map((it) => ({ kind: /** @type {const} */ ('session'), session: it.session, depth: 0, item: it, hasKids: false, open: false, pick: true }));
-    const grouped = byTime(cap.shown, Date.now(), spokenAt).map((g) => ({ group: g.group, rows: this.selecting ? flat(g.rows) : tree(g.rows) }));
+    const grouped = byTime(cap.shown, Date.now(), spokenAt).map((g) => ({ group: g.group, rows: looseSel ? flat(g.rows) : tree(g.rows) }));
     // 存档那一段画在「终端集成」下面、「查看全部」上面：排在别的会话后面（设计 58 第三节第 4 条）
     const groups = grouped.filter((g) => g.group !== ARCHIVE_GROUP);
     const archiveRows = grouped.find((g) => g.group === ARCHIVE_GROUP)?.rows ?? [];
@@ -344,7 +359,8 @@ export class Sidebar {
     const listedRows = listedBlocks.flatMap((g) => g.rows);
     const rows = [...pinnedRows, ...blocks.flatMap((b) => b.rows), ...groups.flatMap((g) => g.rows), ...termRows, ...listedRows, ...archiveRows];
     const sig = JSON.stringify([rows, grouped.map((g) => [g.group, g.rows.length]), blocks.map((b) => [b.project, b.count, b.rows.length, b.more, b.less]), showProjects,
-      listedCaps.map((g) => [g.package, g.name, g.cap.more]), current, this.menuFor, this.moving, this.renaming, this.selecting, [...this.selected], restMore, termCap.more, [...this.shownIn], this.on.dark()]);
+      listedCaps.map((g) => [g.package, g.name, g.cap.more]), current, this.menuFor, this.moving, this.renaming, this.selecting, this.selectIn, [...this.selected], restMore, termCap.more,
+      [...this.shownIn], this.on.dark()]);
     if (sig !== this.drawn) {
       this.drawn = sig;
       // 露满了的一栏、一组末尾一行：「显示更多」原地再露 `sidebar_rows` 个（「会话」那一栏还没列进来的接着列，分段加载），「收起」回到起先的
@@ -374,6 +390,12 @@ export class Sidebar {
           this.drawn = '';
           this.render(...this.last);
         },
+        // 在这个项目里多选：菜单收起，进多选；勾了几个、全选、删除、退出画在项目那一行（同「会话」那一栏的栏头）
+        select: (/** @type {string} */ id) => { this.toggleMenu(null); this.select(true, id); },
+        picked: this.selected.size,
+        selectAll: () => { this.selected = new Set(this.pickable()); this.render(...this.last); },
+        removePicked: () => this.removeAll(this.pickable().filter((id) => this.selected.has(id))),
+        exitSelect: () => this.select(false),
         // 删除项目点了：这个菜单收起，再弹出一个问一句的小菜单（2026-10-19 项目主人：要有第二个菜单当反馈，但要流畅地出来，原来像卡了）
         arm: (/** @type {string} */ id) => {
           const open = this.items.querySelector('.session-menu');
@@ -384,7 +406,7 @@ export class Sidebar {
       };
       // 一栏一块：头、下面收起来的那一截；整块是放得下会话的一块（拖会话，`sidebar-drag.js` 照 `data-zone`，亮的时候整块亮）
       const section = (/** @type {string} */ key, /** @type {HTMLElement} */ head, /** @type {(Node|null)[]} */ body, /** @type {string|null} */ zone) =>
-        h(`div.sb-section${this.folded.has(key) && !(this.selecting && key === 'sessions') ? '.is-folded' : ''}`, { dataset: { section: key, ...(zone ? { zone } : {}) } },
+        h(`div.sb-section${this.folded.has(key) && !(looseSel && key === 'sessions') ? '.is-folded' : ''}`, { dataset: { section: key, ...(zone ? { zone } : {}) } },
           head, h('div.sb-section-body', h('div.sb-section-inner', body)));
       const sessionsBody = groups.length
         ? groups.flatMap((g) => [g.group === 'recent' ? null : this.timeHeaders.get(g.group) ?? null, ...g.rows.map(draw)])
@@ -396,7 +418,7 @@ export class Sidebar {
         pinned.length ? section('pin', this.pinnedHeader, pinnedRows.map(draw), 'pin') : null,
         showProjects ? section('projects', this.projectsHeader, blocks.map((b) => projectBlock(bar, b)), null) : null,
         section('sessions', this.groupHeader, [...sessionsBody, termRows.length ? section('terminal', this.terminalHeader, [...termRows.map(draw), line('terminal', termCap.more, false)], null) : null,
-          ...listedBody, ...archiveBody, this.selecting ? null : line('loose', restMore, true)], 'loose'),
+          ...listedBody, ...archiveBody, looseSel ? null : line('loose', restMore, true)], 'loose'),
       ]);
       this.slide(was);
       this.placeMenu();
@@ -425,7 +447,7 @@ export class Sidebar {
    * @param {string} key
    */
   fold(key) {
-    if (this.selecting && key === 'sessions') return;
+    if (this.selecting && !this.selectIn && key === 'sessions') return;
     if (this.folded.has(key)) this.folded.delete(key);
     else this.folded.add(key);
     this.on.prefs?.set(FOLDED, [...this.folded]);
@@ -675,9 +697,11 @@ export class Sidebar {
     else this.render(...this.last);
   }
 
-  /** 进、出多选：出来时勾的都清掉。 */
-  select(on) {
+  /** 进、出多选：出来时勾的都清掉。在一个项目里多选的（`project`）那个项目展开。 @param {boolean} on @param {string|null} [project] */
+  select(on, project = null) {
     this.selecting = on;
+    this.selectIn = on ? project : null;
+    if (on && project) this.projectOpen.set(project, true);
     this.selected = new Set();
     this.anchor = null;
     this.menuFor = null;
@@ -688,8 +712,7 @@ export class Sidebar {
 
   /** 点一项：勾上、去掉；`Shift` 点把上一次点的和这一项之间的都勾上。 */
   pick(id, shift) {
-    const known = new Set(this.on.projects().list.map((p) => p.project));
-    const order = this.last[0].filter((it) => !it.pinned && !lockedListed(it) && !(this.on.projects().supported && it.project && known.has(it.project))).map((it) => it.session);
+    const order = this.pickable();
     this.selected = shift ? range(this.selected, order, this.anchor, id) : toggle(this.selected, id);
     this.anchor = id;
     this.render(...this.last);

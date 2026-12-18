@@ -4785,6 +4785,18 @@
       ".session-done-arrow"
     ]
   },
+  "project.select-tools": {
+    "zh": "左栏的项目：多选时的全选、删除、退出",
+    "select": [
+      ".project-select-tools"
+    ]
+  },
+  "project.picking": {
+    "zh": "左栏的项目：在里面多选",
+    "select": [
+      ".project.is-picking"
+    ]
+  },
   "session.all": {
     "zh": "左栏露满了：显示更多、收起",
     "select": [

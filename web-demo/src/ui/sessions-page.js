@@ -229,7 +229,7 @@ export class SessionsPage {
     this.live = this.liveSig();
     // 左栏头上交互区亮哪一行：项目页、「项目」那一页亮「项目」
     if (this.isOpen()) this.on.page?.(this.view === 'sessions' ? 'sessions' : 'projects');
-    // 「项目」那一页、项目页不多选；要的项目没了（别处删了）回「项目」那一页
+    // 「项目」那一页不多选（项目页的多选画在它自己那一排，`projects-page.js`）；要的项目没了（别处删了）回「项目」那一页
     if (this.view === 'project' && !this.projects().some((p) => p.project === this.projectId)) this.view = 'projects';
     if (this.view === 'projects' && !this.on.projects().supported) this.view = 'sessions';
     this.head.hidden = this.view === 'project';

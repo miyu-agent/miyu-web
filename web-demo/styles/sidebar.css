@@ -372,6 +372,10 @@ body.is-dragging-session, body.is-dragging-session * { cursor: grabbing !importa
 .project:not(.is-open) .project-folder .icon + .icon { display: none; }
 .project.is-open .project-folder .icon:first-child { display: none; }
 .project-row .session-trailing { right: 22px; padding: 0 calc(2px * var(--space)); }
+/* 在这个项目里多选：右边全选、删除、退出一直露着（同「会话」那一栏的栏头），展开箭头让位 */
+.project.is-picking > .project-row .session-item-main { padding-right: calc(80px * var(--space)); }
+.project.is-picking > .project-row .project-select-tools { right: 4px; gap: calc(1px * var(--space)); opacity: 1; pointer-events: auto; }
+.project.is-picking > .project-row .project-chevron { display: none; }
 .project-chevron {
   position: absolute; top: 0; right: 7px; bottom: 0; display: grid; place-items: center; color: var(--text-faint); pointer-events: none;
   opacity: 0; transition: opacity calc(120ms * var(--motion-scale)) ease, transform var(--motion-slide) var(--ease-out);
