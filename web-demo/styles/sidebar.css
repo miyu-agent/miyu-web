@@ -322,12 +322,17 @@
 .session-done-arrow { color: var(--text-soft); }
 .session-done-arrow .icon { width: calc(10px * var(--space)); height: calc(10px * var(--space)); transition: transform calc(160ms * var(--motion-scale)) ease; }
 .session-done.is-open .session-done-arrow .icon { transform: rotate(90deg); }
-/* 顶层露满了：下面一行「查看全部」（照 Claude 网页端的 View all） */
+/* 露满了的一栏、一组、一个项目：下面一行「显示更多」，原地再露几个（issue #111）；字和会话的标题左边对齐（行的左内边距 + 记号那一格 + 间距） */
 .session-all {
-  width: 100%; margin-top: calc(2px * var(--space)); padding: calc(6px * var(--space)) calc(11px * var(--space)); border: 0; border-radius: var(--radius); background: none;
+  width: 100%; margin-top: calc(2px * var(--space)); padding: calc(6px * var(--space)) calc(11px * var(--space)) calc(6px * var(--space)) calc(18px * var(--space) + 11px); border: 0; border-radius: var(--radius); background: none;
   color: var(--text-faint); font: inherit; font-size: calc(12px * var(--text-scale)); text-align: left; cursor: pointer;
 }
 .session-all:hover { background: color-mix(in srgb, var(--text) 5%, transparent); color: var(--text-soft); }
+/* 「显示更多」「收起」同一行：两样都有的「收起」靠右，只有一样的照会话的标题左边对齐（2026-12-18 主人） */
+.session-more-line { display: flex; align-items: center; }
+.session-more-line > .session-all { width: auto; }
+.session-more-line > .session-all:only-child { width: 100%; }
+.session-all + .session-less { margin-left: auto; padding-left: calc(11px * var(--space)); }
 
 /* 「会话」那一行右边：平常 ↗（全部会话）和多选两个按钮（悬停左栏才露）；多选时换成全选、删除、退出（一直露着，位置不动） */
 .session-group-tools { display: flex; align-items: center; gap: calc(1px * var(--space)); margin-left: auto; }

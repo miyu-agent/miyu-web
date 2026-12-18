@@ -194,8 +194,12 @@ export class App {
         // 正在看的被删了：开会话表里下一个还在的（一起删的几个里还没收完的跳过）
         if (this.current === id) this.open(byActivity(this.summaries()).find((x) => !this.store.sessions.get(x)?.gone) ?? null);
       },
-      // 查看全部：全部会话那一页
+      // 全部会话那一页（头上交互区的「全部会话」）
       viewAll: () => { this.drawer(false); this.sessionsPage.open(); },
+      // 「会话」那一栏的「显示更多」：还有几个没列进左栏、再多列几个（分段加载）
+      unlisted: () => this.store.unlisted(),
+      listMore: (count) => this.store.listMore(count),
+      listReset: () => this.store.listReset(),
       // 挂在一个会话下面的子代理（左栏的树）：标题照派它时的；子会话自己改过标题的照它
       kids: (id) => this.kids(id),
       // 左栏露出来的子代理：读进它们的会话（才知道下面还挂了几个）

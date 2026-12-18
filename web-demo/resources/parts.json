@@ -4786,9 +4786,21 @@
     ]
   },
   "session.all": {
-    "zh": "顶层露满了",
+    "zh": "左栏露满了：显示更多、收起",
     "select": [
       ".session-all"
+    ]
+  },
+  "session.more-line": {
+    "zh": "左栏露满了的那一行",
+    "select": [
+      ".session-more-line"
+    ]
+  },
+  "session.less": {
+    "zh": "左栏露满了：收起",
+    "select": [
+      ".session-less"
     ]
   },
   "session.group-button": {

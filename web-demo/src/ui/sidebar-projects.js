@@ -1,18 +1,19 @@
 // @ts-check
 //! 左栏「项目」那一栏里的一个个项目（蓝图 `web.md`「会话整理和项目」第 3、4 条；栏头在 `sidebar.js`，悬停露 +）。一个项目一行：
 //! 记号那一格是项目颜色的文件夹，名字（收着、里面有在跑的前面写 `(N)`），悬停露 ⋯（打开项目、在项目里新建会话、项目设置…、删除项目…），最右
-//! 一个展开箭头（没悬停、没展开时不画）。点这一行就地展开、收起（高度缓过去）；展开着的列出全部会话，照普通会话的样子、和项目名左边
-//! 对齐，子代理照旧缩进挂树线。删除项目：菜单收起，再弹出一个问一句的小菜单，确认了连里面的会话一起删。
+//! 一个展开箭头（没悬停、没展开时不画）。点这一行就地展开、收起（高度缓过去）；展开着的露前几个会话（多的下面一行「显示更多」，
+//! 点了原地露全部，换成「收起」），照普通会话的样子、和项目名左边对齐，子代理照旧缩进挂树线。删除项目：菜单收起，再弹出一个问一句的小菜单，确认了连里面的会话一起删。
 
 import { h, icon } from './dom.js';
 import { t } from '../util/res.js';
 import { colorOf } from '../model/project.js';
+import { moreLine } from './sidebar-more.js';
 
 /**
  * 左栏交给这一栏的。
- * @typedef {{project: import('../core/projects.js').Project, rows: any[], open: boolean, count: number}} Block
+ * @typedef {{project: import('../core/projects.js').Project, rows: any[], open: boolean, count: number, more: boolean, less: boolean}} Block
  * @typedef {{menuFor: string|null, armed: string|null, dark: boolean, toggleMenu: (key: string|null) => void, flip: (id: string, open: boolean) => void,
- *   draw: (row: any) => HTMLElement, arm: (id: string) => void,
+ *   more: (id: string, all: boolean) => void, draw: (row: any) => HTMLElement, arm: (id: string) => void,
  *   on: {viewProjects: () => void, editProject: (id: string|null) => void, openProject: (id: string) => void, newIn: (id: string) => void,
  *     deleteProject: (id: string) => void}}} Bar
  */
@@ -31,7 +32,8 @@ export function projectBlock(bar, block) {
   const menuOpen = bar.menuFor === key;
   const color = colorOf(p.color, bar.dark);
   const kids = h('div.project-kids-inner',
-    block.rows.length ? block.rows.map((row) => bar.draw(row)) : h('span.project-empty', t('sidebar.project_empty')));
+    block.rows.length ? block.rows.map((row) => bar.draw(row)) : h('span.project-empty', t('sidebar.project_empty')),
+    moreLine(block.more ? () => bar.more(id, true) : null, block.less ? () => bar.more(id, false) : null));
   const armed = bar.armed === id;
   return h(`div.project${block.open ? '.is-open' : ''}`, { dataset: { key, zone: key, project: id }, style: color ? `--project-color: ${color}` : null },
     h(`div.session-item.project-row${menuOpen ? '.is-menu-open' : ''}`, { dataset: { projectRow: id } },

@@ -84,6 +84,29 @@ test('全部会话那一页开的老会话也列进左栏；置顶的排不进�
   assert.ok(store.order.includes('s33'));
 });
 
+test('左栏「显示更多」分段加载：不在项目里的没列完时报还有几个，点一次多列 20 个，收起回到 30 个，项目里的不算（issue #111）', async () => {
+  const listed = Array.from({ length: 65 }, (_, i) => ({ session: `s${i}`, parent: null, last_active: new Date(Date.UTC(2026, 9, 1, 0, 0, 100 - i)).toISOString(), ...(i >= 60 ? { project: 'p' } : {}) }));
+  const { store } = withIndex(listed);
+  await store.boot();
+  let changed = 0;
+  store.on(() => changed++);
+  assert.equal(store.unlisted(), 30, '60 个不在项目里的列了 30 个');
+  assert.equal(store.order.length, 35, '项目里的 5 个照列');
+  store.listMore(20);
+  assert.equal(changed, 1, '列多了要重画');
+  assert.equal(store.unlisted(), 10);
+  assert.equal(store.order.length, 55);
+  assert.ok(store.order.includes('s49') && !store.order.includes('s50'), '照最近活动接着往下列');
+  store.listMore(20);
+  assert.equal(store.unlisted(), 0, '列完了不再报还有');
+  assert.equal(store.order.length, 65);
+  store.listReset();
+  assert.equal(changed, 3, '收起要重画');
+  assert.equal(store.unlisted(), 30, '收起回到只列 30 个');
+  store.listReset();
+  assert.equal(changed, 3, '没多列过的收起不重画');
+});
+
 test('读一个会话：订阅视图流，换上最新的一页和会话状态；往上翻读更早的一页接在前面、照编号去重；没有更早的不再读', async () => {
   const calls = [];
   const conn = {

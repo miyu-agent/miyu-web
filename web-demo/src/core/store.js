@@ -61,6 +61,8 @@ export class Store {
     this.projects = new ProjectList(conn);
     /** 全部会话那一页开的老会话：最近活动排不进左栏的也列上 */
     this.extra = /** @type {Set<string>} */ (new Set());
+    /** 左栏「会话」那一栏点「显示更多」多列的（分段加载，`listMore`）：在 `listed_sessions` 上面再加这几个 */
+    this.listedMore = 0;
     /** 没看过的：别的会话一轮结束了（读进来的照会话状态回到 `idle`，没读的照会话表里 `busy` 去掉了） */
     this.unread = /** @type {Set<string>} */ (new Set());
     /** 正在看的会话：别的会话一轮结束了才记成没看过。 */
@@ -85,17 +87,42 @@ export class Store {
 
   /**
    * 左栏列哪些（蓝图 `web.md`「左栏」）：顶层的会话（不是一次性的、不是子会话）照人最后一次发话的几个（`layout.json` 的 `listed_sessions`，
-   * 没人说过话的照开的时刻，同 `spokenAt`），加上置顶的、项目里的（项目展开时全部列出来）、全部会话那一页开过的；先后由界面排（`rank`）。
+   * 没人说过话的照开的时刻，同 `spokenAt`；点过「显示更多」的再多几个，`listMore`），加上置顶的、项目里的（项目展开时露前几个、
+   * 点「显示更多」露全部）、全部会话那一页开过的；先后由界面排（`rank`）。
    */
   get order() {
     const top = this.index.all().filter((e) => !e.oneshot && !e.parent);
     const at = (e) => spokenAt({ session: e.session, spoken: spokenOf(e) });
     const sorted = [...top].sort((a, b) => at(b) - at(a));
     // 项目里的会话不在下面按时间的那几组里（蓝图「会话整理和项目」第 4 条），不占那几个的数
-    const recent = sorted.filter((e) => !e.project).slice(0, res.layout.listed_sessions).map((e) => e.session);
+    const recent = sorted.filter((e) => !e.project).slice(0, this.listedLimit).map((e) => e.session);
     const pinned = top.filter((e) => e.pinned).map((e) => e.session);
     const inProject = sorted.filter((e) => e.project && !e.pinned).map((e) => e.session);
     return [...new Set([...recent, ...pinned, ...inProject, ...this.extra])];
+  }
+
+  /** 左栏这时列几个不在项目里的会话（`order`） */
+  get listedLimit() {
+    return res.layout.listed_sessions + this.listedMore;
+  }
+
+  /** 不在项目里、还没列进左栏的顶层会话有几个（左栏「会话」那一栏的「显示更多」照它，蓝图「会话整理和项目」第 2 条） */
+  unlisted() {
+    const loose = this.index.all().filter((e) => !e.oneshot && !e.parent && !e.project).length;
+    return Math.max(0, loose - this.listedLimit);
+  }
+
+  /** 左栏「会话」那一栏点了「显示更多」：再多列 `count` 个（分段加载，2026-12-18 主人：原地展开、分段加载） @param {number} count */
+  listMore(count) {
+    this.listedMore += count;
+    this.changed();
+  }
+
+  /** 左栏「会话」那一栏点了「收起」：回到只列 `listed_sessions` 个 */
+  listReset() {
+    if (!this.listedMore) return;
+    this.listedMore = 0;
+    this.changed();
   }
 
   /**

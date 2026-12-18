@@ -26,6 +26,7 @@ import { treeRows, capTops, pathOf } from '../model/tree.js';
 import { TIME_GROUPS, ARCHIVE_GROUP, byTime, archiveLast, spokenAt } from '../model/session.js';
 import { SessionDrag } from './sidebar-drag.js';
 import { projectBlock } from './sidebar-projects.js';
+import { moreLine } from './sidebar-more.js';
 import { projectRows, colorOf } from '../model/project.js';
 import { splitListed, lockedListed } from '../model/listed.js';
 
@@ -34,6 +35,7 @@ import { splitListed, lockedListed } from '../model/listed.js';
  * @typedef {{newSession: () => void, open: (id: string) => void, close: () => void,
  *   rename: (id: string, title: string) => Promise<void>, pin: (id: string, on: boolean) => Promise<void>, removeMany: (ids: string[]) => Promise<string[]>, dropped: (id: string) => void,
  *   kids: (id: string) => {session: string, title: string|null, running: boolean, paused?: boolean, waiting?: boolean}[], viewAll: () => void,
+ *   unlisted: () => number, listMore: (count: number) => void, listReset: () => void,
  *   shown: (ids: string[]) => void, place: (id: string, patch: {pinned?: boolean, project?: string|null}) => Promise<void>,
  *   projects: () => {supported: boolean, list: import('../core/projects.js').Project[]}, viewProjects: () => void, editProject: (id: string|null) => void,
  *   openProject: (id: string) => void, newIn: (id: string) => void, deleteProject: (id: string) => void, parentOf?: (id: string) => string|null,
@@ -76,6 +78,9 @@ export class Sidebar {
     this.doneOpen = /** @type {Set<string>} */ (new Set());
     /** 项目：人点过的展开、收起（这个标签页里记着；没点过的照里面有没有在跑的）；刚点的那一个（画完缓过去）；菜单里点了一下「删除项目」的 */
     this.projectOpen = /** @type {Map<string, boolean>} */ (new Map());
+    /** 「显示更多」「收起」（2026-12-18 主人，issue #111）：点过的项目露全部；「会话」那一栏、「终端集成」、一个包的那一组各露几个（分段，一次多 `sidebar_rows` 个）；这个标签页里记着 */
+    this.projectAll = /** @type {Set<string>} */ (new Set());
+    this.shownIn = /** @type {Map<string, number>} */ (new Map());
     this.armed = /** @type {string|null} */ (null);
     /** 会话的菜单翻到了「移到项目」那一页 */
     this.moving = false;
@@ -299,9 +304,12 @@ export class Sidebar {
     const split = splitListed(loose, res.human?.groups ?? {});
     const rest = archiveLast(split.rest.filter((it) => !fromTerminal(it)));
     const terminal = split.rest.filter(fromTerminal);
-    const cap = this.selecting ? { shown: rest, more: false } : capTops(rest, pinned.some((it) => it.session === current) ? null : current, res.layout.sidebar_rows);
-    const termCap = capTops(terminal, current, res.layout.sidebar_rows);
-    const listedCaps = split.groups.map((g) => ({ ...g, cap: capTops(g.rows, current, res.layout.sidebar_rows) }));
+    const limit = (/** @type {string} */ key) => this.shownIn.get(key) ?? res.layout.sidebar_rows;
+    const cap = this.selecting ? { shown: rest, more: false } : capTops(rest, pinned.some((it) => it.session === current) ? null : current, limit('loose'));
+    // 左栏还没列进来的（分段加载，`store.listMore`）也算还有：点了「显示更多」接着列
+    const restMore = cap.more || (!this.selecting && this.on.unlisted() > 0);
+    const termCap = capTops(terminal, current, limit('terminal'));
+    const listedCaps = split.groups.map((g) => ({ ...g, cap: capTops(g.rows, current, limit(`listed:${g.package}`)) }));
     const perProject = showProjects ? projectRows(kept, projects.list) : new Map();
     const tops = [...pinned, ...[...perProject.values()].flat(), ...cap.shown, ...termCap.shown, ...listedCaps.flatMap((g) => g.cap.shown)];
     if (this.menuFor && !this.menuFor.startsWith('project:') && !tops.some((it) => it.session === this.menuFor)) this.menuFor = null;
@@ -320,8 +328,10 @@ export class Sidebar {
       const count = list.reduce((n, it) => n + (it.running ? 1 : 0) + this.busyBelow(it.session), 0);
       const here = !!topOf && kept.some((it) => it.session === topOf && it.project === p.project);
       const open = this.projectOpen.get(p.project) ?? (count > 0 || here);
+      // 展开着的露前几个（`sidebar_project_rows`），正在看的不在里面的排在最后照样露；点了「显示更多」露全部（2026-12-18 主人，issue #111）
+      const pcap = this.projectAll.has(p.project) ? { shown: list, more: false } : capTops(list, topOf, res.layout.sidebar_project_rows);
       // 收着的也画着里面的会话（藏在收起来的那一截里）：展开、收起只在原地换样子，高度缓过去，中途重画也不打断（2026-10-19 项目主人：收起动画有问题）
-      return { project: p, open, count, rows: tree(list) };
+      return { project: p, open, count, rows: tree(pcap.shown), more: pcap.more, less: this.projectAll.has(p.project) && list.length > res.layout.sidebar_project_rows };
     }) : [];
     // 「会话」那一栏照时间分组：「最近」那一组没有自己的头（就是这一栏的头），别的一组一个头，组里照树排；多选时只列顶层的、能勾
     const flat = (/** @type {any[]} */ list) => list.map((it) => ({ kind: /** @type {const} */ ('session'), session: it.session, depth: 0, item: it, hasKids: false, open: false, pick: true }));
@@ -333,17 +343,37 @@ export class Sidebar {
     const listedBlocks = listedCaps.map((g) => ({ package: g.package, name: g.name, rows: tree(g.cap.shown) }));
     const listedRows = listedBlocks.flatMap((g) => g.rows);
     const rows = [...pinnedRows, ...blocks.flatMap((b) => b.rows), ...groups.flatMap((g) => g.rows), ...termRows, ...listedRows, ...archiveRows];
-    const sig = JSON.stringify([rows, grouped.map((g) => [g.group, g.rows.length]), blocks.map((b) => [b.project, b.count, b.rows.length]), showProjects,
-      listedCaps.map((g) => [g.package, g.name, g.cap.more]), current, this.menuFor, this.moving, this.renaming, this.selecting, [...this.selected], cap.more, termCap.more, this.on.dark()]);
+    const sig = JSON.stringify([rows, grouped.map((g) => [g.group, g.rows.length]), blocks.map((b) => [b.project, b.count, b.rows.length, b.more, b.less]), showProjects,
+      listedCaps.map((g) => [g.package, g.name, g.cap.more]), current, this.menuFor, this.moving, this.renaming, this.selecting, [...this.selected], restMore, termCap.more, [...this.shownIn], this.on.dark()]);
     if (sig !== this.drawn) {
       this.drawn = sig;
-      const viewAll = cap.more || termCap.more || listedCaps.some((g) => g.cap.more) ? h('button.session-all', { type: 'button', onclick: () => this.on.viewAll() }, t('sidebar.view_all')) : null;
+      // 露满了的一栏、一组末尾一行：「显示更多」原地再露 `sidebar_rows` 个（「会话」那一栏还没列进来的接着列，分段加载），「收起」回到起先的
+      // `sidebar_rows` 个（「会话」那一栏多列的也不列了）；全部会话那一页从头上的交互区进
+      const line = (/** @type {string} */ key, /** @type {boolean} */ hasMore, /** @type {boolean} */ load) => moreLine(
+        hasMore ? () => {
+          this.shownIn.set(key, limit(key) + res.layout.sidebar_rows);
+          this.drawn = '';
+          this.render(...this.last);
+          if (load) this.on.listMore(res.layout.sidebar_rows);
+        } : null,
+        this.shownIn.has(key) ? () => {
+          this.shownIn.delete(key);
+          this.drawn = '';
+          this.render(...this.last);
+          if (load) this.on.listReset();
+        } : null);
       const draw = (row) => (row.kind === 'session' ? this.item(row, row.session === current) : this.doneRow(row));
       const was = this.positions();
       const bar = {
         menuFor: this.menuFor, armed: this.armed, dark: this.on.dark(), draw, on: this.on,
         toggleMenu: (/** @type {string|null} */ key) => this.toggleMenu(key),
         flip: (/** @type {string} */ id, /** @type {boolean} */ open) => this.flipProject(id, open),
+        more: (/** @type {string} */ id, /** @type {boolean} */ all) => {
+          if (all) this.projectAll.add(id);
+          else this.projectAll.delete(id);
+          this.drawn = '';
+          this.render(...this.last);
+        },
         // 删除项目点了：这个菜单收起，再弹出一个问一句的小菜单（2026-10-19 项目主人：要有第二个菜单当反馈，但要流畅地出来，原来像卡了）
         arm: (/** @type {string} */ id) => {
           const open = this.items.querySelector('.session-menu');
@@ -359,12 +389,14 @@ export class Sidebar {
       const sessionsBody = groups.length
         ? groups.flatMap((g) => [g.group === 'recent' ? null : this.timeHeaders.get(g.group) ?? null, ...g.rows.map(draw)])
         : rows.slice(pinnedRows.length + blocks.reduce((n, b) => n + b.rows.length, 0), rows.length - termRows.length - listedRows.length - archiveRows.length).map(draw);
-      const listedBody = listedBlocks.map((g) => section(`listed:${g.package}`, this.listedHeader(g.package, g.name), g.rows.map(draw), null));
+      const listedBody = listedBlocks.map((g) => section(`listed:${g.package}`, this.listedHeader(g.package, g.name),
+        [...g.rows.map(draw), line(`listed:${g.package}`, !!listedCaps.find((c) => c.package === g.package)?.cap.more, false)], null));
       const archiveBody = archiveRows.length ? [this.timeHeaders.get(ARCHIVE_GROUP) ?? null, ...archiveRows.map(draw)] : [];
       replace(this.items, [
         pinned.length ? section('pin', this.pinnedHeader, pinnedRows.map(draw), 'pin') : null,
         showProjects ? section('projects', this.projectsHeader, blocks.map((b) => projectBlock(bar, b)), null) : null,
-        section('sessions', this.groupHeader, [...sessionsBody, termRows.length ? section('terminal', this.terminalHeader, termRows.map(draw), null) : null, ...listedBody, ...archiveBody, viewAll], 'loose'),
+        section('sessions', this.groupHeader, [...sessionsBody, termRows.length ? section('terminal', this.terminalHeader, [...termRows.map(draw), line('terminal', termCap.more, false)], null) : null,
+          ...listedBody, ...archiveBody, this.selecting ? null : line('loose', restMore, true)], 'loose'),
       ]);
       this.slide(was);
       this.placeMenu();
