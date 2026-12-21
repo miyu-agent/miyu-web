@@ -56,6 +56,8 @@ export class HistoryList {
     this.query.value = '';
     this.filter();
     show(this.el);
+    // 藏着时量不到行的位置，`filter` 里那一次滚不动：露出来以后再把选中的（最新的，贴着底）滚进视野。原来打开时停在最上面、露的是最早的几条
+    this.mark();
     this.query.focus();
     document.addEventListener('pointerdown', this.onDown, true);
   }
