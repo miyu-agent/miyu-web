@@ -39,6 +39,9 @@ test('一步：思考的起止照 took_ms；工具做完了照状态、带核心
   const thought = stepOf(turn3[2]);
   assert.equal(thought.end - thought.start, 300);
   assert.equal(thought.state, 'done');
+  // 核心标了 `summary` 的才是思考摘要（THS-1）；没写的（原样的思考、旧日志）不是
+  assert.equal(thought.summary, false);
+  assert.equal(stepOf({ ...turn3[2], summary: true }).summary, true);
   const tool = stepOf(turn3[3]);
   assert.equal(tool.state, 'done');
   assert.equal(tool.status, 'ok');

@@ -3,7 +3,7 @@
 //! 段和步照核心的条目拼（`model/entries.js` 的 `segmentOf`、`stepOf`，核心 9-8）；这里是它们的形状和画的时候要问的。
 
 /**
- * @typedef {{key: string, kind: 'thought', text: string, state: 'thinking'|'done', start: number|null, end: number|null}} Thought
+ * @typedef {{key: string, kind: 'thought', text: string, state: 'thinking'|'done', start: number|null, end: number|null, summary?: boolean}} Thought
  * @typedef {{key: string, kind: 'tool', name: string, args: string, parsed: any, state: 'preparing'|'running'|'done',
  *   status: string|null, output: string, said: {key: string, fields: Record<string, string>}|null, callId: string|null,
  *   start: number|null, end: number|null, duration: number|null, job?: string|null, toTitle?: string|null,

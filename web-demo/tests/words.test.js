@@ -374,12 +374,22 @@ test('DeepSeek 自己跑的搜索、读网页（核心 DSR-4 的 `deepseek_web_s
 
 test('思考摘要的标题（Responses 的 reasoning summary：每段打头单独一行 `**标题**`）：名字写最新那一段的，收着时那一小段不带标题', () => {
   const text = '**Planning the search**\n\nI need to look at the files first.\n\n**Checking file sizes**\n\nNow the sizes.';
-  const done = row(thought(text, 0, 2000, { key: 't-sum' }));
+  const done = row(thought(text, 0, 2000, { key: 't-sum', summary: true }));
   assert.deepEqual([done.name, done.titled, done.took], ['Checking file sizes', true, '2.0s']);
-  const busy = row(thought(text, 0, null, { key: 't-sum-live', state: 'thinking' }));
+  const busy = row(thought(text, 0, null, { key: 't-sum-live', state: 'thinking', summary: true }));
   assert.deepEqual([busy.name, busy.titled, !!busy.timer], ['Checking file sizes', true, true], '在想的照样走表，名字换成标题');
-  const p = peek(thought(text, null, null, { key: 't-sum-peek' }));
+  const p = peek(thought(text, null, null, { key: 't-sum-peek', summary: true }));
   assert.ok(!p.includes('Planning') && !p.includes('Checking') && p.endsWith('Now the sizes.'), p);
+});
+
+test('原样的思考（核心没标 `summary`，deepseek 这类）：单独一行的加粗不当标题，照写「已思考」「正在思考」，加粗那句留在收着时的一小段里（2026-12-22 主人）', () => {
+  const text = '用户想看思考。\n\n**这是模型自己写的一句很长的加粗句子，不是摘要标题**\n\n继续想一想。';
+  const done = row(thought(text, 0, 2000, { key: 't-raw' }));
+  assert.deepEqual([done.name, done.titled], ['已思考', undefined]);
+  const busy = row(thought(text, 0, null, { key: 't-raw-live', state: 'thinking' }));
+  assert.deepEqual([busy.name, busy.titled], ['正在思考', undefined]);
+  const raw = peek(thought('想一想。\n\n**要点**\n\n再想', null, null, { key: 't-raw-peek' }));
+  assert.ok(raw.includes('要点'), raw);
 });
 
 test('思考标题：句子里的加粗、没写完的半截都不算；流式长出来的照新来的那一截认', () => {
@@ -387,7 +397,7 @@ test('思考标题：句子里的加粗、没写完的半截都不算；流式�
   assert.equal(row(thought('I think **this** matters.', null, null, { key: 't-inline2' })).name, '已思考');
   const half = '**Plan**\n\nfirst part\n\n**Check';
   assert.equal(thoughtTitle({ key: 't-half', text: half }), 'Plan', '半截的还不是标题');
-  assert.ok(!peek(thought(half, null, null, { key: 't-half2' })).includes('Check'), '半截的标题不进那一小段');
+  assert.ok(!peek(thought(half, null, null, { key: 't-half2', summary: true })).includes('Check'), '半截的标题不进那一小段');
   // 同一步的字一截截长：标题跟着换
   const key = 't-grow';
   assert.equal(thoughtTitle({ key, text: '**First**\n\nsome' }), 'First');

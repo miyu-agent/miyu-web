@@ -293,7 +293,8 @@ export function stepOf(e, jobs = null) {
   const start = e.at ? Date.parse(e.at) : null;
   if (e.kind === 'thought') {
     const end = !e.open && start != null && e.took_ms != null ? start + e.took_ms : null;
-    return { key: e.id, kind: 'thought', text: e.text ?? '', state: e.open ? 'thinking' : 'done', start, end };
+    // `summary`：模型给的思考摘要（核心标的，OpenAI Responses 的 reasoning summary 这类），只有它的 `**标题**` 行才是标题
+    return { key: e.id, kind: 'thought', text: e.text ?? '', state: e.open ? 'thinking' : 'done', start, end, summary: e.summary === true };
   }
   const done = !RUNNING.has(e.state);
   let parsed = null;

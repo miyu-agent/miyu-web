@@ -68,8 +68,9 @@ export const failed = (step) => step.kind === 'tool' && (step.status === 'error'
 export function row(step) {
   const base = { subject: null, mono: false, said: null, took: null, timer: null, failed: false, diff: null };
   if (step.kind === 'thought') {
-    // 思考摘要带了标题的（Responses 的 reasoning summary 等，每段打头单独一行 `**标题**`）：名字写最新那一段的标题，长了照对象截
-    const title = thoughtTitle(step);
+    // 思考摘要带了标题的（Responses 的 reasoning summary 等，每段打头单独一行 `**标题**`）：名字写最新那一段的标题，长了照对象截。
+    // 只认核心标了 `summary` 的：原样的思考（deepseek 这类）里模型自己写的单独一行加粗不是标题（2026-12-22 主人：原来会顶掉「已思考」）
+    const title = step.summary ? thoughtTitle(step) : null;
     const named = title ? { name: title, titled: true } : null;
     if (step.state === 'thinking') {
       return { ...base, icon: 'atom', name: t('timeline.thinking'), ...named, timer: step.start != null ? { since: step.start, format: 'secs' } : null };
@@ -149,8 +150,9 @@ export function peek(step) {
   // 只看末尾那一截（够写满还富余）：想得长的，不必每来一段字就把全文扫一遍（蓝图「性能」）
   const room0 = res.timeline.peek_chars;
   const raw = step.kind === 'thought' ? step.text : '';
-  // 标题已经写在名字那一格：这一小段里不再带（还没写完的半截标题也不带）
-  const text = plainMarkdown(withoutTitles(raw.length > room0 * 4 ? raw.slice(-room0 * 4) : raw)).replace(/\s+/g, ' ').trim();
+  // 摘要的标题已经写在名字那一格：这一小段里不再带（还没写完的半截标题也不带）；原样的思考里的加粗行照常留着
+  const recent = raw.length > room0 * 4 ? raw.slice(-room0 * 4) : raw;
+  const text = plainMarkdown(step.kind === 'thought' && step.summary ? withoutTitles(recent) : recent).replace(/\s+/g, ' ').trim();
   const room = res.timeline.peek_chars;
   if (text.length <= room) return text;
   const from = text.length - room + 1;
