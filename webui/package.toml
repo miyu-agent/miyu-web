@@ -2,7 +2,7 @@
 
 [package]
 # 版本和 Cargo.toml 的工作区版本一样（tools/pack-web.py 核对）；推 v<版本> 的标签发版（.github/workflows/release.yml）
-version = "2026.12.5"
+version = "2026.12.6"
 # 最低核心版本（11-30 主人定所有官方包都写）：2026.12.4（核心 IR-7，12-18）。更早的核心给随核心自带的界面做覆盖升级会被拒、
 # 整批中断，写成它，老核心盘点时提示要新版 Miyu、不去装
 miyu = "2026.12.4"

@@ -858,7 +858,7 @@ dependencies = [
 
 [[package]]
 name = "miyu-desk"
-version = "2026.12.5"
+version = "2026.12.6"
 dependencies = [
  "serde_json",
  "tokio",
