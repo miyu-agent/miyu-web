@@ -8,7 +8,7 @@
  * @typedef {{session: string, busy?: boolean, cwd?: string, last_active?: string, last_spoken?: string, oneshot?: boolean, parent?: string|null,
  *   pinned?: boolean, project?: string, title?: string, preview?: string, tokens?: number, context?: {used: number, window?: number}, archived?: boolean,
  *   persona?: string|null}} Entry
- *   `archived`：导进来的只读存档才有，是 `true`（核心 SE-1 下，W-1094）：左栏、全部会话排在最后一段，输入框锁住
+ *   `archived`：导进来的只读存档才有，是 `true`（核心 SE-1 下，W-1094）：左栏、全部会话排在最后一段；只有通讯平台的存档锁输入框，本机的存档人一发话核心就转成普通会话（核心 ARC-2）
  */
 
 /** 一项变了：之前的、之后的（删掉的是 `null`，新来的之前是 `null`）。 @typedef {(id: string, before: Entry|null, after: Entry|null) => void} Change */

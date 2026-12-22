@@ -11,6 +11,13 @@ export const listedBy = (it) => (typeof it?.listed_by === 'string' && it.listed_
 export const lockedListed = (it) => !!listedBy(it) && it.operable !== true;
 
 /**
+ * 锁着的存档：带 `archived: true`、而且是列出来的场所会话。本机的存档不锁（2026-12-22 主人：迁移过来的会话直接能接着聊、不用按钮），
+ * 人一发话核心先把它转成普通会话（核心 ARC-2），会话表那一项随后不再带 `archived`；通讯平台的存档转不了，核心照旧回 `archived`。
+ * @param {any} it
+ */
+export const lockedArchive = (it) => it?.archived === true && !!listedBy(it);
+
+/**
  * 只留本机的会话（打开页面进哪个、删了正在看的切到哪个照它挑）。
  * @template T @param {T[]} rows @returns {T[]}
  */

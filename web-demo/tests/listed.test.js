@@ -5,7 +5,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { loadRes } from './support.js';
-import { listedBy, lockedListed, ownRows, groupsOf, splitListed } from '../src/model/listed.js';
+import { listedBy, lockedArchive, lockedListed, ownRows, groupsOf, splitListed } from '../src/model/listed.js';
 import { loadHuman } from '../src/core/human.js';
 import { Store } from '../src/core/store.js';
 import { watchOnly } from '../src/model/watch.js';
@@ -101,4 +101,12 @@ test('左栏的一项带上 operable', async () => {
   await store.boot();
   assert.equal(store.summary(VOICE.session).operable, true);
   assert.equal(store.summary(LOCAL.session).operable, false);
+});
+
+test('存档只锁通讯平台的：本机的存档照普通会话用（2026-12-22 主人，核心 ARC-2 发话时自己转），列出来的存档照旧锁', () => {
+  assert.equal(lockedArchive({ ...LOCAL, archived: true }), false, '迁移过来的本机存档直接能接着聊');
+  assert.equal(lockedArchive({ ...VOICE, operable: true, archived: true }), true, '通讯平台的存档转不了');
+  assert.equal(lockedArchive({ ...VOICE, operable: true }), false, '不是存档的不锁');
+  assert.equal(lockedArchive(LOCAL), false);
+  assert.equal(lockedArchive(undefined), false);
 });

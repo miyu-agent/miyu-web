@@ -24,7 +24,7 @@ import { runCommand, runUnlisted, refusalText, redo, copyTurn, turnText, Command
 import { coreSpecs, dirName, interjects } from '../model/commands.js';
 import { readSkills } from '../model/skills.js';
 import { rank, byActivity, openAtStart } from '../model/session.js';
-import { lockedListed, ownRows } from '../model/listed.js';
+import { lockedArchive, lockedListed, ownRows } from '../model/listed.js';
 import { STYLE_KEYS, timelineStyle } from '../model/timeline-style.js';
 import { ChatWidth } from './chat-width.js';
 import { SideColumn } from './side.js';
@@ -730,9 +730,9 @@ export class App {
     return this.store.projects.get(id);
   }
 
-  /** 这个会话是不是导进来的只读存档（会话表那一项的 `archived: true`，核心 SE-1 下，W-1094）。 @param {string|null} id */
+  /** 这个会话是不是锁着的存档（导进来的通讯平台存档，`model/listed.js` 的 `lockedArchive`；本机的存档照普通会话用）。 @param {string|null} id */
   archivedOf(id) {
-    return !!id && this.store.index.get(id)?.archived === true;
+    return !!id && lockedArchive(this.store.index.get(id));
   }
 
   /** 这个会话是不是只能看（通讯平台上的群、私聊，im 的「查看会话」点名打开的，W-1168；`model/watch.js`）。 @param {string|null} id */
