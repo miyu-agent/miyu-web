@@ -17,7 +17,7 @@ import { h, icon, replace, setUrl } from './dom.js';
 import { show, hide, reduced } from '../lib/motion.js';
 import { res, t } from '../util/res.js';
 import { shownList, panelList, codeLanguage, undismissed } from '../model/artifacts.js';
-import { shownUrl } from '../core/host.js';
+import { opener, shownUrl } from '../core/host.js';
 import { bytes } from '../lib/format.js';
 import { drawMarkdown } from './render.js';
 import { paint } from '../markdown/highlight.js';
@@ -101,6 +101,8 @@ export class Artifacts {
     this.menu = h('div.artifact-resource-menu', { role: 'menu', hidden: true });
     this.titleButton = h('button.artifact-title-button', { type: 'button', title: t('artifacts.list'), onclick: () => (this.menu.hidden || this.menu.classList.contains('is-leaving') ? show(this.menu) : hide(this.menu)) },
       this.title, this.badge, icon('chevron-down'));
+    // 打开文件、打开所在文件夹（2026-12-23 主人）：照现在这一样的路径，页面不在这台电脑上的没有
+    this.fileActs = h('span.artifact-open');
     this.download = h('a.icon-button.artifact-action.artifact-file-action', { title: t('artifacts.download'), 'aria-label': t('artifacts.download'), download: '' }, icon('download'));
     this.maxButton = h('button.icon-button.artifact-action', { type: 'button', onclick: () => this.setMaximized(!this.maximized) });
     this.view = h('div.artifact-view');
@@ -130,7 +132,7 @@ export class Artifacts {
       h('div.artifact-resize-handle', { title: t('artifacts.resize'), onpointerdown: (e) => this.resize(e) }),
       this.header = h('header.artifact-header',
         h('div.artifact-leading', this.backHead, this.split.button, this.modes, h('div.artifact-resource-wrap', this.titleButton, this.menu), this.custom),
-        h('div.artifact-actions', this.customActions,
+        h('div.artifact-actions', this.customActions, this.fileActs,
           h('button.icon-button.artifact-action.artifact-file-action', { type: 'button', title: t('artifacts.copy'), onclick: () => this.copySource() }, icon('copy')),
           this.download, this.maxButton, this.headerClose)),
       this.main);
@@ -405,6 +407,9 @@ export class Artifacts {
     this.title.textContent = a.title ?? a.name;
     this.title.parentElement?.setAttribute('title', a.path);
     this.badge.textContent = t(`artifacts.types.${a.kind}`);
+    replace(this.fileActs, a.path ? opener()?.actions(a.path).map((x) => h('button.icon-button.artifact-action.artifact-file-action', {
+      type: 'button', title: x.label, 'aria-label': x.label, onclick: x.run,
+    }, icon(x.icon))) : null);
     setUrl(this.download, 'href', shownUrl(session, a, blobType(a), { download: true }));
     this.drawMenu();
     const token = ++this.token;

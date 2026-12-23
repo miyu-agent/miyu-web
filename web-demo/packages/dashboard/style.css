@@ -143,6 +143,22 @@
 .dash-file-name { flex: 0 1 auto; min-width: 0; max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dash-file-dir { flex-shrink: 100; min-width: 0; overflow: hidden; color: var(--text-faint); font-size: calc(11.5px * var(--text-scale)); text-overflow: ellipsis; white-space: nowrap; }
 .dash-lines { flex: none; margin-left: auto; font-family: var(--font-mono); font-size: calc(11.5px * var(--text-scale)); }
+/* 右边那一格：`+n −m` 和两个图标叠着、都占着位置，照宽的那一样定宽；悬停、键盘停在上面时只换露哪一样，行里别的不挪。
+   藏着的图标只是透明：用 `visibility` 藏的话，从行上按 Tab 过去的那一刻行先丢了键盘、图标跟着藏回去，浏览器把键盘退回整页。藏着的计数反过来
+   用 `visibility`：透明的自成一层、盖在图标上面，点图标点到的是它 */
+.dash-file-end { display: grid; flex: none; align-items: center; justify-items: end; margin-left: auto; }
+.dash-file-end > * { grid-area: 1 / 1; }
+.dash-file-acts { display: flex; gap: calc(2px * var(--space)); margin-right: calc(-4px * var(--space)); opacity: 0; pointer-events: none; }
+.dash-file-act { display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 0; border-radius: var(--r-6); background: none; color: var(--text-faint); cursor: pointer; }
+.dash-file-act .icon { width: 13px; height: 13px; }
+.dash-file-act:hover { background: color-mix(in srgb, var(--text) 8%, transparent); color: var(--text); }
+@media (hover: hover) {
+  .dash-file:hover > .dash-file-end > .dash-lines { visibility: hidden; }
+  .dash-file:hover > .dash-file-end > .dash-file-acts { opacity: 1; pointer-events: auto; }
+}
+.dash-file:is(:focus-visible, :has(:focus-visible)) > .dash-file-end > .dash-lines { visibility: hidden; }
+.dash-file:is(:focus-visible, :has(:focus-visible)) > .dash-file-end > .dash-file-acts { opacity: 1; pointer-events: auto; }
+.dash-head-acts { display: flex; flex: none; align-items: center; gap: calc(1px * var(--space)); }
 .dash-add { color: var(--diff-add); }
 .dash-del { color: var(--diff-del); }
 

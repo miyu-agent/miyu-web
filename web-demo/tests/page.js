@@ -208,6 +208,8 @@ export class FakeElement extends FakeNode {
     return e;
   }
 
+  /** @param {any} e */
+  dispatchEvent(e) { return !this.fire(e.type, { detail: e.detail }).defaultPrevented; }
   click() { return this.fire('click'); }
   focus() {}
   scrollIntoView() {}

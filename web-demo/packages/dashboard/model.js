@@ -149,8 +149,9 @@ export function rowsOf(tree, { collapsed = new Set(), expanded = new Set(), done
 }
 
 /**
- * 一个文件改了什么：路径、一共加减几行、照先后的几次调用（取差异用）、是不是新建的。
- * @typedef {{path: string, added: number, removed: number, calls: string[], created: boolean, trashed: boolean}} FileChange
+ * 一个文件改了什么：路径（照写的样子）、一共加减几行、照先后的几次调用（取差异用）、是不是新建的；`full` 是核心给的真实位置，和写的
+ * 不一样才有（写的是相对路径、`~/…`），打开它照这个。
+ * @typedef {{path: string, full?: string, added: number, removed: number, calls: string[], created: boolean, trashed: boolean}} FileChange
  */
 
 /**
@@ -174,6 +175,7 @@ export function fileChanges(entries) {
     const path = pathOf(e.args);
     if (!path) continue;
     const created = Array.isArray(e.files) && e.files.some((/** @type {any} */ f) => f?.action === 'created');
+    const real = Array.isArray(e.files) ? e.files.find((/** @type {any} */ f) => f?.action !== 'trashed' && typeof f?.path === 'string' && f.path)?.path : null;
     const had = by.get(path);
     const x = had ?? { path, added: 0, removed: 0, calls: [], created, trashed: false };
     // 删了以后又写出来的：不再算删了
@@ -184,6 +186,7 @@ export function fileChanges(entries) {
     x.added += Number(e.diff.added) || 0;
     x.removed += Number(e.diff.removed) || 0;
     if (typeof e.call === 'string') x.calls.push(e.call);
+    if (real && real !== path) x.full = real;
     by.set(path, x);
   }
   return [...by.values()];

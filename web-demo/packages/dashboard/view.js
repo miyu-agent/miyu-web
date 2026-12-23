@@ -52,8 +52,9 @@ const SHOWN_ICON = { image: 'image', pdf: 'file-text', html: 'globe', markdown: 
  *   browse: () => void,
  *   layout: {get: () => 'tree'|'force', set: (mode: 'tree'|'force') => void},
  *   step: (session: string) => any,
+ *   files: import('../../src/lib/open-file.js').FileOpener,
  * }} On 停一个任务、在主区打开子代理的会话、读后台命令的输出、取一次编辑的差异、工作区和家目录、把点进去的那一样放进预览工作区的框、
- *   从那里回到四张卡、预览工作区开一样展示文件、从右栏拿掉一样
+ *   从那里回到四张卡、预览工作区开一样展示文件、从右栏拿掉一样；`files` 打开、选中本机文件，复制路径（服务 `chat` 的 `files`）
  */
 
 export class Dashboard {
@@ -401,12 +402,7 @@ export class Dashboard {
       h('span.dash-lines', h('span.dash-add', `+${added}`), ' ', h('span.dash-del', `−${removed}`)));
     card.body(
       // 点一个进放大看那一页、选上它（2026-10-26 项目主人：换下一个不用先回到卡片）
-      shown.map((f) => {
-        const { name, dir } = splitPath(f.path, where);
-        return h(`button.dash-row.dash-file${fileState(f)}`, { type: 'button', title: f.path, onclick: () => this.openBig('files', f.path) },
-          h('span.dash-kind', icon(fileIcon(f))), h('span.dash-file-name', name), dir ? h('span.dash-file-dir', dir) : null, h('span.dash-gap'),
-          this.fileLines(f));
-      }),
+      shown.map((f) => this.fileRow(f, where, '', () => this.openBig('files', f.path))),
       rest > 0 ? foldRow('chevron-down', `(${rest})`, () => { this.filesOpen = true; this.drawFiles(); }, false)
         : this.filesOpen && files.length > max ? foldRow('chevron-up', t('collapse'), () => { this.filesOpen = false; this.drawFiles(); }, true) : null);
     card.size(shown.length + (rest > 0 || files.length > max ? 1 : 0));
@@ -441,10 +437,7 @@ export class Dashboard {
       rows.map((a) => {
         const { name, dir } = splitPath(a.path, where);
         const label = a.title || name;
-        const open = () => this.on.show(a.path);
-        return h('div.dash-row.dash-file.dash-shown', {
-          role: 'button', tabindex: '0', title: a.path, onclick: open, onkeydown: (/** @type {KeyboardEvent} */ e) => { if (e.key === 'Enter') open(); },
-        },
+        return h('div.dash-row.dash-file.dash-shown', rowAttrs(a.path, () => this.on.show(a.path)),
         h('span.dash-kind', icon(SHOWN_ICON[a.kind] ?? 'file')), h('span.dash-file-name', label), dir ? h('span.dash-file-dir', dir) : null, h('span.dash-gap'),
         h('button.dash-remove', {
           type: 'button', title: t('remove'), 'aria-label': t('remove_named', { name: label }),
@@ -590,6 +583,21 @@ export class Dashboard {
       this.fileLines(f)].filter((x) => x !== null);
   }
 
+  /**
+   * 文件修改的一行（卡片里、放大看左边）：点了进差异页。右边那一格是 `+n −m`，悬停、键盘停在上面时原地换成「打开文件」「打开所在文件夹」
+   * （2026-12-23 主人：从文件修改直接定位到那个文件）；两样叠在一格里、都占着，换的时候行里别的不挪。删掉的、页面不在这台电脑上的没有图标。
+   * @param {FileChange} f @param {{workdir: string|null, home: string|null}} where @param {string} state 另加的状态类 @param {() => void} open
+   */
+  fileRow(f, where, state, open) {
+    const { name, dir } = splitPath(f.path, where);
+    const acts = f.trashed ? [] : this.on.files.actions(f.full ?? f.path);
+    return h(`div.dash-row.dash-file${fileState(f)}${state}`, rowAttrs(f.path, open),
+      h('span.dash-kind', icon(fileIcon(f))), h('span.dash-file-name', name), dir ? h('span.dash-file-dir', dir) : null, h('span.dash-gap'),
+      !acts.length ? this.fileLines(f) : h('span.dash-file-end', this.fileLines(f), h('span.dash-file-acts', acts.map((a) => h('button.dash-file-act', {
+        type: 'button', title: a.label, 'aria-label': a.label, onclick: (/** @type {MouseEvent} */ e) => { e.stopPropagation(); a.run(); },
+      }, icon(a.icon))))));
+  }
+
   /** 文件那一行右边：`+n −m`；删到回收站的写「已删除」（2026-12-06 主人：删除文件要进文件修改） @param {FileChange} f */
   fileLines(f) {
     if (f.trashed) return h('span.dash-lines.is-trashed', this.t('trashed'));
@@ -684,11 +692,8 @@ export class Dashboard {
       big.sig = sig;
       const where = this.on.where();
       replace(big.list, files.length ? files.map((f) => {
-        const { name, dir } = splitPath(f.path, where);
         const pick = () => { this.pickBig(f.path); big.split?.picked(); };
-        return h(`button.dash-row.dash-file${fileState(f)}${f.path === big.pick ? '.is-picked' : ''}`, { type: 'button', title: f.path, onclick: pick },
-          h('span.dash-kind', icon(fileIcon(f))), h('span.dash-file-name', name), dir ? h('span.dash-file-dir', dir) : null, h('span.dash-gap'),
-          this.fileLines(f));
+        return this.fileRow(f, where, f.path === big.pick ? '.is-picked' : '', pick);
       }) : h('p.dash-big-none', this.t('empty_files')));
       // 选中的那一个滚进列表里看得见的地方（卡片里点的可能在很下面）；上一个、下一个到头了灰着
       big.list.querySelector('.is-picked')?.scrollIntoView({ block: 'nearest' });
@@ -731,7 +736,10 @@ export class Dashboard {
       if (!f) replace(pane);
       else {
         const body = h('div.dash-diff');
-        replace(pane, h('div.dash-big-head', this.diffLead(f)), body);
+        const acts = f.trashed ? [] : this.on.files.actions(f.full ?? f.path, { copy: true });
+        replace(pane, h('div.dash-big-head', this.diffLead(f), acts.length ? h('span.dash-head-acts', acts.map((a) => h('button.icon-button.artifact-action', {
+          type: 'button', title: a.label, 'aria-label': a.label, onclick: a.run,
+        }, icon(a.icon)))) : null), body);
         this.diffPane(body, f, alive);
       }
     }
@@ -790,6 +798,19 @@ function foldAt(card, spare) {
   const rows = card?.maxRows() ?? Infinity;
   return Number.isFinite(rows) ? Math.max(1, rows - spare) : Infinity;
 }
+
+/**
+ * 能点的一行带的属性：里面还有自己的按钮，不能用 `<button>`；键盘 Enter、空格同点一下，停在里面的按钮上时不算这一行的。
+ * @param {string} title @param {() => void} open
+ */
+const rowAttrs = (title, open) => ({
+  role: 'button', tabindex: '0', title, onclick: open,
+  onkeydown: (/** @type {KeyboardEvent} */ e) => {
+    if (e.target !== e.currentTarget || (e.key !== 'Enter' && e.key !== ' ')) return;
+    e.preventDefault();
+    open();
+  },
+});
 
 /** 状态只用图标（第 4 条） @param {string} state */
 function stateIcon(state) {

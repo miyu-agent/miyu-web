@@ -12,7 +12,8 @@ import { res, t, moreIcons } from '../util/res.js';
 import { row, peek, messagePeek, rollStart, commandLines, details, kindOf, quiet } from '../model/words.js';
 import { imageCard } from './media.js';
 import { drawMarkdown } from './render.js';
-import { blobUrl } from '../core/host.js';
+import { blobUrl, opener } from '../core/host.js';
+import { pathAttrs } from '../lib/open-file.js';
 import { NestedList } from './nested.js';
 import { estimateTokens, short } from '../lib/format.js';
 
@@ -398,8 +399,8 @@ export class StepView {
       for (const [s, card] of cards) {
         const file = files.find((f) => samePath(f.path, s.path)) ?? (files.length === 1 && cards.length === 1 ? files[0] : null);
         if (!file || !card.isConnected) continue;
-        card.replaceWith(file.action === 'trash' ? noteCard(s, t('timeline.trashed'))
-          : file.skipped ? noteCard(s, t(`timeline.diff_skipped.${file.skipped}`))
+        card.replaceWith(file.action === 'trash' ? noteCard(s, t('timeline.trashed'), false)
+          : file.skipped ? noteCard(s, t(`timeline.diff_skipped.${file.skipped}`), true)
             : diffCard({ ...s, diff: fromUnified(file.diff ?? []) }));
       }
     });
@@ -467,18 +468,27 @@ function diffCard(s) {
   // 行号：核心算好的差异、写入照参数比的有；编辑照参数比的不知道在第几行，这一列空着
   const numbered = s.diff.lines.some((l) => l.number != null);
   return h(`div.diff-file${numbered ? '.is-numbered' : ''}`,
-    h('div.diff-file-head',
-      h(`span.diff-op${s.created ? '.is-add' : ''}`, s.op),
-      h('span.diff-path', s.path),
-      h('span.diff-stat', h('b.diff-stat-add', `+${s.diff.added}`), ' ', h('b.diff-stat-del', `−${s.diff.removed}`))),
+    diffHead(s, true, h('span.diff-stat', h('b.diff-stat-add', `+${s.diff.added}`), ' ', h('b.diff-stat-del', `−${s.diff.removed}`))),
     h('div.diff-lines', s.diff.lines.map((l) => (l.mark === 'gap'
       ? h('div.diff-hunk', '⋯')
       : h(`div.diff-line.is-${l.mark}`, numbered ? h('span.diff-no', l.number ?? '') : null, h('span.diff-gutter', marks[l.mark]), h('span.diff-text', l.text))))));
 }
 
-/** 没有差异可画的那张卡片（进回收站的、核心算不出的）：头一行照旧，下面一句为什么。 */
-function noteCard(s, text) {
-  return h('div.diff-file', h('div.diff-file-head', h(`span.diff-op${s.created ? '.is-add' : ''}`, s.op), h('span.diff-path', s.path)), h('p.diff-note', text));
+/** 没有差异可画的那张卡片（进回收站的、核心算不出的）：头一行照旧，下面一句为什么。`there` 是文件还在不在。 */
+function noteCard(s, text, there) {
+  return h('div.diff-file', diffHead(s, there), h('p.diff-note', text));
+}
+
+/**
+ * 差异卡片的头一行：「修改」「新建」、路径、加减的行数。写了路径、文件还在的，路径点了打开（`lib/open-file.js`，同回答里写到的文件；知识库的
+ * 文档没有 `file`，不能点）；只有路径那几个字能点，后面空着的不算。
+ * @param {{op: string, created: boolean, path: string, file?: string}} s @param {boolean} there @param {Node|null} [stat]
+ */
+export function diffHead(s, there, stat = null) {
+  const file = there && s.path ? s.file : null;
+  const files = opener();
+  return h('div.diff-file-head', h(`span.diff-op${s.created ? '.is-add' : ''}`, s.op),
+    h('span.diff-path', file && files ? h('span.path-ref', pathAttrs(files.full(file), () => void files.open(file)), s.path) : s.path), stat);
 }
 
 /** 点击：拖选了字的不算点（字照常能拖选）。 */

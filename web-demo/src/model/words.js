@@ -276,8 +276,9 @@ export const keepsHead = (step) => step.kind === 'tool';
 /**
  * 点开一步看到的细节，一段一段（照旧版 `app.js:8673-8696`）：「参数」一行一个 `键: 值`，再是「结果」；编辑、写入是
  * 差异卡片，做成了不写结果。没有的段不写。执行命令点开时命令那几行留着（`tui.md`「时间线」第 14 条：命令、空行、
- * 输出），参数里不再写 `command`（那几行写着）、`description`（标题上写着），命令被截了的才把全文写进参数。
- * @returns {({kind: 'text', label: string, text: string}|{kind: 'diff', op: string, created: boolean, path: string, diff: import('./diff.js').Diff})[]}
+ * 输出），参数里不再写 `command`（那几行写着）、`description`（标题上写着），命令被截了的才把全文写进参数。差异卡片的 `file` 是能打开的那个文件
+ * （核心给的真实位置，没给的照写的）；知识库的文档不是工作区里的文件，没有。
+ * @returns {({kind: 'text', label: string, text: string}|{kind: 'diff', op: string, created: boolean, path: string, file?: string, diff: import('./diff.js').Diff})[]}
  */
 export function details(step) {
   if (step.kind !== 'tool') return [];
@@ -311,7 +312,8 @@ export function details(step) {
   if (diff) {
     // 新建的照核心给的改了哪些文件（9-8 三补的 `created`）
     const created = (step.files ?? []).some((f) => f.action === 'created');
-    const card = { kind: /** @type {const} */ ('diff'), op: t(created ? 'timeline.created' : 'timeline.changed'), created, path: arg(step, 'file_path') ?? '', diff };
+    const path = arg(step, 'file_path') ?? '';
+    const card = { kind: /** @type {const} */ ('diff'), op: t(created ? 'timeline.created' : 'timeline.changed'), created, path, file: (step.files ?? []).find((f) => f.action !== 'trashed' && f.path)?.path ?? path, diff };
     return step.status === 'ok' ? [card] : [card, ...result];
   }
   // 问顾问（核心 ADV-1、ADV-2，设计 69，W-1129）：问题、顾问的回答（照 Markdown），再一个按钮进顾问会话看问答（`detail.session`，

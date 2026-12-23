@@ -102,6 +102,8 @@ export function apply(ctx) {
     latestReply: () => latestTurnReply(app),
     /** 正在看的会话在哪个目录干活；账号的工作区（握手回应的 `host.workspace`，新会话默认在这里） */
     workdir: () => app.workdir(),
+    /** 打开、选中本机文件，打开文件夹，复制路径，做完提示哪一句（`src/lib/open-file.js` 的 `fileOpener`，整页只有这一个） */
+    files: app.opener,
     defaultWorkdir: () => app.cwd,
     /** 一个会话自己的默认工作区（核心 5-14 中；旧核心是 `null`） */
     defaultWorkdirOf: (/** @type {string|null} */ id) => app.defaultWorkdirOf(id),

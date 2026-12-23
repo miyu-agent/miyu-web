@@ -162,6 +162,8 @@
 .artifact-custom, .artifact-custom-actions { display: contents; }
 .artifact-header.is-presenting .artifact-mode-switch, .artifact-header.is-presenting .artifact-resource-wrap, .artifact-header.is-presenting .artifact-file-action { display: none; }
 .artifact-header:not(.is-presenting) .artifact-custom, .artifact-header:not(.is-presenting) .artifact-custom-actions { display: none; }
+/* 打开文件、打开所在文件夹：照这一样的路径现画，和别的按钮排在一起 */
+.artifact-open { display: contents; }
 .artifact-action { width: 28px; height: 28px; color: var(--text-faint); }
 .artifact-action:hover { background: var(--surface-2); color: var(--text); }
 

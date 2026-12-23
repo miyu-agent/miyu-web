@@ -51,6 +51,8 @@ export function fileOpener({ files, resolve, copy, say, t }) {
   const self = {
     /** 能不能请这台电脑做这些事 */
     local: () => !!files?.local?.(),
+    /** 写的样子换成绝对路径（悬停写它）；换不成的照原样 @param {string} path */
+    full: (path) => resolve(path) ?? path,
     /** 照默认程序打开；路径后面接着行号的先照原样，没有这个文件再去掉行号 @param {string} path */
     open: (path) => ask('open', [path, lineless(path)], 'files.missing'),
     /** 在文件管理器里选中 @param {string} path */

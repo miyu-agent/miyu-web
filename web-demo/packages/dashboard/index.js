@@ -51,6 +51,7 @@ export function apply(ctx) {
       : { session: owner, job, after, wait: true }),
     detail: (call) => ctx.core.request('view.detail', { session, call }),
     where: () => ({ workdir: ctx.chat.workdir() ?? null, home: ctx.chat.home() ?? null }),
+    files: ctx.chat.files,
     // 后台命令的输出、文件的差异：借预览工作区的框看（同展示文件，返回回到四张卡）
     present: (spec) => work.present(spec),
     leave: () => backToCards(),
