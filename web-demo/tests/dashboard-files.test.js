@@ -1,6 +1,6 @@
 // @ts-check
-//! 文件修改能定位到文件（`packages/dashboard/`，蓝图 `web.md`「仪表盘」第 4、5 条；2026-12-23 主人）：卡片、放大看左边的一行悬停时右边那一格换成
-//! 「打开文件」「打开所在文件夹」，行里别的一像素不挪；放大看右边、展示文件那一页的头一行；时间线里点开的差异，头上的路径能点。
+//! 文件修改能定位到文件（`packages/dashboard/`，蓝图 `web.md`「仪表盘」第 4、5 条；2026-12-23 主人）：卡片、放大看左边的一行悬停时行尾浮出
+//! 「打开文件」「打开所在文件夹」，平时不占位置，行里别的一像素不挪；放大看右边、展示文件那一页的头一行；时间线里点开的差异，头上的路径能点。
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -99,11 +99,29 @@ test('页面不在这台电脑上：行里没有图标，头一行只留复制�
 const css = readFileSync(new URL('../packages/dashboard/style.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/@media[^{]*\{((?:[^{}]*\{[^{}]*\})*)\s*\}/g, '$1');
 const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => [m[1].trim(), m[2].trim()]);
 
-test('悬停、键盘停在上面时一像素不挪：计数和图标叠在同一格里一直都占着，露、藏不改大小位置', () => {
-  const box = rules.find(([sel]) => sel === '.dash-file-end');
-  assert.match(box?.[1] ?? '', /display:\s*grid/);
-  const stacked = rules.find(([sel]) => sel === '.dash-file-end > *');
-  assert.match(stacked?.[1] ?? '', /grid-area:\s*1\s*\/\s*1/, '叠在一起，这一格照两样里宽的那一样定宽');
+test('图标不占位置：一行里原来的几样和没有图标的一行一样排，图标接在最后；绝对定位、浮在行尾', () => withPage(() => {
+  const kids = (/** @type {any} */ row) => row.children.map((/** @type {any} */ k) => k.className);
+  const [a] = dashboard(desk().files).body.querySelectorAll('.dash-file');
+  const [plain] = dashboard(desk(false).files).body.querySelectorAll('.dash-file');
+  assert.deepEqual(kids(plain), ['dash-kind', 'dash-file-name', 'dash-file-dir', 'dash-gap', 'dash-lines']);
+  assert.deepEqual(kids(a), [...kids(plain), 'dash-file-acts'], '不套一层，不改原来几样的先后');
+  const acts = rules.find(([sel]) => sel === '.dash-file-acts')?.[1] ?? '';
+  assert.match(acts, /position:\s*absolute/, '不进这一行的排版：平时名字、目录、计数照旧，窄栏里不被挤断');
+  assert.doesNotMatch(css, /\.dash-file-end/);
+}));
+
+test('图标底下垫的和这一行现在的底色一样、不透明，左边一小段渐隐：盖着的字不透出来', () => {
+  const of = (/** @type {string} */ sel) => rules.find(([s]) => s === sel)?.[1] ?? '';
+  assert.match(of('.dash-file-acts'), /background:[^;]*var\(--row-tint, transparent\)[^;]*,\s*var\(--surface-1\)/, '这一行的底色叠在卡片的实底上');
+  assert.match(of('.dash-file-acts::before'), /background:\s*inherit;[^]*mask:\s*linear-gradient\(to right, transparent/);
+  // 真浏览器里看出来的：渐隐那一截画在上面时，盖掉键盘停在第一个图标上那一圈的左边
+  assert.match(of('.dash-file-acts'), /isolation:\s*isolate/);
+  assert.match(of('.dash-file-acts::before'), /z-index:\s*-1/);
+  // 行自己的底色和垫的用同一个变量：悬停的、选中的两种都是
+  for (const sel of ['.dash-row:hover', '.dash-big-list .dash-row.is-picked']) assert.match(of(sel), /--row-tint:\s*color-mix\([^;]*;\s*background:\s*var\(--row-tint\)/, sel);
+});
+
+test('悬停、键盘停在上面时一像素不挪：露、藏只换看不看得见，不改大小位置', () => {
   const acts = rules.find(([sel]) => sel === '.dash-file-acts');
   assert.match(acts?.[1] ?? '', /opacity:\s*0;.*pointer-events:\s*none/, '藏着的点不到，点的是这一行');
   // 真浏览器里试出来的：图标用 visibility 藏，从行上按 Tab 过去的那一刻行先丢了键盘、图标跟着藏回去，浏览器就把键盘退回整页

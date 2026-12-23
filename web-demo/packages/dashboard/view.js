@@ -584,8 +584,8 @@ export class Dashboard {
   }
 
   /**
-   * 文件修改的一行（卡片里、放大看左边）：点了进差异页。右边那一格是 `+n −m`，悬停、键盘停在上面时原地换成「打开文件」「打开所在文件夹」
-   * （2026-12-23 主人：从文件修改直接定位到那个文件）；两样叠在一格里、都占着，换的时候行里别的不挪。删掉的、页面不在这台电脑上的没有图标。
+   * 文件修改的一行（卡片里、放大看左边）：点了进差异页。最右边是 `+n −m`，悬停、键盘停在上面时行尾浮出「打开文件」「打开所在文件夹」
+   * （2026-12-23 主人：从文件修改直接定位到那个文件）；图标不占位置，平时、悬停时行里别的都不挪。删掉的、页面不在这台电脑上的没有图标。
    * @param {FileChange} f @param {{workdir: string|null, home: string|null}} where @param {string} state 另加的状态类 @param {() => void} open
    */
   fileRow(f, where, state, open) {
@@ -593,9 +593,9 @@ export class Dashboard {
     const acts = f.trashed ? [] : this.on.files.actions(f.full ?? f.path);
     return h(`div.dash-row.dash-file${fileState(f)}${state}`, rowAttrs(f.path, open),
       h('span.dash-kind', icon(fileIcon(f))), h('span.dash-file-name', name), dir ? h('span.dash-file-dir', dir) : null, h('span.dash-gap'),
-      !acts.length ? this.fileLines(f) : h('span.dash-file-end', this.fileLines(f), h('span.dash-file-acts', acts.map((a) => h('button.dash-file-act', {
+      this.fileLines(f), acts.length ? h('span.dash-file-acts', acts.map((a) => h('button.dash-file-act', {
         type: 'button', title: a.label, 'aria-label': a.label, onclick: (/** @type {MouseEvent} */ e) => { e.stopPropagation(); a.run(); },
-      }, icon(a.icon))))));
+      }, icon(a.icon)))) : null);
   }
 
   /** 文件那一行右边：`+n −m`；删到回收站的写「已删除」（2026-12-06 主人：删除文件要进文件修改） @param {FileChange} f */

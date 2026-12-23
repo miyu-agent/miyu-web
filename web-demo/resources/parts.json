@@ -7534,14 +7534,8 @@
       ".dash-lines"
     ]
   },
-  "dash.file-end": {
-    "zh": "仪表盘：文件修改一行右边那一格（加减几行，悬停时换成两个图标）",
-    "select": [
-      ".dash-file-end"
-    ]
-  },
   "dash.file-acts": {
-    "zh": "仪表盘：文件修改一行悬停时的两个图标",
+    "zh": "仪表盘：文件修改一行悬停时行尾浮出来的两个图标",
     "select": [
       ".dash-file-acts"
     ]
