@@ -3,6 +3,8 @@
 //! 没悬停时是「全部停止」，悬停时「放大看」从右边挤进来、把它往左推，从别处直接移到右上角马上点（触屏直接点）点到的是全部停止，
 //! 26 个子代理不用确认全停了。守住两件：「放大看」一直是这一行最后一个、交来的按钮都在它左边；样式表里悬停只改透明度、颜色、底色，
 //! 不改宽、边距、显示与否。
+//! 2026-12-23：英文、日文的标题长，右边栏拖到最窄时「放大看」被挤出卡片（英文「File changes」那张整个看不到）。守住谁先让：暗字、空档、
+//! 标题，按钮和收起箭头一点不缩。
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -141,4 +143,26 @@ test('收着的卡「放大看」藏起来也占着那一格（不用 display: n
   assert.ok(zoom);
   const op = Number(/opacity:\s*([\d.]+)/.exec(zoom[1])?.[1]);
   assert.ok(op > 0 && op < 1, '淡着、不是看不见');
+});
+
+/** 头一行里一样东西的规矩：选择器正好是它的几条连起来（后写的盖前写的） @param {string} sel */
+const of = (sel) => rules.filter(([s]) => s.split(',').some((x) => x.trim() === sel)).map(([, body]) => body).join(';');
+/** 一样东西能缩多少（`flex-shrink`，或者 `flex` 的第二个数，`none` 是 0） @param {string} sel */
+const shrink = (sel) => {
+  const [, prop, v] = [...of(sel).matchAll(/(?:^|[;\s])(flex|flex-shrink):\s*([^;]+)/g)].at(-1) ?? [];
+  return prop === 'flex-shrink' ? Number(v) : v === 'none' ? 0 : Number(v?.trim().split(/\s+/)[1] ?? NaN);
+};
+
+test('头一行放不下时先让暗字，再让空档，再截标题；按钮、收起箭头、加减行数、图标一点不缩（2026-12-23，窄栏里英文标题把「放大看」挤出卡片）', () => {
+  for (const sel of ['.dash-icon-btn', '.dash-zoom', '.dash-chevron', '.dash-face', '.dash-head > .dash-lines']) assert.equal(shrink(sel), 0, `${sel} 不缩`);
+  const [dim, source, gap, title] = ['.dash-head > .dash-count', '.dash-head > .dash-source', '.dash-head > .dash-gap', '.dash-title'].map(shrink);
+  assert.equal(title, 1, '标题能缩');
+  // 浏览器照比例一起缩，差得够大才是「先让完再轮到下一个」：标题多缩一丁点也会截出「…」（不到 1/128px 的舍成 0）
+  assert.ok(gap >= 1e5 * title, '空档让完才轮到标题');
+  assert.ok(dim >= 1e5 * gap && source === dim, '暗字让完才轮到空档');
+  assert.match(of('.dash-title'), /min-width:\s*0;.*overflow:\s*clip;.*text-overflow:\s*ellipsis/);
+  // 空档垫多宽就用负边距还回去多少：放得下时谁的位置都不变
+  assert.match(of('.dash-head > .dash-gap'), /flex:\s*1 1e6 var\(--give\);.*margin-left:\s*calc\(-1 \* var\(--give\)\)/);
+  // 搜索框从 0 长到占满剩下的，不和标题抢
+  assert.match(of('.dash-search'), /flex:\s*1 1 0;/);
 });

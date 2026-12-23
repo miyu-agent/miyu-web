@@ -45,21 +45,28 @@
 .dash-card.is-bare { padding-top: calc(8px * var(--space)); }
 .dash-head { display: flex; align-items: center; gap: calc(8px * var(--space)); height: 36px; padding: 2px calc(8px * var(--space)) 0 calc(12px * var(--space)); }
 .dash-head.is-sticky { position: sticky; z-index: 1; top: 0; background: var(--surface-1); }
-.dash-title { flex: none; font-size: calc(13px * var(--text-scale)); font-weight: 600; white-space: nowrap; }
+/* 裁在框外 2px：笔画的毛边伸出字框一点，照字框裁会削掉半个像素 */
+.dash-title { flex: 0 1 auto; min-width: 0; overflow: clip; overflow-clip-margin: 2px; text-overflow: ellipsis; font-size: calc(13px * var(--text-scale)); font-weight: 600; white-space: nowrap; }
 .dash-count { color: var(--text-faint); font-size: calc(12px * var(--text-scale)); white-space: nowrap; }
 /* 头一行挤的时候（窄栏、行数大，右边还占着「放大看」那一格）暗字计数先收成「2 个…」，右边的 +n −m、按钮不被挤出卡片
-   （2026-11-30 主人：文件修改悬停的放大看被挤出去一半） */
+   （2026-11-30 主人：文件修改悬停的放大看被挤出去一半）。暗字收完了还放不下的（英文、日文的标题长），收掉它两边空着的那两格间隔，
+   再截标题加「…」；按钮、收起箭头一点不缩（2026-12-23：右边栏拖到最窄，英文「File changes」的放大看整个被挤出去）。
+   三样差几个数量级才是一样让完再轮到下一样：标题多缩百分之几像素也会截出「…」 */
 .dash-count { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.dash-head > .dash-count, .dash-head > .dash-source { flex-shrink: 1e12; }
 .dash-head > .dash-lines { flex: none; white-space: nowrap; }
 .dash-count.is-waiting { color: var(--t-warn); }
 .dash-gap { flex: 1; }
+/* 空档自己先垫着暗字两边的间隔（负的左外边距把垫的还回去）：放得下时和 `flex: 1` 一样宽，放不下时缩到 0，右边的往左收 */
+.dash-head > .dash-gap { --give: calc(8px * var(--space)); flex: 1 1e6 var(--give); margin-left: calc(-1 * var(--give)); }
+.dash-head > .dash-count ~ .dash-gap { --give: calc(16px * var(--space)); }
 /* 头一行右边的小图标按钮（展示文件的搜索）：不铺底，悬停深一档 */
 .dash-icon-btn { display: inline-grid; flex: none; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: var(--r-6); background: none; color: var(--text-faint); cursor: pointer; }
 .dash-icon-btn:hover, .dash-icon-btn:focus-visible { outline: none; color: var(--text); background: color-mix(in srgb, var(--text) 6%, transparent); }
 .dash-icon-btn .icon { width: 14px; height: 14px; }
 .dash-icon-btn[hidden] { display: none; }
 /* 展示文件的搜索框：在「展示文件」右边，占满头一行剩下的 */
-.dash-search { flex: 1 1 auto; min-width: 0; height: 24px; box-sizing: border-box; padding: 0 calc(8px * var(--space)); border: 0; border-radius: var(--r-6); background: color-mix(in srgb, var(--text) 6%, transparent); color: var(--text); font: inherit; font-size: calc(12.5px * var(--text-scale)); outline: none; }
+.dash-search { flex: 1 1 0; min-width: 0; height: 24px; box-sizing: border-box; padding: 0 calc(8px * var(--space)); border: 0; border-radius: var(--r-6); background: color-mix(in srgb, var(--text) 6%, transparent); color: var(--text); font: inherit; font-size: calc(12.5px * var(--text-scale)); outline: none; }
 .dash-search[hidden] { display: none; }
 .dash-search::placeholder { color: var(--text-faint); }
 .dash-head:has(.dash-search:not([hidden])) > .dash-gap { display: none; }
@@ -237,7 +244,7 @@ body.is-dragging-card, body.is-dragging-card * { cursor: grabbing !important; us
 .dash-title.is-link { cursor: pointer; border-radius: var(--r-4); }
 .dash-title.is-link:focus-visible { outline: none; text-decoration: underline; text-underline-offset: 3px; }
 /* 收放（W-1070）：标题后面一个箭头，悬停这一行才露，收着的一直露、转向右；放大看的按钮悬停这一行才露，收着的不露 */
-.dash-chevron { display: grid; place-items: center; margin-left: calc(-4px * var(--space)); color: var(--text-faint); cursor: pointer; opacity: 0; transition: opacity calc(120ms * var(--motion-scale)) ease, transform var(--motion-slide) var(--ease-out); }
+.dash-chevron { display: grid; flex: none; place-items: center; margin-left: calc(-4px * var(--space)); color: var(--text-faint); cursor: pointer; opacity: 0; transition: opacity calc(120ms * var(--motion-scale)) ease, transform var(--motion-slide) var(--ease-out); }
 .dash-chevron .icon { width: calc(12px * var(--space)); height: calc(12px * var(--space)); }
 .dash-head:hover .dash-chevron, .dash-title:focus-visible + .dash-chevron, .dash-card.is-folded .dash-chevron { opacity: 1; }
 .dash-card.is-folded .dash-chevron { transform: rotate(-90deg); }
