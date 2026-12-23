@@ -13,6 +13,8 @@ use std::path::{Path, PathBuf};
 use crate::launch::{Env, Launcher, Step};
 use crate::{reveal, runs, select, winpath};
 
+mod default;
+
 /// 开的结果。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Opened {
@@ -165,7 +167,7 @@ async fn linux(launcher: &Launcher, file: &Path, exec: bool) -> Opened {
         return selected(launcher, "linux", file).await;
     }
     let id = match &kind {
-        Some(kind) => default_program(launcher, kind).await,
+        Some(kind) => default::program(launcher, kind).await,
         None => None,
     };
     if let Some(id) = id {
@@ -173,7 +175,7 @@ async fn linux(launcher: &Launcher, file: &Path, exec: bool) -> Opened {
             return selected(launcher, "linux", file).await;
         }
         let gtk = Step::start("gtk-launch", [OsStr::new(&id), file.as_os_str()]);
-        let steps: Vec<Step> = desktop_file(launcher.env(), &id)
+        let steps: Vec<Step> = default::desktop_file(launcher.env(), &id)
             .map(|desktop| {
                 Step::start(
                     "gio",
@@ -200,41 +202,6 @@ async fn linux(launcher: &Launcher, file: &Path, exec: bool) -> Opened {
             .await,
         file,
     )
-}
-
-/// 开它的默认程序（桌面文件的名字）；没有的是 `None`。`text/…` 自己没有的照 `text/plain` 的（脚本、源码，种类的规范里它们都是纯文本）。
-async fn default_program(launcher: &Launcher, kind: &str) -> Option<String> {
-    let ask = |kind: String| async move {
-        launcher
-            .ask(
-                "xdg-mime",
-                &["query".as_ref(), "default".as_ref(), kind.as_ref()],
-            )
-            .await
-    };
-    match ask(kind.to_string()).await {
-        None if kind.starts_with("text/") && kind != "text/plain" => {
-            ask("text/plain".to_string()).await
-        }
-        found => found,
-    }
-}
-
-/// 桌面文件在哪：`XDG_DATA_HOME`（没设的 `~/.local/share`）在前，接着 `XDG_DATA_DIRS`（没设的 `/usr/local/share:/usr/share`），
-/// 头一个有它的目录里的 `applications/<名字>`。
-fn desktop_file(env: &Env, id: &str) -> Option<PathBuf> {
-    let own = env
-        .get("XDG_DATA_HOME")
-        .map(PathBuf::from)
-        .or_else(|| env.home().map(|home| home.join(".local/share")));
-    let shared = env
-        .get("XDG_DATA_DIRS")
-        .unwrap_or(OsStr::new("/usr/local/share:/usr/share"));
-    own.into_iter()
-        .chain(std::env::split_paths(shared))
-        .filter(|dir| dir.is_absolute())
-        .map(|dir| dir.join("applications").join(id))
-        .find(|file| file.is_file())
 }
 
 /// 交浏览器的几样：`$BROWSER` 里写的（冒号隔开的几个，带 `%s` 的把它换成路径），再试认识的。
