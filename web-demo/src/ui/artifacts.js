@@ -88,8 +88,9 @@ export class Artifacts {
     this.presenting = null;
     this.custom = h('div.artifact-custom');
     this.customActions = h('div.artifact-custom-actions');
-    // 返回箭头只在右侧边栏要了这一栏时露：名字写「返回右侧边栏」，不和看着子代理时输入框上面回上一层的「← 返回」同名（2026-10-26）
-    this.backHead = h('button.icon-button.artifact-back', { type: 'button', hidden: true, title: t('artifacts.back'), 'aria-label': t('artifacts.back'), onclick: () => this.claimed?.back() }, icon('chevron-left'));
+    // 返回箭头只在右侧边栏要了这一栏时露：名字写「返回右侧边栏」，不和看着子代理时输入框上面回上一层的「← 返回」同名（2026-10-26）；
+    // 朝右：收回右边那一栏（2026-12-23 反馈：原来朝左，和它做的事反着）
+    this.backHead = h('button.icon-button.artifact-back', { type: 'button', hidden: true, title: t('artifacts.back'), 'aria-label': t('artifacts.back'), onclick: () => this.claimed?.back() }, icon('chevron-right'));
     this.headerClose = h('button.icon-button.artifact-action', { type: 'button', title: t('artifacts.close'), onclick: () => this.setOpen(false) }, icon('x'));
     this.toggle = h('button.icon-button.artifact-toggle', { type: 'button', hidden: true, title: t('artifacts.toggle'), onclick: () => this.setOpen(!this.open) }, icon('panel-right'));
     this.previewButton = h('button.artifact-mode', { type: 'button', title: t('artifacts.preview'), onclick: () => this.setMode('preview') }, icon('eye'));
