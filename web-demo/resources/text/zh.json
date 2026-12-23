@@ -393,8 +393,8 @@
     "reveal": "打开所在文件夹",
     "copy_path": "复制路径",
     "revealed": "该文件可直接运行，已在文件夹中选中",
-    "missing": "找不到这个文件：{path}",
-    "folder_missing": "找不到这个文件夹：{path}",
+    "missing": "文件不存在：{path}",
+    "folder_missing": "文件夹不存在：{path}",
     "path_copied": "已复制路径：{path}"
   },
   "said": {

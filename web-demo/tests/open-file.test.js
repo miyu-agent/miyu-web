@@ -33,11 +33,11 @@ test('打开：开了不提示；会运行的没开、已选中的说一句；�
   await o.open('run.sh');
   assert.deepEqual(log.said, [['该文件可直接运行，已在文件夹中选中', true]]);
   await o.open('~/gone.md');
-  assert.deepEqual(log.said[1], ['找不到这个文件：/home/me/gone.md', false]);
+  assert.deepEqual(log.said[1], ['文件不存在：/home/me/gone.md', false]);
   assert.deepEqual(log.asked.map((a) => a[1]), ['/w/a.md', '/w/run.sh', '/home/me/gone.md']);
   assert.deepEqual(log.copied, []);
   await o.folder('/w/none');
-  assert.deepEqual([log.asked.at(-1), log.said.at(-1)], [['reveal', '/w/none'], ['找不到这个文件夹：/w/none', false]]);
+  assert.deepEqual([log.asked.at(-1), log.said.at(-1)], [['reveal', '/w/none'], ['文件夹不存在：/w/none', false]]);
   const far = desk({}, { local: false });
   await far.o.open('a.md');
   await far.o.open('a.md#L3');

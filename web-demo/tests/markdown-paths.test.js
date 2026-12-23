@@ -52,7 +52,7 @@ test('[字](本机路径)：相对的、~/ 的、绝对的都是链接，只写�
     a.click();
     await settle();
   }
-  assert.deepEqual(log, ['open /w/docs/guide.md', 'open /home/me/a.html', 'open /home/me/x.toml', 'open /w/src/a.rs', '找不到这个文件：/w/src/a.rs']);
+  assert.deepEqual(log, ['open /w/docs/guide.md', 'open /home/me/a.html', 'open /home/me/x.toml', 'open /w/src/a.rs', '文件不存在：/w/src/a.rs']);
 }));
 
 test('带空格的 <> 括起来或写 %20；转义解开再用；带标题的照旧悬停看全路径；引用式、独占一行的「标题（地址）」也认', () => withPage(() => {

@@ -43,7 +43,7 @@ test('行末的图标：打开现在的工作区文件夹，不更换工作区�
 }, page));
 
 test('文件夹不在的说找不到；开不了的复制路径', () => withPage(async () => {
-  for (const [reply, said] of /** @type {[any, string][]} */ ([[{ missing: true }, 'say 找不到这个文件夹：/w/gone'], [{ unavailable: true }, 'copy /w/gone'], [null, 'copy /w/gone']])) {
+  for (const [reply, said] of /** @type {[any, string][]} */ ([[{ missing: true }, 'say 文件夹不存在：/w/gone'], [{ unavailable: true }, 'copy /w/gone'], [null, 'copy /w/gone']])) {
     const { log, button } = card({ dir: '/w/gone', reply });
     button.click();
     await settle();
