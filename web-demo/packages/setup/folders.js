@@ -54,6 +54,17 @@ export async function askDir(ctx, start) {
 }
 
 /**
+ * 会话信息卡里工作区那一行：点整行更换工作区（2026-11-03 项目主人，W-1072），行末的图标用文件管理器打开现在这一个（2026-12-23 主人：「无法打开会话
+ * 工作区文件夹」；原来那个图标也是更换），卡片不收。页面不在这台电脑上、还不知道工作区在哪的没有图标。
+ * @param {{t: (key: string) => string, files: import('../../src/lib/open-file.js').FileOpener|undefined, dir: string|null|undefined, title: string, change: () => void}} o
+ *   `files` 是服务 `chat` 的 `files`；`dir` 会话的工作区（核心给的），`title` 显示的那一份 @returns {import('./menu.js').Row}
+ */
+export const workspaceRow = ({ t, files, dir, title, change }) => ({
+  label: t('info.workspace'), title, tip: t('info.change_workspace'), wrap: true, keep: true, pick: change,
+  ...(dir && files?.local() ? { action: { icon: 'folder-open', title: t('info.open_workspace'), run: () => void files.folder(dir) } } : {}),
+});
+
+/**
  * 在菜单里浏览文件夹，从 `start` 开始。
  * @param {any} ctx
  * @param {import('./menu.js').Menu} menu
