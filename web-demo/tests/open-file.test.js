@@ -40,11 +40,12 @@ test('打开：开了不提示；会运行的没开、已选中的说一句；�
   assert.deepEqual([log.asked.at(-1), log.said.at(-1)], [['reveal', '/w/none'], ['找不到这个文件夹：/w/none', false]]);
   const far = desk({}, { local: false });
   await far.o.open('a.md');
-  assert.deepEqual([far.log.said, far.log.copied], [[], ['/w/a.md']]);
+  await far.o.open('a.md#L3');
+  assert.deepEqual([far.log.said, far.log.copied], [[], ['/w/a.md', '/w/a.md']]);
 });
 
 test('末尾的行号打开时去掉：先照原样，没有这个文件再去掉；文件名里真带 # 的照原样', async () => {
-  assert.deepEqual(['a.rs:12', 'a.rs:12:3', 'a.rs:12-20', 'a.rs#L12', 'a.rs#12', 'a.rs#L3-L9', 'a.rs', 'v1:x'].map(lineless), [...Array(6).fill('a.rs'), 'a.rs', 'v1:x']);
+  assert.deepEqual(['a.rs:12', 'a.rs:12:3', 'a.rs:12-20', 'a.rs#L12', 'a.rs#12', 'a.rs#L3-L9', 'a.rs#安装', 'a.rs', 'v1:x', '笔记#1.md', 'b/目录#二/c'].map(lineless), [...Array(8).fill('a.rs'), 'v1:x', '笔记#1.md', 'b/目录#二/c']);
   const { o, log } = desk({ '/w/a.rs': { ok: true }, '/w/note#12': { ok: true } });
   await o.open('/w/a.rs#L12');
   await o.open('a.rs:12:3');
@@ -78,7 +79,7 @@ test('Markdown 的本机链接：点、按 Enter 都打开；没有地址，中�
   const el = new FakeElement('div');
   renderMarkdown(/** @type {any} */ (el), '见 [报告](file:///w/%E5%9B%BE%201.md#L3)、[盘](file:///C:/a.md)');
   const [a, disk] = el.querySelectorAll('a.path-link');
-  assert.deepEqual([a.hasAttribute('href'), a.title, a.getAttribute('role'), a.getAttribute('tabindex'), a.textContent], [false, '/w/图 1.md#L3', 'link', '0', '报告']);
+  assert.deepEqual([a.hasAttribute('href'), a.title, a.getAttribute('role'), a.getAttribute('tabindex'), a.textContent], [false, '/w/图 1.md', 'link', '0', '报告']);
   assert.equal(disk.title, 'C:/a.md');
   assert.equal(a.click().defaultPrevented, true);
   await settle();

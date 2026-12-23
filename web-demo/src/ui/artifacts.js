@@ -16,6 +16,7 @@
 import { h, icon, replace, setUrl } from './dom.js';
 import { show, hide, reduced } from '../lib/motion.js';
 import { res, t } from '../util/res.js';
+import { localPath } from '../model/paths.js';
 import { shownList, panelList, codeLanguage, undismissed } from '../model/artifacts.js';
 import { opener, shownUrl } from '../core/host.js';
 import { bytes } from '../lib/format.js';
@@ -441,7 +442,7 @@ export class Artifacts {
         const cut = buffer.byteLength > head || (a.size != null && a.size > head);
         const text = new TextDecoder().decode(buffer.slice(0, head));
         this.text = text;
-        const body = mode === 'source' ? source(text, a) : preview(a.kind, text, this.where, this.say, this.ext);
+        const body = mode === 'source' ? source(text, a) : preview(a, text, this.where, this.say, this.ext);
         replace(this.view, cut ? h('div.artifact-headed', h('p.artifact-head-note', t('artifacts.text_head', { size: bytes(head) })), body) : body);
       })
       .catch((err) => {
@@ -574,11 +575,11 @@ export function blobType(a) {
   return 'text/plain';
 }
 
-/** 预览：Markdown 照她的回答那一套；HTML 在沙盒里跑。 */
-function preview(kind, text, where, say, ext) {
-  if (kind === 'markdown') {
+/** 预览：Markdown 照她的回答那一套，里面链接的相对路径照这份文档自己的目录找；HTML 在沙盒里跑。 */
+function preview(a, text, where, say, ext) {
+  if (a.kind === 'markdown') {
     const body = h('article.markdown-body.artifact-markdown');
-    drawMarkdown(body, text, { hooks: richHooks(where, say, ext)('artifact'), say });
+    drawMarkdown(body, text, { hooks: richHooks({ ...where, base: localPath(a.path, where)?.replace(/[^\\/]*$/, '') }, say, ext)('artifact'), say });
     return body;
   }
   // HTML：`srcdoc` 放进沙盒（没有 allow-same-origin，碰不到页面），最前面垫一条不许联网的内容安全策略

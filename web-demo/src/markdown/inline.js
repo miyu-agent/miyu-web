@@ -10,6 +10,8 @@
 //! 节点：字是字符串（挨着的并成一段）；别的是 `{type, …}`，见 [`Inline`]。
 
 import { res } from '../util/res.js';
+import { linkPath, looksLikePath, plainlyFile } from '../model/path-words.js';
+import { lineless } from '../lib/open-file.js';
 import { INLINE_TAGS, safeAttrs } from './html.js';
 
 /**
@@ -18,43 +20,69 @@ import { INLINE_TAGS, safeAttrs } from './html.js';
  *   | {type: 'br'}
  *   | {type: 'code', text: string}
  *   | {type: 'math', tex: string, raw: string}
- *   | {type: 'link', href: string, kids: Inline[], title?: string}
+ *   | {type: 'link', href?: string, path?: string, kids: Inline[], title?: string}
  *   | {type: 'autolink', href: string, text: string}
  *   | {type: 'image', src: string, alt: string, title?: string}
- *   | {type: 'titled', href: string, indent: string, title: Inline[], gap: string, open: string, url: string, close: string}
+ *   | {type: 'titled', href?: string, path?: string, indent: string, title: Inline[], gap: string, open: string, url: string, close: string}
  *   | {type: 'del' | 'strong' | 'em', kids: Inline[]}
  *   | {type: 'tag', tag: string, attrs?: {style?: string, title?: string}, kids: Inline[]}
  *   | {type: 'fnref', id: string, raw: string}} Inline
  *   `tag` 是放行的成对标签（`TAGS` 里的，名字小写）；`fnref` 是 `[^名字]`，有没有定义造 DOM 时才知道，没有的照 `raw` 写；
  *   `math` 的 `raw` 是原文：KaTeX 排不了时照它写（第 6 条）；`autolink` 是 `<地址>` 和裸地址，字照原样；
- *   `titled` 是「标题（地址）」一整行，标题、括号、地址都在同一个链接里
+ *   `titled` 是「标题（地址）」一整行，标题、括号、地址都在同一个链接里；链接网上的、`file://` 的带 `href`，写成路径的带 `path`（绝对路径）
  */
 
 /**
- * 这一条回答的链接定义（`[名字]: 地址`，`parse.js` 解析前收好、解析完拿掉）：名字照 `refKey` 规范过 → `{href, title}`。
+ * 链接指到哪：网上的、`file://` 的是 `href`，本机路径是 `path`（换好的绝对路径）。
+ * @typedef {{href?: string, path?: string}} Target
+ * @typedef {{local?: (path: string) => (string|null), tail?: string}} Links `local` 把写的本机路径换成绝对路径，换不成的是 `null`（没给的，本机路径
+ *   一律照字）；`tail` 是还在收的回答的最后一行
+ */
+
+/**
+ * 这一条回答的链接定义（`[名字]: 地址`，`parse.js` 解析前收好、解析完拿掉）：名字照 `refKey` 规范过 → 指到哪、标题。
  * 解析是同步的一口气，挂在模块上不会串到别的回答。
- * @type {Map<string, {href: string, title: string|null}>}
+ * @type {Map<string, Target & {title: string|null}>}
  */
 let refs = new Map();
+/** 这一条回答的本机路径怎么认 @type {Links} */
+let links = {};
 
 /** 链接定义的名字：不分大小写、空白并成一个 @param {string} label */
 export const refKey = (label) => label.trim().replace(/\s+/g, ' ').toLowerCase();
 
+/** 有没有这个名字的链接定义 @param {string} key `refKey` 规范过的 */
+export const hasRef = (key) => refs.has(key);
+
 /**
- * 照这几条链接定义跑 `fn`（里面的 `inline` 认引用式链接）。
- * @template T @param {Map<string, {href: string, title: string|null}>} defs @param {() => T} fn @returns {T}
+ * 解析一条回答：照 `how` 认本机路径，先收链接定义（`defs`），再跑 `fn`（里面的 `inline` 认引用式链接）。
+ * @template T @param {Links} how @param {() => typeof refs} defs @param {() => T} fn @returns {T}
  */
-export function withRefs(defs, fn) {
-  const was = refs;
-  refs = defs;
+export function withLinks(how, defs, fn) {
+  const was = { refs, links };
+  links = how;
+  refs = new Map();
   try {
+    refs = defs();
     return fn();
   } finally {
-    refs = was;
+    ({ refs, links } = was);
   }
 }
 
-/** 只认这几种地址（第 3 条）。`file` 在里面是因为模型会拿它指本机路径（旧版 `app.js:4246`）。 */
+/**
+ * 链接的地址指到哪（第 3 条）：`http`、`https`、`file`，或者本机路径；都不是的是 `null`，照字写。
+ * @param {string} value @param {string} [label] 链接的字 @returns {Target|null}
+ */
+export function linkTarget(value, label) {
+  const href = validLinkUrl(value);
+  if (href) return { href };
+  const written = links.local ? linkPath(value, label) : null;
+  const path = written && links.local?.(written);
+  return path ? { path } : null;
+}
+
+/** 带协议的只认这几种地址（第 3 条）。`file` 在里面是因为模型会拿它指本机路径（旧版 `app.js:4246`）。 */
 const SCHEME = /^(?:https?|file):\/\//i;
 const PROTOCOLS = ['http:', 'https:', 'file:'];
 /** 反斜杠后面照字写的几个。 */
@@ -75,6 +103,8 @@ const FOOTNOTE_REF = new RegExp(`\\[\\^(${FOOTNOTE_NAME})\\]`, 'y');
 const BARE_URL = /(?:https?|file):\/\/[^\s<>"'`  -⁯　-〿＀-￯]+/iy;
 /** 「标题（地址）」独占一行（旧版 `app.js:4352-4373`，和终端 `src/render/link.rs` 同一套）。 */
 const TITLE_URL_LINE = /^([ \t]*)(\S[^\n]*?)([ \t]*)([（(])[ \t]*((?:https?|file):\/\/[^\s)）]+)[ \t]*([)）])[ \t]*$/;
+/** 括号里写的是本机路径的（带空格的写成 `%20`） */
+const TITLE_PATH_LINE = /^([ \t]*)(\S[^\n]*?)([ \t]*)([（(])[ \t]*([^\s()（）]+)[ \t]*([)）])[ \t]*$/;
 
 /**
  * 认得的地址规范化以后的样子；不认的是 `null`。
@@ -118,6 +148,8 @@ export function inline(source, depth = 0, inLink = false) {
   const out = [];
   let i = 0;
   let plain = 0;
+  /** 配对的方括号，头一次用到才算 @type {Map<number, number>|null} */
+  let pairs = null;
   /** 游标前面没认出来的字照写，接上认出来的节点，跳到 `next`。 */
   const emit = (node, next) => {
     if (i > plain) push(out, text.slice(plain, i));
@@ -131,8 +163,8 @@ export function inline(source, depth = 0, inLink = false) {
     if ((i === 0 || text[i - 1] === '\n') && !inLink) {
       const hit = titleUrlLine(text, i);
       if (hit) {
-        const { href, indent, gap, open, url, close } = hit;
-        emit({ type: 'titled', href, indent, title: inline(hit.title, depth + 1, true), gap, open, url, close }, i + hit.length);
+        const { to, indent, gap, open, url, close } = hit;
+        emit({ type: 'titled', ...to, indent, title: inline(hit.title, depth + 1, true), gap, open, url, close }, i + hit.length);
         continue;
       }
     }
@@ -187,19 +219,24 @@ export function inline(source, depth = 0, inLink = false) {
     if (c === '[' && !inLink && refs.size) {
       const ref = refAt(text, i);
       if (ref) {
-        emit({ type: 'link', href: ref.href, kids: inline(ref.label, depth + 1, true), ...(ref.title ? { title: ref.title } : {}) }, ref.end);
+        emit({ type: 'link', ...ref.to, kids: inline(ref.label, depth + 1, true), ...(ref.title ? { title: ref.title } : {}) }, ref.end);
         continue;
       }
     }
-    if (c === '[') {
-      const labelEnd = text.indexOf('](', i + 1);
-      const dest = labelEnd > i + 1 ? destAt(text, labelEnd + 2) : null;
-      const href = dest ? validLinkUrl(dest.url) : null;
-      if (dest && href) {
-        emit({ type: 'link', href, kids: inline(text.slice(i + 1, labelEnd), depth + 1, true), ...(dest.title ? { title: dest.title } : {}) }, dest.end);
+    if (c === '[' && !inLink) {
+      pairs ??= brackets(text);
+      const close = pairs.get(i) ?? -1;
+      // 字里套着图的不算：图照旧画出来
+      const labelEnd = text[close + 1] === '(' && text.slice(i + 1, close).trim() && !text.slice(i, close).includes('![') ? close : -1;
+      const dest = labelEnd > 0 ? destAt(text, labelEnd + 2) : null;
+      const to = dest ? linkTarget(dest.url, text.slice(i + 1, labelEnd)) : null;
+      // `handlers[type](event.data)`：方括号紧跟着字母数字、右括号的多半是代码，一看就是文件的才算
+      const code = to?.path && i > plain && /[\w)\]]/.test(text[i - 1]) && !plainlyFile(linkPath(dest?.url ?? '') ?? '');
+      if (dest && to && !code) {
+        emit({ type: 'link', ...to, kids: inline(text.slice(i + 1, labelEnd), depth + 1, true), ...(dest.title ? { title: dest.title } : {}) }, dest.end);
         continue;
       }
-      // 拆不开、括号里又没有引号的照原来的认法：到第一个右括号为止整截是地址（本机路径常带空格：`[本机](file:///tmp/a b.md)`）
+      // 拆不开、括号里又没有引号的照原来的认法：到第一个右括号为止整截是地址（`file://` 常带空格：`[本机](file:///tmp/a b.md)`）
       const urlEnd = labelEnd > i + 1 ? text.indexOf(')', labelEnd + 2) : -1;
       const raw = urlEnd > labelEnd + 2 ? text.slice(labelEnd + 2, urlEnd) : '';
       const loose = raw && !/["']/.test(raw) ? validLinkUrl(raw) : null;
@@ -280,6 +317,24 @@ export function inline(source, depth = 0, inLink = false) {
 }
 
 /**
+ * 每个 `[` 配对的 `]` 在哪，反斜杠转义的、行内代码里的不算：`arr[0] 见 [说明](地址)` 的字只有「说明」。
+ * @param {string} text
+ */
+function brackets(text) {
+  /** @type {Map<number, number>} */
+  const pairs = new Map();
+  /** @type {number[]} */
+  const open = [];
+  for (let k = 0; k < text.length; k += 1) {
+    if (text[k] === '\\') k += 1;
+    else if (text[k] === '`') k = Math.max(k, text.indexOf('`', k + 1));
+    else if (text[k] === '[') open.push(k);
+    else if (text[k] === ']' && open.length) pairs.set(/** @type {number} */ (open.pop()), k);
+  }
+  return pairs;
+}
+
+/**
  * `[字](` 后面那一截（从 `from` 起）：地址（可以 `<>` 括起来；不括的到空白或右括号为止，成对的括号算在地址里）、可有可无的标题
  * （`"…"`、`'…'`、`(…)`），再是右括号。`{url, title, end}`，`end` 是右括号后面那一个字；拆不开的是 `null`（照字）。
  * @param {string} text @param {number} from
@@ -322,7 +377,7 @@ function destAt(text, from) {
 }
 
 /**
- * 从 `i`（一个 `[`）起的引用式链接：`{label, href, title, end}`，`end` 是后面那一个字的位置；不是的（后面跟着 `(` 的是普通链接）、
+ * 从 `i`（一个 `[`）起的引用式链接：`{label, to, title, end}`，`end` 是后面那一个字的位置；不是的（后面跟着 `(` 的是普通链接）、
  * 没定义的是 `null`。
  * @param {string} text @param {number} i
  */
@@ -335,10 +390,15 @@ function refAt(text, i) {
     const close2 = text.indexOf(']', close + 2);
     if (close2 < 0) return null;
     const def = refs.get(refKey(close2 === close + 2 ? label : text.slice(close + 2, close2)));
-    return def ? { label, ...def, end: close2 + 1 } : null;
+    return def ? found(label, def, close2 + 1) : null;
   }
   const def = refs.get(refKey(label));
-  return def ? { label, ...def, end: close + 1 } : null;
+  return def ? found(label, def, close + 1) : null;
+}
+
+/** @param {string} label @param {Target & {title: string|null}} def @param {number} end */
+function found(label, { title, ...to }, end) {
+  return { label, to, title, end };
 }
 
 /**
@@ -410,18 +470,25 @@ function trimUrlTail(raw) {
  * 从 `i` 起的这一行是不是「标题（地址）」：是的话给出各段和整行多长。
  * 标题里再有地址的不算；结尾是 `]` 的是 `[字](地址)`，不拦。标题得是一句名字、不是一段话：
  * 有中文的句末标点、英文的句界（句点问号叹号、空格、大写或汉字）、太长的，只让地址成链（旧版 09-11 手机上实测，
- * 一整段正文被包成了一个链接）。
+ * 一整段正文被包成了一个链接）。括号里写本机路径的认得更严：一看就是一个文件，标题里没有别的路径，不是 `load(src/a.rs)` 这样的调用；还在收的
+ * 最后一行不算（后面也许还有字，链接会变回去）。
  */
 function titleUrlLine(text, i) {
   const lineEnd = text.indexOf('\n', i);
   const line = lineEnd < 0 ? text.slice(i) : text.slice(i, lineEnd);
-  const matched = TITLE_URL_LINE.exec(line);
+  const matched = TITLE_URL_LINE.exec(line) ?? (links.local && /[)）]$/.test(line.trimEnd()) ? TITLE_PATH_LINE.exec(line) : null);
   if (!matched) return null;
   const [, indent, title, gap, open, url, close] = matched;
-  if (title.includes('://') || title.endsWith(']')) return null;
+  if (title.includes('://') || title.includes('](') || title.endsWith(']')) return null;
   if ([...title].length > res.markdown.title_max_chars || /[。！？；]/.test(title) || /[.!?]\s+[A-Z一-鿿]/.test(title)) return null;
-  const href = validLinkUrl(url);
-  return href ? { length: line.length, indent, title, gap, open, url, close, href } : null;
+  const to = linkTarget(url);
+  if (!to) return null;
+  if (to.path) {
+    if (!plainlyFile(linkPath(url) ?? '') || title.split(/\s+/).some((w) => looksLikePath(lineless(w)))) return null;
+    if (open === '(' && !gap && /[\w)]$/.test(title)) return null;
+    if (links.tail != null && lineEnd < 0 && links.tail.endsWith(line)) return null;
+  }
+  return { length: line.length, indent, title, gap, open, url, close, to };
 }
 
 /** 字母、数字、下划线是词内的字：下划线的粗斜两头都不能挨着它们（CommonMark 的词内规矩）。 */

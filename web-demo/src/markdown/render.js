@@ -18,6 +18,7 @@ import { patch } from './patch.js';
  *   最后那一块都是 `false`，这时画出来的东西下一次重画就扔掉，贵的活（画图、取数）留到 `true` 再做
  * @property {(line: string) => (Node|null)} [line] 独占一行的字（原样，带着两头的空白）：给一个节点，这一行就单独画成
  *   它，段落在这里断开；给 `null` 照平常的写法认（以后的音视频、图片卡片）。每画一次每一行最多问一次，围栏里的不问
+ * @property {(path: string) => (string|null)} [local] 链接里写的本机路径（`[说明](docs/a.md)`）换成绝对路径，换不成的是 `null`；没给的，本机路径的链接照原文写
  * @property {(src: string, alt: string, title: string|null) => (Node|null)} [image] `![说明](地址 "标题")`：给一张图的节点（蓝图「图片」）；给 `null`
  *   照原文写
  * @property {(fresh: DocumentFragment, state: {streaming: boolean}) => void} [dress] 新造好的一份放进容器、和原来的比以前调一次：每次重画都照样改的在这里改（能点的路径），没变的块才认得出来、
@@ -35,7 +36,7 @@ import { patch } from './patch.js';
  *   `streaming` 是还在收：先补齐半截的写法，最后一块代码算没定（第 7 条）；`say` 是提示（复制了几个字、复制不了）
  */
 export function renderMarkdown(container, source, { streaming = false, hooks = {}, say } = {}) {
-  const options = { line: hooks.line };
+  const options = { line: hooks.line, local: hooks.local };
   const blocks = streaming ? liveBlocks(source, options) : parse(source, options);
   const fresh = build(blocks, { hooks, say });
   hooks.dress?.(fresh, { streaming });

@@ -37,11 +37,12 @@ export function stabilize(raw) {
  * 在收的回答的块：补齐以后解析；最后一块是代码的算还在写（`closed: false`），哪怕围栏是补上的、或者刚收齐——
  * 后面也许还有字，它先不上色（`highlight.js` 停一会儿再上），以后的 mermaid 也先不画。
  * @param {string} source 收到这里的原文
- * @param {{line?: (line: string) => any}} [options] 同 `parse`
+ * @param {Omit<NonNullable<Parameters<typeof parse>[1]>, 'tail'>} [options] 同 `parse`
  * @returns {import('./parse.js').Block[]}
  */
 export function liveBlocks(source, options) {
-  const blocks = parse(stabilize(source), options);
+  const text = stabilize(source);
+  const blocks = parse(text, { ...options, tail: text.slice(text.lastIndexOf('\n') + 1) });
   const last = blocks.at(-1);
   if (last?.type === 'code') last.closed = false;
   return blocks;

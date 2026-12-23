@@ -9,7 +9,7 @@ import { filePath, TAGS } from './inline.js';
 import { math } from './math.js';
 import { paint } from './highlight.js';
 import { opener, writeClipboard } from '../core/host.js';
-import { pathAttrs } from '../lib/open-file.js';
+import { lineless, pathAttrs } from '../lib/open-file.js';
 
 /**
  * 造 DOM 时带着的：扩展点（`render.js` 的 `Hooks`）和提示（复制成了没有）。
@@ -129,13 +129,13 @@ function inlineNode(n, ctx) {
     case 'math':
       return math(n.tex, false, n.raw);
     case 'link': {
-      const a = link(n.href, '', kids(n.kids, ctx), ctx);
+      const a = link(n, '', kids(n.kids, ctx), ctx);
       // 写了标题的悬停看标题（本机路径的悬停照旧看全路径）
       if (n.title && a instanceof HTMLElement && !a.title) a.title = n.title;
       return a;
     }
     case 'autolink':
-      return link(n.href, '.auto-link', [n.text], ctx);
+      return link(n, '.auto-link', [n.text], ctx);
     case 'image':
       // 没接扩展点、扩展点不认的（比如地址是个 mailto:）照原文写
       return ctx.hooks.image?.(n.src, n.alt, n.title ?? null) ?? `![${n.alt}](${n.src})`;
@@ -152,7 +152,7 @@ function inlineNode(n, ctx) {
     }
     case 'titled':
       // 标题和地址在同一个链接里，点哪儿都能走；地址那半截退半档（旧版 `.link-url`）
-      return [n.indent || null, link(n.href, '.auto-link.title-link', [
+      return [n.indent || null, link(n, '.auto-link.title-link', [
         h('span.link-title', kids(n.title, ctx)), `${n.gap}${n.open}`, h('span.link-url', n.url), n.close,
       ], ctx)];
     default:
@@ -161,16 +161,18 @@ function inlineNode(n, ctx) {
 }
 
 /**
- * 一个链接：新标签页打开。`file://` 的点一下请这台电脑打开、悬停看全路径（第 4 条）：浏览器不让从网页跳到本机文件，
+ * 一个链接：新标签页打开。本机路径（`path`）、`file://` 的点一下请这台电脑打开、悬停看全路径（第 4 条）：浏览器不让从网页跳到本机文件，
  * 做成真链接点了什么都不会发生，比不成链更让人糊涂（旧版 `app.js:4271-4290`）。
+ * @param {import('./inline.js').Target} to @param {string} classes @param {any[]} content @param {Context} ctx
  */
-function link(href, classes, content, ctx) {
+function link({ href = '', path }, classes, content, ctx) {
+  if (path != null) return pathLink(path, classes, content, ctx.say);
   if (!/^file:/i.test(href)) return h(`a${classes}`, { href, rel: 'noopener noreferrer', target: '_blank' }, content);
   return pathLink(filePath(href), classes, content, ctx.say);
 }
 
 /**
- * 本机路径的链接：点一下照默认程序打开（`lib/open-file.js`，打不开的它复制路径）、悬停看全路径（第 4 条）。不当图的 `![说明](地址)` 也用它
+ * 本机路径的链接：点一下照默认程序打开（`lib/open-file.js`，打不开的它复制路径）、悬停看全路径（第 4 条，行号、小节不写）。不当图的 `![说明](地址)` 也用它
  * （`ui/rich.js`）。整页还没造好打开文件的那一个（测试、单独用这一份的）时复制路径。
  * @param {string} path 绝对路径
  * @param {string} classes
@@ -178,7 +180,7 @@ function link(href, classes, content, ctx) {
  * @param {((text: string, good?: boolean) => void)|undefined} say
  */
 export function pathLink(path, classes, content, say) {
-  return h(`a${classes}.path-link`, pathAttrs(path, () => void (opener()?.open(path) ?? copy(path, say))), content);
+  return h(`a${classes}.path-link`, pathAttrs(lineless(path), () => void (opener()?.open(path) ?? copy(lineless(path), say))), content);
 }
 
 /**

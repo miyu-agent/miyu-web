@@ -8,7 +8,7 @@
 //! 另外两种（2026-10-23）：独占一行的 `<details>`…`</details>` 折叠块，里面照整条回答认块；`[^名字]: 内容` 脚注的定义，
 //! 从正文里拿走，照定义的先后收在最后一块 `footnotes` 里。
 
-import { inline, FOOTNOTE_NAME, validLinkUrl, refKey, withRefs } from './inline.js';
+import { inline, FOOTNOTE_NAME, hasRef, linkTarget, refKey, withLinks } from './inline.js';
 import { BLOCK_TAGS, safeAttrs } from './html.js';
 
 /**
@@ -53,23 +53,24 @@ const DETAILS_OPEN = /^\s*<details>\s*(?:<summary>(.*?)<\/summary>\s*)?$/i;
 const SUMMARY = /^\s*<summary>(.*?)<\/summary>\s*$/i;
 const DETAILS_CLOSE = /^\s*<\/details>\s*$/i;
 /** 链接定义：`[名字]: 地址`，地址可以 `<>` 括起来，后面可以跟 `"标题"`、`'标题'`、`(标题)`（名字不是 `^` 开头的，那是脚注） */
-const REF_DEF = /^ {0,3}\[([^\]^][^\]]{0,99})\]:[ \t]*<?([^\s<>]+)>?(?:[ \t]+(?:"([^"]*)"|'([^']*)'|\(([^)]*)\)))?[ \t]*$/;
+const REF_DEF = /^ {0,3}\[([^\]^][^\]]{0,99})\]:[ \t]*(?:<([^<>]+)>|<?([^\s<>]+)>?)(?:[ \t]+(?:"([^"]*)"|'([^']*)'|\(([^)]*)\)))?[ \t]*$/;
 /** 脚注的定义：`[^名字]: 内容`；下面缩进的几行接着算它的。 */
 const FOOTNOTE_DEF = new RegExp(`^\\[\\^(${FOOTNOTE_NAME})\\]:\\s?(.*)$`);
 
 /**
  * 解析一条回答。
  * @param {string} source
- * @param {{line?: (line: string) => any}} [options] `line` 认领独占一行的：给一个不是 `null` 的值，这一行就单独成
- *   一块（`{type: 'line', value}`），段落也在这里断开；每一行最多问一次
+ * @param {{line?: (line: string) => any} & import('./inline.js').Links} [options] `line` 认领独占一行的：给一个不是 `null` 的值，这一行就单独成
+ *   一块（`{type: 'line', value}`），段落也在这里断开；每一行最多问一次。`local` 把链接里写的本机路径换成绝对路径，没给的照字；`tail` 是
+ *   还在收的最后一行
  * @returns {Block[]}
  */
-export function parse(source, { line } = {}) {
+export function parse(source, { line, local, tail } = {}) {
   const lines = String(source ?? '').replace(/\r\n?/g, '\n').split('\n');
   /** @type {Map<string, import('./inline.js').Inline[]>} */
   const notes = new Map();
   // 链接定义先收齐（写在用到它的后面也认），解析时行内照它认引用式链接
-  const blocks = withRefs(refDefs(lines), () => parseLines(lines, 0, lines.length, line, notes, 0));
+  const blocks = withLinks({ local, tail }, () => refDefs(lines), () => parseLines(lines, 0, lines.length, line, notes, 0));
   if (notes.size) blocks.push({ type: 'footnotes', items: [...notes].map(([id, kids]) => ({ id, kids })) });
   return blocks;
 }
@@ -210,22 +211,25 @@ function parseLines(lines, from, to, line, notes, depth) {
   return blocks;
 }
 
-/** 这一行的链接定义：`{key, href, title}`，不是的、地址不认的是 `null`。 @param {string} text */
+/** 这一行的链接定义：名字、指到哪、标题，不是的、地址不认的是 `null`。 @param {string} text */
 function refDef(text) {
   const m = REF_DEF.exec(text);
-  const href = m ? validLinkUrl(m[2]) : null;
-  return m && href ? { key: refKey(m[1]), href, title: m[3] ?? m[4] ?? m[5] ?? null } : null;
+  const to = m ? linkTarget(m[2] ?? m[3]) : null;
+  return m && to ? { key: refKey(m[1]), def: { ...to, title: m[4] ?? m[5] ?? m[6] ?? null } } : null;
 }
 
-const isRefDef = (/** @type {string} */ text) => refDef(text) != null;
+const isRefDef = (/** @type {string} */ text) => hasRef(refDef(text)?.key ?? '');
 
 /**
- * 整条回答里的链接定义（围起来的代码里的不算）：名字 → `{href, title}`，同一个名字留第一条。
+ * 整条回答里的链接定义（围起来的代码里的不算）：名字 → 指到哪、标题，同一个名字留第一条。指到本机路径的，正文里用到了才算：
+ * `[INFO]: /var/log/app.log` 这样的一行字不能凭空没了。
  * @param {string[]} lines
  */
 function refDefs(lines) {
-  /** @type {Map<string, {href: string, title: string|null}>} */
+  /** @type {Map<string, import('./inline.js').Target & {title: string|null}>} */
   const out = new Map();
+  /** @type {string[]} */
+  const rest = [];
   let fenced = false;
   for (const text of lines) {
     if (fenced ? FENCE_CLOSE.test(text) : FENCE_OPEN.test(text)) {
@@ -233,8 +237,12 @@ function refDefs(lines) {
       continue;
     }
     const def = fenced ? null : refDef(text);
-    if (def && !out.has(def.key)) out.set(def.key, { href: def.href, title: def.title });
+    if (!def) rest.push(fenced ? '' : text);
+    else if (!out.has(def.key)) out.set(def.key, def.def);
   }
+  const paths = [...out].filter(([, def]) => def.path);
+  const used = paths.length ? refKey(rest.join('\n')) : '';
+  for (const [key] of paths) if (!used.includes(`[${key}]`)) out.delete(key);
   return out;
 }
 

@@ -134,6 +134,7 @@ export class FakeElement extends FakeNode {
   }
 
   get children() { return /** @type {FakeElement[]} */ (this.childNodes.filter((k) => k instanceof FakeElement)); }
+  get lastElementChild() { return this.children.at(-1) ?? null; }
   get className() { return this.attrs.get('class') ?? ''; }
   set className(v) { this.attrs.set('class', v); }
   get hidden() { return this.attrs.has('hidden'); }

@@ -6,8 +6,11 @@
 /** 接在路径后面的行号：`:12`、`:12:3`、`:12-20`、`#L12`、`#12`、`#L12-L20` */
 const LINE = /(?::\d+(?:[-:]\d+)?|#L?\d+(?:-L?\d+)?)$/i;
 
-/** 去掉路径末尾的行号；没有的照原样 @param {string} path */
-export const lineless = (path) => path.replace(LINE, '');
+/** 接在 `名字.后缀` 后面的小节：`README.md#安装` */
+const SECTION = /([^\\/]\.[a-z0-9]+)#[^\\/]*$/i;
+
+/** 去掉路径末尾的行号、小节；没有的照原样 @param {string} path */
+export const lineless = (path) => path.replace(LINE, '').replace(SECTION, '$1');
 
 /**
  * @typedef {{icon: string, label: string, run: () => void}} FileAction 一个按钮：图标、写在悬停和读屏里的字、点了做什么
@@ -43,7 +46,8 @@ export function fileOpener({ files, resolve, copy, say, t }) {
       if (got?.ok) return;
       if (got?.revealed) say(t('files.revealed'), true);
       else if (got?.missing) say(t(missing, { path: at }));
-      else await copy(tries[0] ?? paths[0]);
+      // 请不了这台电脑的，复制去掉行号、小节的（悬停看到的那个）
+      else await copy(got ? at : tries.at(-1) ?? at);
     } finally {
       busy.delete(key);
     }
@@ -53,7 +57,7 @@ export function fileOpener({ files, resolve, copy, say, t }) {
     local: () => !!files?.local?.(),
     /** 写的样子换成绝对路径（悬停写它）；换不成的照原样 @param {string} path */
     full: (path) => resolve(path) ?? path,
-    /** 照默认程序打开；路径后面接着行号的先照原样，没有这个文件再去掉行号 @param {string} path */
+    /** 照默认程序打开；路径后面接着行号、小节的先照原样，没有这个文件再去掉 @param {string} path */
     open: (path) => ask('open', [path, lineless(path)], 'files.missing'),
     /** 在文件管理器里选中 @param {string} path */
     reveal: (path) => ask('reveal', [path, lineless(path)], 'files.missing'),
