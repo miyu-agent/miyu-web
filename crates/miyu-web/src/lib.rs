@@ -3,7 +3,7 @@
 //! - [`serve`]：听 `web.listen` 的一个端口（出厂 `127.0.0.1`），单实例、空闲退出（听局域网时不退）；给页面文件，`/ws` 把浏览器的 WebSocket 一帧一条转成核心
 //!   协议的一行一条，经本机传输连核心，不读本机令牌。给页面、核对 Host 和 Origin、`/ws` 照转这几样在共用的
 //!   `miyu-webserve` 里（施工 O-16，`webserve.md`「搬家表」）。
-//! - `desk`：这台电脑上的几样，只给本机来的、带设备令牌：`/reveal` 开目录、`/pick-dir` 选目录（crate `miyu-desk`）、`/wallpaper` 桌面壁纸（2026-10-30）。
+//! - `desk`：这台电脑上的几样，只给本机来的、带设备令牌：`/open` 开文件、`/reveal` 开目录或选中文件、`/exists` 问在不在、`/pick-dir` 选目录（crate `miyu-desk`）、`/wallpaper` 桌面壁纸（2026-10-30）。
 //! - `follow`：跟着核心的配置推送，`web.listen`、`web.port` 变了当场换监听（2026-10-30）。
 //! - `ticket`：`/ticket`，这台电脑上的页面没有凭据时要一张交接票，只认本机来的、页面自己发的（2026-11-03 项目主人：本机就不要凭证了，W-1089）。
 //! - [`shutdown`]：`miyu web stop` 和 `/stop`，停掉在跑的网页软件（托盘「停止」「退出」先停它，W-1091）；`miyu web status`（W-1214）。

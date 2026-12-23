@@ -1,4 +1,5 @@
-//! 页面文件：只认 `GET`，路径落在页面目录里才给；别的 404。开发用，不缓存。`/file`、`/blob` 交给 `media.rs`，`/pick-dir`、`/reveal` 交给 crate `miyu-desk`，
+//! 页面文件：只认 `GET`，路径落在页面目录里才给；别的 404。开发用，不缓存。`/file`、`/blob` 交给 `media.rs`，`/open`、`/reveal`、`/exists`、
+//! `/pick-dir` 交给 crate `miyu-desk`，
 //! `/wallpaper`、`/wallpaper/events` 交给 `wallpaper.rs`，
 //! 软件后台页的 `POST /page`、`/p/…` 交给 `pages.rs`。
 
@@ -11,6 +12,9 @@ use tokio::net::TcpStream;
 
 use crate::{Site, media};
 
+/// 请求头最多多大：`/exists` 一次能问 64 个路径，中文转成 `%XX` 是三倍长。
+const HEAD_MAX: usize = 64 * 1024;
+
 /// 读一个请求，回一个文件。
 ///
 /// # Errors
@@ -20,7 +24,7 @@ pub async fn serve(mut stream: TcpStream, site: &Site) -> io::Result<()> {
     let dir = site.dir.as_path();
     let mut buf = Vec::new();
     let mut chunk = [0u8; 2048];
-    while !buf.windows(4).any(|w| w == b"\r\n\r\n") && buf.len() < 16 * 1024 {
+    while !buf.windows(4).any(|w| w == b"\r\n\r\n") && buf.len() < HEAD_MAX {
         let n = stream.read(&mut chunk).await?;
         if n == 0 {
             break;
@@ -81,8 +85,42 @@ pub async fn serve(mut stream: TcpStream, site: &Site) -> io::Result<()> {
         )
         .await;
     }
+    if path == "/open" || path == "/exists" {
+        // 用默认程序打开文件、问几个路径在不在（crate `miyu-desk`）：带口令才做
+        let q = media::params(query);
+        if q.get("k") != Some(&site.key) {
+            return reply(
+                &mut stream,
+                "403 Forbidden",
+                "text/plain; charset=utf-8",
+                b"",
+            )
+            .await;
+        }
+        let got = if path == "/open" {
+            let path = q.get("path").map_or("", String::as_str);
+            Some(miyu_desk::open::open(path).await.json().to_string())
+        } else {
+            match miyu_desk::exists::asked(query, |text| Some(decode(text))) {
+                Some(paths) => Some(miyu_desk::exists::exists(paths).await),
+                None => None,
+            }
+        };
+        let status = if got.is_some() {
+            "200 OK"
+        } else {
+            "400 Bad Request"
+        };
+        return reply(
+            &mut stream,
+            status,
+            "application/json; charset=utf-8",
+            got.unwrap_or_default().as_bytes(),
+        )
+        .await;
+    }
     if path == "/reveal" {
-        // 打开目录（crate `miyu-desk`）：带口令才开
+        // 打开目录、选中文件（crate `miyu-desk`）：带口令才开
         let q = media::params(query);
         if q.get("k") != Some(&site.key) {
             return reply(

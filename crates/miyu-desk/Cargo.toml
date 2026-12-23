@@ -1,18 +1,18 @@
 [package]
 name = "miyu-desk"
-description = "在这台电脑的桌面上做的两样：用文件管理器打开目录、开系统的选目录对话框（网页软件、演示的桥共用；web-ui.md「怎么走」第五条）"
+description = "在这台电脑的桌面上做的几样：用默认程序打开文件、用文件管理器打开目录或选中文件、开系统的选目录对话框（网页软件、演示的桥共用；web-ui.md「怎么走」第五条）"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 publish.workspace = true
 
-# 跑系统的程序（xdg-open、open、explorer；zenity、kdialog、osascript、powershell），等它退出。桥（web-demo/bridge）照路径依赖用它。
+# 跑系统的程序（gio、xdg-open、open、explorer、rundll32；zenity、kdialog、osascript、powershell）。桥（web-demo/bridge）照路径依赖用它。
 [dependencies]
 # 选目录交回的那一句是 JSON。
 serde_json = "1.0"
-# 找文件在另一个线程里翻目录（`rt`）、问 Spotlight 有时限（`time`）。
-tokio = { version = "1", features = ["process", "io-util", "rt", "time"] }
+# 找文件在另一个线程里翻目录（`rt`）、问 Spotlight 有时限（`time`）；能不能换进新的 scope 只试一次（`sync` 的 `OnceCell`）。
+tokio = { version = "1", features = ["process", "io-util", "rt", "sync", "time"] }
 tracing = { version = "0.1", default-features = false, features = ["std"] }
 
 [dev-dependencies]

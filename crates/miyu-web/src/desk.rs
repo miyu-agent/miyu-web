@@ -2,10 +2,12 @@
 //! 给不了本机路径、读不到桌面壁纸，由和页面在同一台电脑上的网页软件替它做。
 //!
 //! - 对端不是回环地址的（局域网里别的设备）一律 403：在装 Miyu 的那台电脑上开文件管理器、弹选目录框，对别的设备没意义。
-//! - `/reveal`、`/pick-dir`、`/locate`、`/wallpaper` 要设备令牌（`Authorization: Bearer`），照它问核心一句（同 `/media` 那一池连接），不认的 401：别的
+//! - `/open`、`/reveal`、`/exists`、`/pick-dir`、`/locate`、`/wallpaper` 要设备令牌（`Authorization: Bearer`），照它问核心一句（同 `/media` 那一池连接），不认的 401：别的
 //!   网站能往 `127.0.0.1` 发不带头的请求，带了这个头就要先预检，网页软件不答，浏览器就不发。`/wallpaper/events` 只说变了，不要令牌：
 //!   开着的不算有人连着、条数有上限（第四轮审查 W4-3）。
-//! - 开目录、选目录、找文件在共用的 crate `miyu-desk`（和演示的桥一份代码）；壁纸在 [`wallpaper`]。
+//! - 开文件、开目录、选目录、找文件在共用的 crate `miyu-desk`（和演示的桥一份代码）；壁纸在 [`wallpaper`]。
+//! - `/open?path=…`（2026-12-23）用默认程序打开一个文件，打开就会运行的改成在文件管理器里选中；`/reveal?path=…` 打开目录、选中文件；
+//!   `/exists?path=…&path=…` 问几个路径是文件还是文件夹，最多 64 个，多了的 400。
 //! - `/locate?name=…&size=…&modified=…&near=…`（2026-11-11 项目主人定）：浏览器不给附件的路径，照名字、大小、改的时刻在这台电脑上找它，
 //!   回 `{"path": "…"}`，没找到的 `{}`。`near` 是先看的地方（会话的工作区，可以写几个）；`wait` 是最多找几毫秒（没写的 2 秒，最多 15 秒）；`exact=1` 只认
 //!   改的时刻也对得上的。
@@ -25,8 +27,10 @@ use crate::serve::{Body, Site, empty, full};
 pub(crate) mod wallpaper;
 
 /// 归这里管的几个路径。
-pub(crate) const PATHS: [&str; 5] = [
+pub(crate) const PATHS: [&str; 7] = [
+    "/open",
     "/reveal",
+    "/exists",
     "/pick-dir",
     "/locate",
     "/wallpaper",
@@ -58,6 +62,17 @@ pub(crate) async fn handle(
     }
     let said = |key: &str| query.get(key).map(String::as_str);
     match path.as_str() {
+        "/open" => {
+            let got = miyu_desk::open::open(said("path").unwrap_or_default()).await;
+            json_reply(got.json().to_string())
+        }
+        "/exists" => {
+            let text = request.uri().query().unwrap_or_default();
+            match miyu_desk::exists::asked(text, miyu_webserve::pages::decode) {
+                Some(paths) => json_reply(miyu_desk::exists::exists(paths).await),
+                None => empty(StatusCode::BAD_REQUEST),
+            }
+        }
         "/reveal" => {
             // 不在的只在数据根里面建（技能、脚本的文件夹；审计 #088）
             let makeable = [site.root.path().to_path_buf()];
