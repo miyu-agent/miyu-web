@@ -20,6 +20,8 @@ import { patch } from './patch.js';
  *   它，段落在这里断开；给 `null` 照平常的写法认（以后的音视频、图片卡片）。每画一次每一行最多问一次，围栏里的不问
  * @property {(src: string, alt: string, title: string|null) => (Node|null)} [image] `![说明](地址 "标题")`：给一张图的节点（蓝图「图片」）；给 `null`
  *   照原文写
+ * @property {(fresh: DocumentFragment, state: {streaming: boolean}) => void} [dress] 新造好的一份放进容器、和原来的比以前调一次：每次重画都照样改的在这里改（能点的路径），没变的块才认得出来、
+ *   留得住原来的节点
  * @property {(container: HTMLElement, state: {streaming: boolean}) => void} [after] 每画完一次调一次，拿到画好的容器和这一条还在不在收
  *   （链接卡片：找出独占一段的链接换成卡片；段尾的链接换成小标签，在收的最后一块不换）。这时容器可能还没放进页面（`ui/chat.js` 画好了才换上去）；在收的回答每来一段都会调，
  *   贵的活自己防抖，到点时先看容器还在不在页面上
@@ -35,6 +37,8 @@ import { patch } from './patch.js';
 export function renderMarkdown(container, source, { streaming = false, hooks = {}, say } = {}) {
   const options = { line: hooks.line };
   const blocks = streaming ? liveBlocks(source, options) : parse(source, options);
-  patch(container, build(blocks, { hooks, say }));
+  const fresh = build(blocks, { hooks, say });
+  hooks.dress?.(fresh, { streaming });
+  patch(container, fresh);
   hooks.after?.(container, { streaming });
 }

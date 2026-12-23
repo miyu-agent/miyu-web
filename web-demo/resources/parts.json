@@ -4149,6 +4149,12 @@
       ".link-url"
     ]
   },
+  "link.path": {
+    "zh": "写到的本机文件（正文、行内代码、时间线的差异），点了打开",
+    "select": [
+      ".path-ref"
+    ]
+  },
   "code.toolbar": {
     "zh": "代码：工具栏",
     "select": [

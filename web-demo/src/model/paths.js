@@ -1,33 +1,65 @@
 // @ts-check
 //! 回答里写的路径换成本机的绝对路径（蓝图 `web.md`「读本机文件」）：绝对路径、`~/` 开头、`file://` 开头的照写；别的相对路径照
-//! 这个会话的工作目录找；网上的地址（有协议的）不是本机路径。纯函数，桥的 `/file` 照它取。
+//! 这个会话的工作目录找；网上的地址（有协议的）不是本机路径。纯函数，桥的 `/file` 照它取。核心在 Windows 上的（`platform`）照 Windows 的
+//! 写法认：盘符开头的是绝对路径、`\` 和 `/` 一样，交回的写成 `C:\…`。
 
 /**
  * @param {string} target 她写的地址
- * @param {{home: string|null, cwd: string|null}} where 家目录（握手回应的 `host.home`）、这个会话的工作目录（`session.created`）
+ * @param {{home: string|null, cwd: string|null, platform?: string|null}} where 家目录（握手回应的 `host.home`）、这个会话的工作目录
+ *   （`session.created`，可能是人写的 `~/…`）、核心在哪个系统上（握手的 `host.platform`）
  * @returns {string|null} 绝对路径；不是本机路径的是 `null`
  */
 export function localPath(target, where) {
-  const raw = (target ?? '').trim();
+  let raw = (target ?? '').trim();
   if (!raw) return null;
+  const windows = where.platform === 'windows';
   if (/^file:\/\//i.test(raw)) {
-    try { return normalize(decodeURIComponent(raw.replace(/^file:\/\//i, ''))); } catch { return null; }
+    try { raw = decodeURIComponent(raw.replace(/^file:\/\//i, '')); } catch { return null; }
+    if (!windows) return normalize(raw);
+    // `file:///C:/a.md`：盘符前面那一道不要；不是盘符开头的（`file://server/share`）是网络位置
+    raw = raw.replace(/^[\\/](?=[a-z]:)/i, '');
+    if (!DRIVE.test(raw)) return null;
+  }
+  if (windows) {
+    raw = raw.replace(/^[\\/]{2}\?[\\/](?=[a-z]:[\\/])/i, '');
+    // 网络位置（`\\server\share`）不认：去问它就会连到别的机器
+    if (/^[\\/]{2}/.test(raw)) return null;
+    if (DRIVE.test(raw)) return drivePath(raw);
   }
   if (/^[a-z][a-z0-9+.-]*:/i.test(raw)) return null;
-  if (raw.startsWith('~/')) return where.home ? normalize(`${where.home}/${raw.slice(2)}`) : null;
-  if (raw.startsWith('/')) return normalize(raw);
-  return where.cwd ? normalize(`${where.cwd}/${raw}`) : null;
+  const home = where.home ? (windows ? drivePath(where.home) : normalize(where.home)) : null;
+  const join = (/** @type {string|null} */ base, /** @type {string} */ rest) => (base ? (windows ? drivePath(`${base}\\${rest}`) : normalize(`${base}/${rest}`)) : null);
+  if (raw === '~') return home;
+  if (raw.startsWith('~/') || (windows && raw.startsWith('~\\'))) return join(home, raw.slice(2));
+  // 工作目录自己也可能写成 `~/…`
+  const cwd = where.cwd ? localPath(where.cwd, { ...where, cwd: null }) : null;
+  if (windows) return /^[\\/]/.test(raw) ? join((cwd ?? home)?.slice(0, 2) ?? null, raw) : join(cwd, raw);
+  return raw.startsWith('/') ? normalize(raw) : join(cwd, raw);
 }
+
+/** 盘符开头的绝对路径 */
+const DRIVE = /^[a-z]:[\\/]/i;
 
 /** 去掉 `.`、`..`、重复的 `/`；越过根的 `..` 停在根上。 */
 function normalize(path) {
+  return `/${tidy(path.split('/')).join('/')}`;
+}
+
+/** Windows 的一条：盘符留着，后面去掉 `.`、`..`、重复的，都写成 `\` @param {string} path */
+function drivePath(path) {
+  return `${path.slice(0, 2)}\\${tidy(path.slice(2).split(/[\\/]/)).join('\\')}`;
+}
+
+/** @param {string[]} parts */
+function tidy(parts) {
+  /** @type {string[]} */
   const out = [];
-  for (const part of path.split('/')) {
+  for (const part of parts) {
     if (!part || part === '.') continue;
     if (part === '..') out.pop();
     else out.push(part);
   }
-  return `/${out.join('/')}`;
+  return out;
 }
 
 /**

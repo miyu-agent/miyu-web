@@ -22,34 +22,36 @@ import { fileUrl } from '../core/host.js';
 const isSvg = (target) => /\.svg$/i.test(target.split(/[?#]/)[0]);
 
 /**
- * 看着的这个会话在哪：会话编号（新会话还没开的是 `null`）、家目录、工作目录；时间线里的结果图点开找的灯箱。
- * @typedef {{session: string|null, home: string|null, cwd: string|null, lightbox?: () => any, detail?: (call: string) => Promise<any>,
+ * 看着的这个会话在哪：会话编号（新会话还没开的是 `null`）、家目录、工作目录、核心在哪个系统上；时间线里的结果图点开找的灯箱。
+ * @typedef {{session: string|null, home: string|null, cwd: string|null, platform?: string|null, lightbox?: () => any, detail?: (call: string) => Promise<any>,
  *   nested?: (call: string, after: number|null) => Promise<any[]|null>, nestedJob?: (job: string, after: number|null) => Promise<any[]|null>, summary?: (upto: number) => Promise<string|null>,
  *   open?: (session: string) => void}} Where `open` 进一个会话（问顾问那一步的顾问会话，W-1129）
  *   `detail` 问核心一次调用改了什么（`view.detail`，编辑、写入点开时）；`nested` 问脚本里调的工具（核心 M-5 上，点开执行命令时），`nestedJob` 照后台任务问（回报那一行点开时）；`summary` 问一次压缩的摘要原文（压缩那一行点开时）
  */
 
 /**
- * 这个会话用的扩展点：交回一个函数，给一条回答的范围（`scope`）交回这一条用的扩展点。
+ * 这个会话用的扩展点：交回一个函数，给一条回答的范围（`scope`）交回这一条用的扩展点；`answer` 是她的回答，写到的文件能点（`path-links.js`）。
  * @param {Where} where
  * @param {(text: string, good?: boolean) => void} say 提示（复制了几个字）
  * @param {Ext} [ext] 软件包接进来的：挂载位（代码块照语言分派给挂进 `markdown.code` 的包，比如 mermaid）、现在的灯箱
- * @returns {(scope: string) => import('../markdown/render.js').Hooks}
+ * @returns {(scope: string, answer?: boolean) => import('../markdown/render.js').Hooks}
  */
 export function richHooks(where, say, ext) {
   /** 画过的节点：`范围|种类:内容#第几次` → 节点。 */
   const made = new Map();
-  return (scope) => hooksFor(scope, where, say, made, ext);
+  return (scope, answer = false) => hooksFor(scope, where, say, made, ext, answer);
 }
 
 /**
- * @typedef {{slots?: any, lightbox?: () => any, storage?: {get: (k: string, d: any) => any, set: (k: string, v: any) => void}, account?: string|null, titleOf?: (id: string) => string|null, detail?: (session: string, call: string) => Promise<any>, summary?: (session: string, upto: number) => Promise<string|null>}} Ext
- *   软件包 app 交进来的：`ctx.slots`、交回现在的灯箱（没装是 `undefined`）、这台设备上存东西（内核的 `storage`）、这个页面登录成的账号
+ * @typedef {{slots?: any, lightbox?: () => any, platform?: string|null, paths?: import('./path-links.js').PathLinks, storage?: {get: (k: string, d: any) => any, set: (k: string, v: any) => void}, account?: string|null, titleOf?: (id: string) => string|null, detail?: (session: string, call: string) => Promise<any>, summary?: (session: string, upto: number) => Promise<string|null>}} Ext
+ *   软件包 app 交进来的：`ctx.slots`、交回现在的灯箱（没装是 `undefined`）、核心在哪个系统上、回答里写的路径（`path-links.js`）、
+ *   这台设备上存东西（内核的 `storage`）、这个页面登录成的账号
  */
 
 /** 一条回答用的扩展点（见 [`richHooks`]）。 */
-function hooksFor(scope, where, say, made, ext) {
+function hooksFor(scope, where, say, made, ext, answer) {
   const slots = ext?.slots;
+  const paths = answer ? ext?.paths?.hooks(scope, where) : null;
   /** 这一次重画里每一种出现了几次（`after` 时清零：一次重画完了）。 */
   let counts = new Map();
   /** 同一个的拿记着的，没有的造一个记下来。 */
@@ -70,7 +72,7 @@ function hooksFor(scope, where, say, made, ext) {
     if (path) return fileUrl(path, download);
     return /^https?:\/\//i.test(target) ? target : null;
   };
-  /** 不当图的地址照链接写：本机的点一下复制路径，网上的新标签页打开；别的（取不了的）照原文。 */
+  /** 不当图的地址照链接写：本机的点一下打开，网上的新标签页打开；别的（取不了的）照原文。 */
   const asLink = (target, name) => {
     const path = localPath(target, where);
     if (path) return pathLink(path, '', name, say);
@@ -100,7 +102,7 @@ function hooksFor(scope, where, say, made, ext) {
     // 照扩展名：图片、视频、音频画成卡片；不是图的（网页、文档）照链接写（蓝图「图片」第 1 条）
     // 写了标题的照标题当名字（悬停、灯箱里写它）
     image: (src, alt, title) => {
-      const name = title || alt || decodeSafe(src.split(/[?#]/)[0].split('/').pop() || src);
+      const name = title || alt || decodeSafe(src.split(/[?#]/)[0].split(/[\\/]/).pop() || src);
       const kind = embedKind(src);
       if (!kind) return asLink(src, name);
       const got = url(src);
@@ -111,10 +113,12 @@ function hooksFor(scope, where, say, made, ext) {
         return imageCard({ url: got, name, lightbox: ext?.lightbox, tried: localPath(src, where) ?? undefined, vector: isSvg(src) });
       });
     },
+    dress: paths?.dress,
     after: (container, state) => {
       counts = new Map();
       scanChips(container, !!state?.streaming);
       scanLinks(container);
+      paths?.after(container, { streaming: !!state?.streaming });
     },
   };
 }

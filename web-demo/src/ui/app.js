@@ -21,7 +21,7 @@ import { Chat } from './chat.js';
 import { Composer } from './composer.js';
 import { Artifacts } from './artifacts.js';
 import { runCommand, runUnlisted, refusalText, redo, copyTurn, turnText, Commands, revertLatest } from './commands.js';
-import { coreSpecs, dirName, interjects } from '../model/commands.js';
+import { coreSpecs, interjects } from '../model/commands.js';
 import { readSkills } from '../model/skills.js';
 import { rank, byActivity, openAtStart } from '../model/session.js';
 import { lockedArchive, lockedListed, ownRows } from '../model/listed.js';
@@ -31,7 +31,10 @@ import { SideColumn } from './side.js';
 import { SidebarWidth } from './sidebar-width.js';
 import { statusFooter, levelLabel, nextLevel, levelParams, previewRing, defaultLevelFromConfig } from '../model/footer.js';
 import { watchOnly } from '../model/watch.js';
-import { movedFrom } from '../model/paths.js';
+import { localPath, movedFrom } from '../model/paths.js';
+import { fileOpener } from '../lib/open-file.js';
+import { useOpener } from '../core/host.js';
+import { PathLinks } from './path-links.js';
 import { itemsOf, levelOf } from '../model/entries.js';
 import { statusRows } from '../model/status.js';
 import { compactingOf, lastTurn, turnEnded, untouchedTurnOf } from '../model/view-state.js';
@@ -73,7 +76,7 @@ export class App {
   /**
    * @param {import('../core/store.js').Store} store
    * @param {import('../core/connection.js').Connection} conn
-   * @param {{cwd: string|null, home: string|null, account?: string, accounts?: any}} info 服务 `host`：新会话在哪个目录里干活（账号的工作区，握手回应的 `host.workspace`）、家目录、登录成的账号
+   * @param {{cwd: string|null, home: string|null, platform?: string|null, account?: string, accounts?: any}} info 服务 `host`：新会话在哪个目录里干活（账号的工作区，握手回应的 `host.workspace`）、家目录、登录成的账号
    * @param {any} ctx 软件包 `app` 的上下文：声明挂载位、画挂进来的东西（蓝图 `web/architecture.md`）
    * @param {() => any} lightbox 交回现在的灯箱（软件包 lightbox；没装是 `undefined`）
    */
@@ -84,7 +87,7 @@ export class App {
     this.skills = /** @type {import('../model/skills.js').Skill[]} */ ([]);
     this.skillsFor = /** @type {string|null|undefined} */ (undefined);
     this.skillNames = /** @type {Set<string>} */ (new Set());
-    this.ext = { slots: ctx.slots, lightbox, storage: ctx.storage, skills: () => this.skillNames, titleOf: (id) => this.titleOf(id), detail: (session, call) => this.callDetail(session, call), shownState: (session, s) => this.shownState(session, s), nested: (session, which, after) => this.nestedDetail(session, which, after), summary: (session, upto) => this.compactionSummary(session, upto), open: (/** @type {string} */ id) => this.open(id) };
+    this.ext = { slots: ctx.slots, lightbox, storage: ctx.storage, skills: () => this.skillNames, titleOf: (id) => this.titleOf(id), detail: (session, call) => this.callDetail(session, call), shownState: (session, s) => this.shownState(session, s), nested: (session, which, after) => this.nestedDetail(session, which, after), summary: (session, upto) => this.compactionSummary(session, upto), open: (/** @type {string} */ id) => this.open(id), platform: info.platform ?? null, paths: new PathLinks(/** @type {any} */ (info).files) };
     /** 一次调用改了什么（`view.detail`）：同一次调用的结果不会变，照「会话 调用」记着只问一次 @type {Map<string, Promise<any>>} */
     this.details = new Map();
     /** 展示过的文件还读不读得到（`shownState`） @type {Map<string, Promise<string|null>>} */
@@ -96,6 +99,15 @@ export class App {
     this.home = info.home;
     /** 宿主的选文件、读字节（服务 `host` 的 `files`）：导入会话（W-1094）照它选包、分块传；没有的宿主不出「导入会话…」 */
     this.files = /** @type {any} */ (info).files ?? null;
+    /** 打开、选中本机文件，复制路径（`lib/open-file.js`）：回答里的路径、时间线的差异、右侧边栏、会话信息卡都用这一个 */
+    this.opener = fileOpener({
+      files: this.files,
+      resolve: (path) => localPath(path, { home: this.home, cwd: this.workdir(), platform: info.platform ?? null }),
+      copy: (path) => copy(path, (said, good) => this.composer.say(good ? t('files.path_copied', { path }) : said, good)),
+      say: (text, good) => this.composer.say(text, good),
+      t,
+    });
+    useOpener(this.opener);
     this.current = /** @type {string|null} */ (null);
     /** 各会话框里没发的那一份（W-1137，`model/desk.js`） */
     this.desks = new Desks();
@@ -236,15 +248,8 @@ export class App {
       openSession: (id) => this.open(id),
       // 她 show 过的那一样在右栏打开（正文里的卡片、灯箱里的「在右栏打开」）
       reveal: (path) => this.artifacts.reveal(path),
-      // 只给路径的附件点了（蓝图「附件」第 10 条）：请这台电脑的文件管理器打开它所在的文件夹；文件夹不在的说一句，开不了的
-      // （页面开在别的设备上、没有文件管理器）复制路径
-      revealFile: async (path) => {
-        const dir = dirName(path);
-        const got = this.files?.reveal ? await this.files.reveal(dir).catch(() => null) : null;
-        if (got?.ok) return;
-        if (got?.missing) this.composer.say(t('said.path_missing', { path: dir }));
-        else copy(path, (said, good) => this.composer.say(good ? t('said.path_copied', { path }) : said, good));
-      },
+      // 只给路径的附件点了（蓝图「附件」第 10 条）：在这台电脑的文件管理器里选中它
+      revealFile: (path) => void this.opener.reveal(path),
       // 收尾那一行复制、重做中间软件包挂的按钮（挂载位 `turn.actions`：`render({turn, session})` 交一个节点，朗读这类，W-1128）
       turnTools: (turn) => ctx.slots.list('turn.actions').flatMap((/** @type {any} */ e) => {
         try {

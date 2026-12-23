@@ -18,7 +18,7 @@
 
 import { socketUrl } from './socket.js';
 import { notify } from './notify.js';
-import { fileTools, store, dropFromHash, hashRoute, onThisComputer, download, locateQuery } from './files.js';
+import { fileTools, store, dropFromHash, hashRoute, onThisComputer, download, locateQuery, opened, kindsOf } from './files.js';
 import { writeText } from '../lib/touch.js';
 
 /** 这台浏览器记着的设备令牌（勾了「自动登录」的）：`{token, expires}` */
@@ -180,13 +180,15 @@ export function servedHost() {
     } catch { return ''; }
   };
   /**
-   * 这台电脑上的几样（`/reveal`、`/pick-dir`、`/locate`、`/wallpaper`）：带登录令牌 `GET`，交回回应；页面开在局域网地址上的、没令牌的交 `null`。
+   * 这台电脑上的几样（`/open`、`/reveal`、`/exists`、`/pick-dir`、`/locate`、`/wallpaper`）：带登录令牌 `GET`，交回回应；页面开在局域网地址上的、没令牌的交 `null`。
    * @param {string} path @param {Record<string, string>|URLSearchParams} params
    */
   const desk = async (path, params) => {
     if (!onThisComputer() || !token) return null;
     return fetch(`${path}?${new URLSearchParams(params)}`, { cache: 'no-store', headers: { Authorization: `Bearer ${token}` } });
   };
+  /** 同 `desk`，交回回应的 JSON；问不到的交 `null` @param {string} path @param {Record<string, string>|URLSearchParams} params @returns {Promise<any>} */
+  const deskJson = (path, params) => desk(path, params).then((r) => r?.json(), () => null).catch(() => null);
   /** 问、请换监听（`/listen`）：有登录令牌就带上（`POST` 一定要；别的设备上 `GET` 也要，审计 #078）；回的不是 JSON、不成的交 `null` @param {'GET'|'POST'} method */
   const listenCall = async (method) => {
     if (method === 'POST' && !token) return null;
@@ -335,7 +337,7 @@ export function servedHost() {
     },
     files: {
       ...fileTools(urls),
-      /** 这台电脑上能不能找文件在哪（`/locate`）：页面开在本机地址上、有令牌 */
+      /** 页面能不能请这台电脑做事（打开文件、问在不在、找文件在哪）：页面开在本机地址上、有令牌 */
       local: () => onThisComputer() && !!token,
       /**
        * 找一个文件在这台电脑上的哪儿（`/locate`，浏览器不给拖进来、选进来的文件的路径）：交回绝对路径；没找到、找不了的
@@ -356,14 +358,14 @@ export function servedHost() {
         return got?.cancelled ? false : null;
       },
       /**
-       * 打开目录：请网页软件在这台电脑上用文件管理器打开（`/reveal`）。开了交 `{ok: true}`；不在的交 `{missing: true}`；开不了的交 `null`，
-       * 用的地方退回复制路径。
+       * 请网页软件在这台电脑上用文件管理器打开一个目录、选中一个文件（`/reveal`）。开了交 `{ok: true}`；不在的交 `{missing: true}`；开不了的
+       * 交 `null`，用的地方退回复制路径。
        */
-      reveal: async (/** @type {string} */ path) => {
-        const got = await desk('/reveal', { path }).then((r) => r?.json(), () => null).catch(() => null);
-        if (got?.ok) return { ok: true };
-        return got?.missing ? { missing: true } : null;
-      },
+      reveal: async (/** @type {string} */ path) => opened(await deskJson('/reveal', { path })),
+      /** 请网页软件照默认程序打开一个文件（`/open`）：打开就会运行的它不开，改成在文件管理器里选中，交 `{revealed: true}`；别的同 `reveal` */
+      open: async (/** @type {string} */ path) => opened(await deskJson('/open', { path })),
+      /** 一批路径在这台电脑上是文件还是目录（`/exists`，见 `files.js` 的 `kindsOf`）；不在本机地址上的不问 */
+      kinds: async (/** @type {string[]} */ paths) => (onThisComputer() && token ? kindsOf(paths, (q) => deskJson('/exists', q)) : paths.map(() => null)),
       /**
        * 导出原始包（W-1098，`web-ui.md`「怎么走」第七条）：带登录令牌 `POST /export`，网页软件照本机令牌叫核心写到它的临时目录、换一张一次性的
        * 下载票据，再照 `a[download]` 下载（名字照网页软件给的 `<name>.zip`）。交回包多大；没成的抛错，带 `reason`（核心的原因码，或者

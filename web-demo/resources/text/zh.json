@@ -388,6 +388,15 @@
       "path_forbidden": "不列出 Miyu 的数据目录"
     }
   },
+  "files": {
+    "open": "打开文件",
+    "reveal": "打开所在文件夹",
+    "copy_path": "复制路径",
+    "revealed": "该文件可直接运行，已在文件夹中选中",
+    "missing": "找不到这个文件：{path}",
+    "folder_missing": "找不到这个文件夹：{path}",
+    "path_copied": "已复制路径：{path}"
+  },
   "said": {
     "copy": "复制",
     "edit": "编辑",
@@ -396,8 +405,6 @@
     "send": "发送",
     "download": "下载 {name}",
     "path_only": "仅路径",
-    "path_copied": "已复制路径：{path}",
-    "path_missing": "文件夹不存在：{path}",
     "from": "来自「{title}」",
     "from_session": "从会话 {id}「{title}」收到消息",
     "media": {

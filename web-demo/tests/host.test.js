@@ -671,3 +671,80 @@ test('网页界面自己的版本（miyu-agent/miyu#108）：问正在跑的网�
     assert.equal(await host.version(), null, '被拒的');
   });
 });
+
+/** 两份宿主各起一个，问什么都交给 `reply(路径, 查询)`；页面开在 `hostname` 上 @param {string} hostname @param {(path: string, q: URLSearchParams, init: any) => any} reply @param {(files: any, kind: string) => Promise<void>} run */
+async function bothHosts(hostname, reply, run) {
+  const { servedHost } = await import('../src/host/served.js');
+  const { browserHost } = await import('../src/host/browser.js');
+  const fetch = async (/** @type {string} */ url, /** @type {any} */ init) => {
+    const [path, q] = url.split('?');
+    const got = await reply(path, new URLSearchParams(q), init);
+    return { ok: true, status: 200, json: async () => got };
+  };
+  const common = { history: { replaceState: () => {} }, fetch };
+  await withGlobals({ ...common, location: at('', hostname), localStorage: fakeStorage(new Map([['miyu.web.login', JSON.stringify({ token: 'tok', expires: LATER })]])), sessionStorage: fakeStorage(new Map()) },
+    async () => run(/** @type {any} */ (servedHost()).files, 'served'));
+  await withGlobals({ ...common, location: at('', hostname), localStorage: fakeStorage(new Map()), sessionStorage: fakeStorage(new Map([['miyu.web.bridge-key', 'abc']])) },
+    async () => run(/** @type {any} */ (browserHost()).files, 'browser'));
+}
+
+test('打开文件（/open）、选中它（/reveal）：两份宿主交回一样的几种；页面不在这台电脑上的一次都不请', async () => {
+  /** @type {any} */
+  let answer = null;
+  /** @type {any[]} */
+  let asked = [];
+  await bothHosts('127.0.0.1', (path, q, init) => { asked.push([path, q.get('path'), q.get('k') ?? init.headers.Authorization]); return answer; }, async (files, kind) => {
+    asked = [];
+    assert.equal(files.local(), true, kind);
+    for (const [got, want] of [[{ ok: true }, { ok: true }], [{ revealed: true }, { revealed: true }], [{ missing: true }, { missing: true }], [{ unavailable: true }, null], [{}, null]]) {
+      answer = got;
+      assert.deepEqual(await files.open('/w/a b.md'), want, `${kind} ${JSON.stringify(got)}`);
+    }
+    answer = { ok: true };
+    assert.deepEqual(await files.reveal('/w/a.md'), { ok: true });
+    const key = kind === 'served' ? 'Bearer tok' : 'abc';
+    assert.deepEqual([asked[0], asked.at(-1)], [['/open', '/w/a b.md', key], ['/reveal', '/w/a.md', key]]);
+  });
+  asked = [];
+  await bothHosts('192.168.1.20', (...a) => { asked.push(a); return { ok: true }; }, async (files, kind) => {
+    assert.equal(files.local(), false, kind);
+    assert.equal(await files.open('/w/a.md'), null);
+    assert.deepEqual(await files.kinds(['/w/a.md']), [null]);
+  });
+  assert.deepEqual(asked, []);
+});
+
+test('问在不在（/exists）：一次最多 64 个、查询串不超过桥读得下的，照先后对上；问不到的、回得不对的是 null', async () => {
+  /** @type {string[][]} */
+  let batches = [];
+  let bad = false;
+  const reply = (/** @type {string} */ path, /** @type {URLSearchParams} */ q) => {
+    assert.equal(path, '/exists');
+    const paths = q.getAll('path');
+    batches.push(paths);
+    assert.ok(paths.length <= 64 && q.toString().length <= 32 * 1024, `${paths.length} 个，查询串 ${q.toString().length}`);
+    if (bad) return { kinds: ['file'] };
+    return { kinds: paths.map((p) => (p.endsWith('/') ? 'dir' : p.includes('gone') ? null : 'file')) };
+  };
+  await bothHosts('localhost', reply, async (files, kind) => {
+    batches = [];
+    bad = false;
+    const many = Array.from({ length: 150 }, (_, i) => (i === 70 ? '/w/gone' : i === 149 ? '/w/dir/' : `/w/${i}.md`));
+    const got = await files.kinds(many);
+    assert.deepEqual(batches.map((b) => b.length), [64, 64, 22], kind);
+    assert.deepEqual([got.length, got[0], got[70], got[149]], [150, 'file', null, 'dir']);
+    // 长的路径照查询串多长分，不照个数
+    batches = [];
+    const long = Array.from({ length: 64 }, (_, i) => `/w/${'文'.repeat(200)}${i}${i % 5 === 0 ? '/' : i % 7 === 0 ? 'gone' : '.md'}`);
+    assert.deepEqual(await files.kinds(long), long.map((p) => (p.endsWith('/') ? 'dir' : p.endsWith('gone') ? null : 'file')));
+    assert.deepEqual(batches.map((b) => b.length), [18, 18, 18, 10]);
+    assert.deepEqual(batches.flat(), long);
+    // 一条就放不下的当不在，不影响同一批的；放得下的长路径照问
+    batches = [];
+    assert.deepEqual(await files.kinds(['/w/b', `/w/${'文'.repeat(4000)}`, '/w/a', `/w/${'文'.repeat(1300)}`]), ['file', null, 'file', 'file']);
+    assert.deepEqual(batches.map((b) => b.length), [3]);
+    assert.deepEqual(await files.kinds([]), []);
+    bad = true;
+    assert.deepEqual(await files.kinds(['/w/a', '/w/b']), [null, null]);
+  });
+});

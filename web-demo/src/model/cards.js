@@ -8,8 +8,8 @@ import { res } from '../util/res.js';
 const LABELLED = /^\[([^\]\n]*)\]\(\s*([^()\s]+)\s*\)$/;
 /** 光一个地址：网上的、本机的（绝对、`~/`、`file://`、相对），中间没有空白。 */
 const BARE = /^(?:https?:\/\/|file:\/\/|~\/|\/|\.{0,2}\/?)[^\s<>()]+$/i;
-/** 有根的地址（网上的、`file://`、`~/`、绝对路径）：照 [`BARE`] 认就是地址。 */
-const ROOTED = /^(?:https?:\/\/|file:\/\/|~\/|\/)/i;
+/** 有根的地址（网上的、`file://`、`~/`、绝对路径，Windows 的盘符开头）：照 [`BARE`] 认就是地址。 */
+const ROOTED = /^(?:https?:\/\/|file:\/\/|~\/|\/|[a-z]:[\\/])/i;
 /**
  * 相对路径里不会有的：冒号（半角、全角）、中文的标点。有这些的是一句话，不是路径（2026-12-11 主人：中文一句话里没有空格，
  * 「文件在这里：/home/…/a.png」整行被当成相对路径，拼到工作目录后面，画成载入失败的图；照普通文字写）。
@@ -29,7 +29,7 @@ export function mediaLine(line) {
   const ext = extOf(target);
   const kind = ext ? KINDS.find((k) => res.cards[k].includes(ext)) : null;
   if (!kind) return null;
-  const name = decodeSafe(target.split(/[?#]/)[0].split('/').pop() ?? target);
+  const name = decodeSafe(target.split(/[?#]/)[0].split(/[\\/]/).pop() ?? target);
   return { kind, target, label: labelled?.[1]?.trim() || name };
 }
 

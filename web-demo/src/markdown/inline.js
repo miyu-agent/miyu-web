@@ -91,11 +91,11 @@ export function validLinkUrl(value) {
 }
 
 /**
- * `file://` 地址里的本机路径：转义解开；解不开的照原样（第 4 条：点一下复制它、悬停看它）。
+ * `file://` 地址里的本机路径：转义解开；解不开的照原样（第 4 条：点一下打开它、悬停看它）。Windows 的 `file:///C:/a.md` 去掉盘符前面那一道。
  * @param {string} href
  */
 export function filePath(href) {
-  const path = String(href).replace(/^file:\/\//i, '');
+  const path = String(href).replace(/^file:\/\//i, '').replace(/^\/(?=[a-z]:\/)/i, '');
   try {
     return decodeURIComponent(path) || String(href);
   } catch {

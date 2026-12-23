@@ -318,11 +318,52 @@ export function fileTools(urls) {
     save: saveText,
     /** 页面是不是开在别的设备上（文件在这台设备上，核心那台电脑读不到它） */
     elsewhere: () => !onThisComputer(),
-    /** 这台电脑上能不能找文件在哪（页面和网页软件在同一台电脑上、网页软件有 `/locate`）：出厂不能，直接连网页软件的那一份自己补 */
+    /** 页面能不能请这台电脑做事（页面和网页软件、桥在同一台电脑上：打开、选中文件，问在不在，找文件在哪）：出厂不能，两份宿主各自补 */
     local: () => false,
     /** 找一个文件在这台电脑上的哪儿：交回路径，没找到、找不了的交 `null` @param {Wanted} _wanted @returns {Promise<string|null>} */
     locate: async (_wanted) => null,
   };
+}
+
+/**
+ * 打开、在文件管理器里选中的回应（`/open`、`/reveal`）换成交给页面的：开了 `{ok}`；打开就会运行的没开、改成选中了 `{revealed}`；不在的
+ * `{missing}`；开不了的、问不到的 `null`（用的地方退回复制路径）。
+ * @param {any} got @returns {{ok: true}|{revealed: true}|{missing: true}|null}
+ */
+export const opened = (got) => (got?.ok ? { ok: true } : got?.revealed ? { revealed: true } : got?.missing ? { missing: true } : null);
+
+/** 问在不在一次最多几个（`/exists` 的上限）、查询串最多多长（一条请求的头总共最多 64 KiB，超了整批都问不到；中文转成 `%XX` 是三倍长） */
+const KINDS_MAX = 64;
+const KINDS_QUERY = 32 * 1024;
+
+/**
+ * 一批路径在这台电脑上是文件还是目录（`/exists`）：分成几次问，照先后对上；不在的、问不到的、一条就放不下的是 `null`。
+ * @param {string[]} paths @param {(params: URLSearchParams) => Promise<any>} ask 问一次，交回回应的 JSON
+ * @returns {Promise<Array<'file'|'dir'|null>>}
+ */
+export async function kindsOf(paths, ask) {
+  const out = /** @type {Array<'file'|'dir'|null>} */ (paths.map(() => null));
+  /** @type {number[]} */
+  let batch = [];
+  let query = new URLSearchParams();
+  const flush = async () => {
+    if (!batch.length) return;
+    const [at, params] = [batch, query];
+    batch = [];
+    query = new URLSearchParams();
+    const kinds = (await ask(params).catch(() => null))?.kinds;
+    if (!Array.isArray(kinds) || kinds.length !== at.length) return;
+    kinds.forEach((k, i) => { if (k === 'file' || k === 'dir') out[at[i]] = k; });
+  };
+  for (const [i, path] of paths.entries()) {
+    const size = new URLSearchParams({ path }).toString().length + 1;
+    if (size > KINDS_QUERY) continue;
+    if (batch.length >= KINDS_MAX || query.toString().length + size > KINDS_QUERY) await flush();
+    batch.push(i);
+    query.append('path', path);
+  }
+  await flush();
+  return out;
 }
 
 /** 地址里的主机名是不是本机（回环）：`127.*`、`localhost`、`[::1]` @param {string} host */

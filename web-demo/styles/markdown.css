@@ -72,8 +72,11 @@
 .markdown-body a:hover { text-decoration-color: var(--link); }
 /* 「标题（地址）」整行一个链接：地址那半截退半档，标题还是主角 */
 .markdown-body .link-url { font-weight: 400; opacity: 0.72; }
-/* 本机路径：点一下是复制，指针先说清楚 */
-.markdown-body a.path-link { cursor: copy; }
+/* 本机路径的链接：不带地址（点了请这台电脑打开），指针照链接 */
+.markdown-body a.path-link { cursor: pointer; }
+/* 写到的本机文件（正文、行内代码、时间线的差异）：平时和旁边的字一样，悬停、键盘停在上面才有下划线 */
+.path-ref { cursor: pointer; }
+.path-ref:hover, .path-ref:focus-visible { text-decoration: underline; text-underline-offset: 3px; }
 
 /* 代码块：一块面板，不靠描边，靠底色（旧版 09-09 定） */
 .code-block { margin: calc(2px * var(--space)) 0 calc(12px * var(--space)); overflow: hidden; border: var(--codeblock-border, 0); border-radius: var(--codeblock-radius, var(--radius)); background: var(--codeblock-bg, var(--code-bg)); color: var(--code-ink); }

@@ -1,6 +1,6 @@
 // @ts-check
 //! 旧代码（`src/ui/`、`src/markdown/`）经这里用宿主（蓝图 `web/architecture.md`「宿主」）：本机文件、blob、链接卡片配图的
-//! 地址，外面的链接，剪贴板。内核起来时把选好的宿主交进来；软件包不经这里，经服务 `host`。拆完旧代码这个文件就没了。
+//! 地址，打开本机文件，外面的链接，剪贴板。内核起来时把选好的宿主交进来；软件包不经这里，经服务 `host`。拆完旧代码这个文件就没了。
 
 /** @type {import('../host/browser.js').Host|null} */
 let host = null;
@@ -42,6 +42,17 @@ export function shownUrl(session, s, type, how = {}) {
   if (!host || !session || !s.call) return Promise.resolve('');
   return host.urls.shown({ session, call: s.call, path: s.path, type, name: s.name, download: !!how.download });
 }
+
+/** 打开本机文件的那一个（`lib/open-file.js`，整页造的；`app` 起来以前是 `null`） @type {import('../lib/open-file.js').FileOpener|null} */
+let files = null;
+
+/** 整页造好的交进来。 @param {import('../lib/open-file.js').FileOpener} o */
+export function useOpener(o) {
+  files = o;
+}
+
+/** 打开、选中本机文件，复制路径：现在的那一个。 */
+export const opener = () => files;
 
 /** 外面的链接：浏览器是新标签页，桌面端是系统的浏览器；交回开了没有。 */
 export function openExternal(url) {

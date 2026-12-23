@@ -23,7 +23,7 @@ import { skillPieces } from '../model/skills.js';
 /**
  * @typedef {{copy: (text: string) => void, edit: (text: string) => void, copyTurn: (turn: number) => void, redo: () => void, openJobs: () => void, openSession: (id: string) => void, compacted?: (session: string|null) => void, reveal?: (path: string) => void, revealFile?: (path: string) => void, turnTools?: (turn: number) => Node[], shellOutput?: (session: string, message: number, after: number|undefined, wait: boolean) => Promise<any>}} Actions
  *   复制一段字；照改过的话重做最新的一轮；复制她这一轮说的全部正文；原样重做最新的一轮；打开后台任务的浮层；看另一个会话；
- *   在右栏打开她展示过的那一样；只给路径的附件点了在文件管理器里打开它所在的文件夹（`revealFile`，第 10 条）；收尾那一行软件包挂的
+ *   在右栏打开她展示过的那一样；只给路径的附件点了在文件管理器里选中它（`revealFile`，第 10 条）；收尾那一行软件包挂的
  *   按钮（挂载位 `turn.actions`，朗读这类，W-1128）；读你用 `!` 跑的命令到这时为止的输出（`shellOutput`，核心 `shell.output`：
  *   不带 `after` 的读最后几行，带的读那个字节往后的、`wait` 的没有新的等着；`shell.js`）
  * @typedef {{session: string|null, lightbox: () => any, mine?: boolean, titleOf?: (id: string) => string|null, skills?: Set<string>}} Media
@@ -202,7 +202,7 @@ function fileCard(a) {
 
 /**
  * 只给路径的附件（蓝图「附件」第 10 条，核心 AT-1）：和文件一样的卡，名字、一行小字写大小（不知道的不写），左下角扩展名、右下角「仅路径」；
- * 悬停写路径。没有内容可看、可下：点了在这台电脑的文件管理器里打开它所在的文件夹（`on.revealFile`，没给的点不了）。
+ * 悬停写路径。没有内容可看、可下：点了在这台电脑的文件管理器里选中它（`on.revealFile`，没给的点不了）。
  * @param {Attachment} a @param {Actions} [on]
  */
 export function pathCard(a, on) {

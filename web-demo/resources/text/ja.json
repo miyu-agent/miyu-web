@@ -388,6 +388,15 @@
       "path_forbidden": "Miyu 自身のデータは一覧しません"
     }
   },
+  "files": {
+    "open": "ファイルを開く",
+    "reveal": "フォルダで表示",
+    "copy_path": "パスをコピー",
+    "revealed": "開くと実行されるファイルのため、フォルダ内で選択しました",
+    "missing": "ファイルが見つかりません：{path}",
+    "folder_missing": "フォルダが見つかりません：{path}",
+    "path_copied": "パスをコピーしました：{path}"
+  },
   "said": {
     "copy": "コピー",
     "edit": "編集",
@@ -396,8 +405,6 @@
     "send": "送信",
     "download": "{name} をダウンロード",
     "path_only": "パス",
-    "path_copied": "パスをコピーしました：{path}",
-    "path_missing": "フォルダーがありません：{path}",
     "from": "「{title}」から",
     "from_session": "セッション {id}「{title}」からのメッセージ",
     "media": {

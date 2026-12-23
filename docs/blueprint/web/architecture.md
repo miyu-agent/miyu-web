@@ -62,7 +62,10 @@ flowchart TB
 | `files.bundle(会话, 名字)` 导出原始包并下载（`web.md`「导出会话」第 6 条，W-1098）：交回 `{bytes}`，没成的抛错带 `reason`、原话 | 没有（导出框不列原始包）；`served.js` 带登录令牌 `POST /export`，照回的一次性地址 `a[download]` 下载（`web-ui.md`「怎么走」第七条） |
 | `files.pickDir({title, start})` 选目录（工作区的「选择文件夹…」，设置页的路径项，`web.md`「设置页」第 5 条）：交路径，取消了交 `false`，开不了交 `null`（用的地方退回自己画的文件夹浏览器） | 浏览器给不了本机路径：页面在本机的请桥开系统的对话框（桥的 `/pick-dir`，Linux 照 zenity、kdialog，macOS 照 osascript，Windows 照 PowerShell；2026-10-08 项目主人：应该打开目录选择器）；页面开在别的机器上、桥那台没有对话框程序的交 `null` |
 | `wallpaper(深色)` 桌面壁纸（主题「跟随壁纸」，`web.md`「跟着人格的外观」第 5 条）：matugen 生成的那份颜色优先，交 `{sig, kind: 'matugen', colors}`；没有的交 `{sig, kind: 'image', seeds}`（桥照图算好的候选色）；`sig` 是换没换的记号，读不到的交 `null`；`wallpaperChanges(回调)` 盯着换没换，变了叫回调（不轮询，交回关掉的函数） | 页面在本机的问桥的 `/wallpaper`、`/wallpaper/events`（`miyu_client::wallpaper`，核心仓库的 crate `miyu-wallpaper`：matugen 的输出文件；Linux 的 KDE、GNOME、XFCE、Cinnamon、MATE、awww、swww、hyprpaper、swaybg、wpaperd、waypaper、feh、nitrogen；macOS；Windows）；页面开在别的机器上的交 `null`（那是桥那台机器的） |
-| `openPath(路径)` 用系统里打开这种文件的程序打开本机的文件（设置页点来源，第 7 条） | 没有（交 `false`，设置页改成复制路径） |
+| `files.local()` 页面能不能请这台电脑做事（打开、选中文件，问在不在，找文件在哪） | 页面和桥在同一台机器上；`served.js` 另要有登录令牌 |
+| `files.open(路径)` 照默认程序打开本机的文件（`web.md`「读本机文件」）：开了交 `{ok}`；打开就会运行的没开、改成在文件管理器里选中的交 `{revealed}`；不在的交 `{missing}`；开不了、不在本机的交 `null`（用的地方退回复制路径） | 请桥开（`/open`）；`served.js` 带登录令牌请网页软件开（`web-ui.md`「怎么走」第五条） |
+| `files.reveal(路径)` 用文件管理器打开目录、选中文件：交 `{ok}`、`{missing}`、`null` | 请桥开（`/reveal`）；`served.js` 同上 |
+| `files.kinds(路径们)` 一批路径在这台电脑上是文件还是目录：照先后交 `'file'`、`'dir'`、`null`（不在、问不到） | 问桥（`/exists`，一次最多 64 个、查询串编码以后最长 32 KiB，多的分几次；一个就超的当不在，不影响别的）；`served.js` 同上 |
 | `intercept(根)` 接住页面里的链接 | 什么都不做 |
 | `clipboard.write(字)` | `navigator.clipboard` |
 | `store` 这台设备上存东西的存法 | `localStorage` |
@@ -283,7 +286,7 @@ flowchart TB
 | `web-demo/src/kernel/storage.js` | 这台设备上存的：键带账号，旧的不分账号的键第一次读时搬过来，读写兜着 |
 | `web-demo/src/kernel/services.js` | 编进内核的服务的名字（实现现在还在 `src/core/`，搬进内核的时候挪过来） |
 | `web-demo/src/host/` | 宿主：`browser.js` 经桥的那一份（连核心的线和口令、地址、上传、选文件、拖放、缩略图、外链、剪贴板）；`served.js` 经网页软件的那一份（`/ws`、`/media` 的票据、`/page`、`/theme`），桌面窗口也用它；`notify.js` 系统通知（浏览器的 `Notification`）；`files.js` 两份共用的文件处理（选文件、拖放、读附件、存法） |
-| `web-demo/src/lib/` | `dom.js`（造节点、图标、量位置：整页放大以后换回 CSS 像素）、`mount.js`（把一个 list 挂载位画进一个节点）、`text.js`（模板、照路径取一句）、`format.js`（数的写法）、`motion.js`（退场：加 `is-leaving`、等动画走完再收，退到一半又出来的停掉退场；在流里占着地方的一块用 `unfold`，高度从 0 长出来、收回去；见 `web.md`「动效」）、`jobs.js`（一个会话派出去的任务：在跑还是结束了、怎么排、挂在它下面的子代理；后台任务的浮层和左栏的树都照它）；以后搬进来的有 Markdown 解析 |
+| `web-demo/src/lib/` | `dom.js`（造节点、图标、量位置：整页放大以后换回 CSS 像素）、`mount.js`（把一个 list 挂载位画进一个节点）、`text.js`（模板、照路径取一句）、`format.js`（数的写法）、`motion.js`（退场：加 `is-leaving`、等动画走完再收，退到一半又出来的停掉退场；在流里占着地方的一块用 `unfold`，高度从 0 长出来、收回去；见 `web.md`「动效」）、`jobs.js`（一个会话派出去的任务：在跑还是结束了、怎么排、挂在它下面的子代理；后台任务的浮层和左栏的树都照它）、`open-file.js`（打开、选中本机文件，复制路径，做完提示哪一句）；以后搬进来的有 Markdown 解析 |
 | `web-demo/packages/<编号>/` | 软件包 |
 | `web-demo/distro.json` | 发行版 |
 

@@ -38,7 +38,7 @@ export class Chat {
     this.home = home;
     this.say = (/** @type {string} */ text, /** @type {boolean|undefined} */ good) => notice.say(text, good);
     /** 看着的这个会话在哪（`ui/rich.js`）：取本机文件的地址要；换了会话由 `setWhere` 换。 */
-    this.where = /** @type {import('./rich.js').Where} */ ({ session: null, home, cwd: null, lightbox: () => ext?.lightbox?.(), detail: () => Promise.resolve(null), nested: () => Promise.resolve(null), nestedJob: () => Promise.resolve(null), summary: () => Promise.resolve(null) });
+    this.where = /** @type {import('./rich.js').Where} */ ({ session: null, home, cwd: null, platform: ext?.platform ?? null, lightbox: () => ext?.lightbox?.(), detail: () => Promise.resolve(null), nested: () => Promise.resolve(null), nestedJob: () => Promise.resolve(null), summary: () => Promise.resolve(null) });
     /** 画回答时带着的（`markdown/render.js`）：提示；扩展点（图、卡片）照一条回答的范围取。 */
     this.markdown = { say: this.say, hooks: richHooks(this.where, this.say, ext) };
     this.list = h('div.timeline');
@@ -109,7 +109,7 @@ export class Chat {
    */
   setWhere(session, cwd, def = null) {
     if (this.where.session === session && this.where.cwd === cwd && this.where.def === def) return;
-    this.where = { session, home: this.home, cwd, def, lightbox: () => this.ext?.lightbox?.(), detail: (call) => (session ? this.ext?.detail?.(session, call) ?? Promise.resolve(null) : Promise.resolve(null)), nested: (call, after) => (session ? this.ext?.nested?.(session, { call }, after) ?? Promise.resolve(null) : Promise.resolve(null)), nestedJob: (job, after) => (session ? this.ext?.nested?.(session, { job }, after) ?? Promise.resolve(null) : Promise.resolve(null)), summary: (upto) => (session ? this.ext?.summary?.(session, upto) ?? Promise.resolve(null) : Promise.resolve(null)), open: (id) => this.ext?.open?.(id) };
+    this.where = { session, home: this.home, cwd, def, platform: this.ext?.platform ?? null, lightbox: () => this.ext?.lightbox?.(), detail: (call) => (session ? this.ext?.detail?.(session, call) ?? Promise.resolve(null) : Promise.resolve(null)), nested: (call, after) => (session ? this.ext?.nested?.(session, { call }, after) ?? Promise.resolve(null) : Promise.resolve(null)), nestedJob: (job, after) => (session ? this.ext?.nested?.(session, { job }, after) ?? Promise.resolve(null) : Promise.resolve(null)), summary: (upto) => (session ? this.ext?.summary?.(session, upto) ?? Promise.resolve(null) : Promise.resolve(null)), open: (id) => this.ext?.open?.(id) };
     this.markdown = { say: this.say, hooks: richHooks(this.where, this.say, this.ext) };
   }
 
@@ -539,6 +539,6 @@ function itemNode(it, chat) {
     return shownNode(it.shown, { session, lightbox: chat.ext?.lightbox, reveal: chat.on.reveal, state: (s) => chat.ext?.shownState?.(session, s) ?? Promise.resolve(null) });
   }
   const node = h('div.reply.markdown-body');
-  drawMarkdown(node, it.text, { say: chat.markdown.say, hooks: chat.markdown.hooks(it.scope), streaming: it.streaming });
+  drawMarkdown(node, it.text, { say: chat.markdown.say, hooks: chat.markdown.hooks(it.scope, true), streaming: it.streaming });
   return node;
 }

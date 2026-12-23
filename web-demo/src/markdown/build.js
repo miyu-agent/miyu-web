@@ -8,7 +8,8 @@ import { t } from '../util/res.js';
 import { filePath, TAGS } from './inline.js';
 import { math } from './math.js';
 import { paint } from './highlight.js';
-import { writeClipboard } from '../core/host.js';
+import { opener, writeClipboard } from '../core/host.js';
+import { pathAttrs } from '../lib/open-file.js';
 
 /**
  * 造 DOM 时带着的：扩展点（`render.js` 的 `Hooks`）和提示（复制成了没有）。
@@ -160,7 +161,7 @@ function inlineNode(n, ctx) {
 }
 
 /**
- * 一个链接：新标签页打开。`file://` 的点一下复制路径、悬停看全路径（第 4 条）：浏览器不让从网页跳到本机文件，
+ * 一个链接：新标签页打开。`file://` 的点一下请这台电脑打开、悬停看全路径（第 4 条）：浏览器不让从网页跳到本机文件，
  * 做成真链接点了什么都不会发生，比不成链更让人糊涂（旧版 `app.js:4271-4290`）。
  */
 function link(href, classes, content, ctx) {
@@ -169,17 +170,15 @@ function link(href, classes, content, ctx) {
 }
 
 /**
- * 本机路径的链接：点一下复制路径、悬停看全路径（第 4 条）。不当图的 `![说明](地址)` 也用它（`ui/rich.js`）。
+ * 本机路径的链接：点一下照默认程序打开（`lib/open-file.js`，打不开的它复制路径）、悬停看全路径（第 4 条）。不当图的 `![说明](地址)` 也用它
+ * （`ui/rich.js`）。整页还没造好打开文件的那一个（测试、单独用这一份的）时复制路径。
  * @param {string} path 绝对路径
  * @param {string} classes
  * @param {any} content
  * @param {((text: string, good?: boolean) => void)|undefined} say
  */
 export function pathLink(path, classes, content, say) {
-  return h(`a${classes}.path-link`, {
-    href: `file://${encodeURI(path)}`, rel: 'noopener noreferrer', title: path,
-    onclick: (/** @type {Event} */ e) => { e.preventDefault(); copy(path, say); },
-  }, content);
+  return h(`a${classes}.path-link`, pathAttrs(path, () => void (opener()?.open(path) ?? copy(path, say))), content);
 }
 
 /**
