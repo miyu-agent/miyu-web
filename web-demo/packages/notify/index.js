@@ -40,7 +40,7 @@ export function apply(ctx) {
   });
   /** 有托盘认领了后台通知（核心 TR-1，`notices` 流的 `claimed`、`notices.claimed` 推送；W-1088） */
   let claimed = false;
-  /** 还没有标题、在等核心起的标题的：`会话:哪一种` → 发出去的那一下（等到了标题、或者到点了） @type {Map<string, {id: string, send: () => void}>} */
+  /** 还没有标题、在等核心起的标题的：`会话:哪一种` → 发出去的那一下（等到了标题、或者到点了）、不发了的那一下 @type {Map<string, {id: string, send: () => void, drop: () => void}>} */
   const waiting = new Map();
   // 会话表里一项变了：这个会话等着的有了标题就发
   ctx.sessions.index.on?.((/** @type {string} */ id, /** @type {any} */ _before, /** @type {any} */ after) => {
@@ -55,11 +55,18 @@ export function apply(ctx) {
       const note = noteOf(what, ctx.sessions.index.get(id), ctx.chat.lookOf?.(id), t);
       if (note) host.show({ ...note, ...pop, tag, onclick: () => ctx.chat.open(id) });
     };
+    // 提问、要确认的当场弹：新会话的标题要等这一轮结束才起，等待只会晚 TITLE_WAIT_MS（2026-12-28 项目主人：被提问时没有通知）。上一轮的
+    // 「回答完了」还在等标题的不再弹：已经过时，跟在后面会盖过这一条
+    if (what !== 'done') {
+      waiting.get(`${id}:done`)?.drop();
+      return show();
+    }
     // 新会话第一轮做完时核心起的标题多半还没到（2026-10-31 项目主人：通知写的是第一句话）：等它最多 TITLE_WAIT_MS，到了照标题写
     if (ctx.sessions.index.get(id)?.title) return show();
     if (waiting.has(tag)) return;
     const timer = setTimeout(() => waiting.get(tag)?.send(), TITLE_WAIT_MS);
-    waiting.set(tag, { id, send: () => { clearTimeout(timer); waiting.delete(tag); show(); } });
+    const drop = () => { clearTimeout(timer); waiting.delete(tag); };
+    waiting.set(tag, { id, drop, send: () => { drop(); show(); } });
   }));
 
   // 账号级的提醒：订 `notices`（掉队、断了又连上重订；旧核心没有这个流的不报错）。回应里 `claimed` 是有托盘认领了后台通知（核心 TR-1，
