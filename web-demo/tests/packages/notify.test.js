@@ -6,6 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { noteOf, noticeNote, popOf } from '../../packages/notify/model.js';
+import { apply } from '../../packages/notify/index.js';
 
 const manifest = JSON.parse(readFileSync(new URL('../../packages/notify/manifest.json', import.meta.url), 'utf8'));
 const t = (path, fields = {}) => String(manifest.text.zh[path] ?? path).replace(/\{(\w+)\}/g, (m, k) => fields[k] ?? m);
@@ -86,4 +87,35 @@ test('推演人生移除以后（核心 RM-1，W-1216）：认不得的提醒都
   const tf = (/** @type {string} */ path) => String(manifest.text.zh[path] ?? path);
   assert.equal(noticeNote({ kind: 'life.ended', session: 's9', name: '美雪', by: 'self' }, { title: '日子' }, MIYUKI, null, tf), null);
   for (const lang of ['zh', 'en', 'ja']) assert.doesNotMatch(JSON.stringify(manifest.text[lang]), /life|人生/i, lang);
+});
+
+test('没标题的会话：提问、要确认当场照第一句弹，不等标题；回答完了照旧等标题', (c) => {
+  c.mock.timers.enable({ apis: ['setTimeout'] });
+  globalThis.document = /** @type {any} */ ({ addEventListener() {}, removeEventListener() {} });
+  c.after(() => { delete (/** @type {any} */ (globalThis)).document; });
+  /** @type {any[]} */
+  const shown = [];
+  let tell = (/** @type {string} */ _id, /** @type {string} */ _what) => {};
+  apply({
+    text: t,
+    host: { notify: { permission: () => 'granted', away: () => true, show: (/** @type {any} */ n) => shown.push([n.tag, n.body]) } },
+    storage: { get: () => true, set() {} },
+    effect: (/** @type {() => any} */ fn) => fn(),
+    chat: { current: () => 's1', open() {} },
+    sessions: { index: { get: () => ({ preview: '帮我看看' }) }, onAttention: (/** @type {any} */ fn) => { tell = fn; return () => {}; } },
+  });
+  tell('s1', 'ask');
+  tell('s1', 'approve');
+  assert.deepEqual(shown, [['s1:ask', '帮我看看 · 等你回答'], ['s1:approve', '帮我看看 · 等你确认']]);
+  tell('s1', 'done');
+  assert.equal(shown.length, 2, '回答完了先等标题');
+  c.mock.timers.tick(5000);
+  assert.deepEqual(shown[2], ['s1:done', '帮我看看 · 回答完了']);
+  // 上一轮的「回答完了」还在等标题，这一轮又问了：只弹提问的，过时的那条不再跟在后面弹；别的会话在等的不受影响
+  shown.length = 0;
+  tell('s1', 'done');
+  tell('s2', 'done');
+  tell('s1', 'ask');
+  c.mock.timers.tick(5000);
+  assert.deepEqual(shown.map((x) => x[0]), ['s1:ask', 's2:done']);
 });
